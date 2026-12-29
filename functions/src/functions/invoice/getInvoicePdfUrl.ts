@@ -19,6 +19,6 @@ export const getInvoicePdfUrl=onCall({region:"asia-south1",enforceAppCheck: shou
  if(!["issued","paid"].includes(inv.status))throw new HttpsError("failed-precondition","This invoice was voided. Use its current invoice view for the void status.");
  if(inv.removedLines?.length)throw new HttpsError("failed-precondition","A service was taken off after this PDF was made. Use Print for the current bill.");
  const path=`${inv.tenantId}/invoices/${snap.id}/issued.pdf`;
- if(inv.pdfStatus!=="ready"||inv.pdfStoragePath!==path)throw new HttpsError("failed-precondition","Invoice PDF is not ready. Use Print while the office checks it.");
+ if(inv.pdfStatus!=="ready"||!inv.pdfPaid||inv.pdfStoragePath!==path)throw new HttpsError("failed-precondition","Invoice PDF is not ready. Use Print while the office checks it.");
  const [url]=await getStorage().bucket().file(path).getSignedUrl({version:"v4",action:"read",expires:Date.now()+10*60000});return {url,expiresInSeconds:600};
 });

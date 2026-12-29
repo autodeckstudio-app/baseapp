@@ -46,6 +46,7 @@ import { assertFittedPartsPaid } from "../../lib/store-fitting.js";
 import { leadOf, takeIfFree } from "../../lib/car-lead.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 import { readBayTypeLocks, writeBayTypeLocks, cancelledHeldJobIds } from "../../lib/bay-type-lock.js";
+import { prepareJobInvoice, type PreparedJobInvoice } from "../../lib/job-invoice.js";
 import { isReservationBackedPending, jobDuePaise, mayGoHomeUnpaid } from "@autodeck/core";
 import { activeReservationsForBays } from "../../lib/bay-reservations.js";
 
@@ -355,6 +356,7 @@ export const advanceJobStatus = onCall(
       // contention on the job document and, on retry, will see
       // warrantySnap.exists === true and skip re-issuing (same guarantee as
       // bay assignment — doc07 §7.5).
+      let openBill: Extract<PreparedJobInvoice, { existing: false }> | null = null;
       let warranties: Warranty[] = [];
       let faces: WarrantyFace[] = [];
       let protectionPlan: { outcomes: PlannedEvent[] } = { outcomes: [] };
@@ -417,14 +419,14 @@ export const advanceJobStatus = onCall(
             "This car's current record does not match this job - protection work cannot be recorded for it.",
           );
         }
-        // The office can let a car go home before the money comes in (setPayLater). Its bill is issued when the money is taken.
+        // The office can let a car go home before the money comes in (setPayLater). Its bill is made below and says what is left to pay.
         const payLater = mayGoHomeUnpaid(freshJob);
         if (freshJob.paymentStatus !== "paid" && !payLater)
           throw new HttpsError(
             "failed-precondition",
             "Collect and confirm full payment before delivering this vehicle.",
           );
-        if(payLater){/* no bill to check yet */}else if(freshJob.visitInvoiceId){await assertVisitMemberInvoice(tx,db,freshJob);}else{
+        if(payLater){/* no bill yet */}else if(freshJob.visitInvoiceId){await assertVisitMemberInvoice(tx,db,freshJob);}else{
         // Every delivered visit has a live (not void) invoice. Payment status alone is not enough: a void leaves the job marked paid.
         const invs = await tx.get(
           db
@@ -552,14 +554,26 @@ export const advanceJobStatus = onCall(
               : "Invalid protection work declaration.",
           );
         }
+        // Last of the reads, because it takes the next bill number. A shared visit has one bill for all its services, made when it is paid.
+        const leftToPayPaise = jobDuePaise(freshJob);
+        if (payLater && leftToPayPaise > 0 && !freshJob.visitId) {
+          const made = await prepareJobInvoice(db, tx, freshJob, null, undefined, { leftToPayPaise });
+          if (!made.existing && made.invoice.total === freshJob.totalAmount) openBill = made;
+        }
       }
 
+      if (openBill) {
+        tx.set(openBill.invoiceRef, openBill.invoice);
+        writeAuditLog(tx, { action: "invoice.issued", entityType: "Invoice", entityId: openBill.invoice.id, user, studioId: freshJob.studioId,
+          after: { invoiceNumber: openBill.invoice.invoiceNumber, total: openBill.invoice.total, status: "issued", leftToPayPaise: openBill.invoice.leftToPayPaise } });
+      }
       workRecord?.write();
       tx.create(receiptRef,{id:receiptId,jobId,tenantId:freshJob.tenantId,studioId:freshJob.studioId,actor:user.uid,fingerprint,previousStatus:freshJob.status,newStatus:nextStatus,createdAt:now});
       if(sharedHandover){const outcomes={...sharedHandover.manifest["outcomes"],[jobId]:{status:"delivered",at:now,by:user.uid}};const expected=sharedHandover.manifest["expected"];tx.update(sharedHandover.ref,{outcomes,status:Object.keys(expected).every(id=>outcomes[id]?.status==="delivered")?"complete":"incomplete",updatedAt:now});}
       for (const id of usesNow) shelf.use(id);
       shelf.write(tx, now);
       tx.update(db.collection(COLLECTIONS.jobs()).doc(data.jobId), {
+        ...(openBill ? { invoiceId: openBill.invoice.id } : {}),
         ...(usesNow.length ? { shelf: [] } : {}),
         ...(workRecord && Object.keys(workRecord.fitted).length ? { fitted: workRecord.fitted } : {}),
         ...newReady,

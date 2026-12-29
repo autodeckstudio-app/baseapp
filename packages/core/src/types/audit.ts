@@ -112,6 +112,7 @@ export type AuditAction =
   | "salary.paid"
   | "salary.undone"
   | "employee.deactivated"
+  | "employee.erased"
   | "employee.pin_set"
   | "employee.pin_signed_in"
   | "employee.pin_failed"

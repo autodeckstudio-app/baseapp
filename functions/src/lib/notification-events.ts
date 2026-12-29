@@ -390,7 +390,7 @@ export async function buildNotification(
         userId: invoice.customerId,
         type: "invoice_issued",
         title: "Your bill is ready",
-        body: `${invoice.invoiceNumber}, ${formatPaise(invoice.total)}. Tap to view.`,
+        body: `${invoice.invoiceNumber}, ${formatPaise(invoice.leftToPayPaise ?? invoice.total)}${invoice.leftToPayPaise ? " to pay" : ""}. Tap to view.`,
         entityType: "Invoice",
         entityId: invoice.id,
         dedupeKey: `invoice-issued-${invoice.id}`,

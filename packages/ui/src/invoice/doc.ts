@@ -23,12 +23,14 @@ export interface InvoiceDoc {
   /** Services taken off after the bill was made, with what goes back for each. The billed total itself never changes. */
   takenOff?: { name: string; paise: number }[] | undefined;
   voidReason?: string | null | undefined;
+  /** Part of it is paid already: what is still left. */
+  leftPaise?: number | undefined;
   /** Older invoices issued before snapshots: shown as a copy, never as a verified original. */
   historical?: boolean;
 }
 
 export function inr(paise: number): string {
-  return `\u20B9${(paise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return `${paise < 0 ? "-" : ""}\u20B9${(Math.abs(paise) / 100).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -43,7 +45,7 @@ export function invoiceWords(paise: number): string {
 const STATUS: Record<InvoiceDocStatus, { label: string; note: string }> = {
   paid: { label: "Paid", note: "Settled in full" },
   membership: { label: "Paid", note: "Covered by membership" },
-  issued: { label: "Due", note: "Payable at the studio" },
+  issued: { label: "Not paid", note: "To be paid at the studio or in the app" },
   void: { label: "Void", note: "Cancelled, not payable" },
   draft: { label: "Draft", note: "Not issued" },
 };
@@ -105,6 +107,7 @@ export function renderInvoiceDoc(d: InvoiceDoc, appearance: "screen" | "print" =
   const off = d.takenOff ?? [];
   const net = d.totalPaise - off.reduce((n, o) => n + o.paise, 0);
   const after = off.length ? off.map((o) => `<div><span>${esc(o.name)}, taken off</span><b>− ${inr(o.paise)}</b></div>`).join("") + `<div class="total"><span>New total</span><b>${inr(net)}</b></div>` : "";
+  const part = d.leftPaise !== undefined && d.leftPaise < d.totalPaise ? `<div><span>Paid so far</span><b>${inr(d.totalPaise - d.leftPaise)}</b></div><div class="total"><span>Left to pay</span><b>${inr(d.leftPaise)}</b></div>` : "";
   const lines = d.lines.map((l, i) => `<tr><td class="i">${i + 1}</td><td class="s">${esc(l.name)}<small>${l.quantity} × ${inr(l.unitPaise)}</small></td><td class="n q">${l.quantity}</td><td class="n r">${inr(l.unitPaise)}</td><td class="n a">${inr(l.totalPaise)}</td></tr>`).join("");
   const rows = [
     `<div><span>Subtotal</span><b>${inr(d.subtotalPaise)}</b></div>`,
@@ -119,7 +122,7 @@ export function renderInvoiceDoc(d: InvoiceDoc, appearance: "screen" | "print" =
 <div><dl class="meta"><dt>Invoice no.</dt><dd>${esc(d.number)}</dd><dt>Date</dt><dd>${esc(date)}</dd><dt>Status</dt><dd><span class="stamp ${d.status}">${s.label}</span></dd></dl></div></section>
 <section class="grid"><div><p class="label">Bill to</p><p class="name">${esc(d.billedTo || "Customer")}</p></div>${d.vehicle ? `<div><p class="label">Vehicle</p>${d.vehicle.name ? `<p>${esc(d.vehicle.name)}</p>` : ""}<p class="plate">${esc(d.vehicle.plate)}</p></div>` : ""}</section>
 <table class="items"><thead><tr><th class="i">#</th><th>Description</th><th class="n q">Qty</th><th class="n r">Rate</th><th class="n a">Amount</th></tr></thead><tbody>${lines}</tbody></table>
-<section class="end"><div><p class="label">Amount in words</p><p class="words">${esc(invoiceWords(net))}</p><p class="status">${esc(s.note)}.</p>${d.status === "void" && d.voidReason ? `<p class="void-note">Reason: ${esc(d.voidReason)}</p>` : ""}${d.historical ? `<p class="copy">${HISTORICAL}</p>` : ""}</div><div class="sum">${rows}<div class="total"><span>Total</span><b>${inr(d.totalPaise)}</b></div>${after}</div></section>
+<section class="end"><div><p class="label">Amount in words</p><p class="words">${esc(invoiceWords(net))}</p><p class="status">${esc(s.note)}.</p>${d.status === "void" && d.voidReason ? `<p class="void-note">Reason: ${esc(d.voidReason)}</p>` : ""}${d.historical ? `<p class="copy">${HISTORICAL}</p>` : ""}</div><div class="sum">${rows}<div class="total"><span>Total</span><b>${inr(d.totalPaise)}</b></div>${after}${part}</div></section>
 <div class="spacer"></div>
 <footer class="foot"><span>Thank you for choosing ${esc(d.studio.name)}.</span><span>This is a computer-generated invoice and needs no signature.</span></footer>
 </article>${d.historical ? `<div class="copy-footer">${esc(d.number)} | ${HISTORICAL}</div>` : ""}</body></html>`;

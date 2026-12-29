@@ -80,4 +80,6 @@ export interface Employee {
   createdAt: string;
   updatedAt: string;
   terminatedAt: string | null;
+  /** Deleted for good: only the name stays, so finished cars, paid salaries and the record of changes still say who. */
+  erasedAt?: string;
 }

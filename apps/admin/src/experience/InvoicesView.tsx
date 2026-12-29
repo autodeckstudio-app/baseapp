@@ -18,7 +18,7 @@ type BillFilter = InvoiceStatus | "" | "club";
 const INVOICE_FILTERS: readonly (readonly [BillFilter, string])[] = [
   ["", "All"],
   ["paid", "Paid"],
-  ["issued", "Issued"],
+  ["issued", "Not paid"],
   ["club", "Club"],
   ["void", "Cancelled"],
 ];
@@ -27,15 +27,21 @@ type BillRow = Pick<Invoice, "id" | "invoiceNumber" | "customerId" | "status" | 
   customerSnapshot?: Invoice["customerSnapshot"];
   shared?: boolean;
   paymentId?: string | null;
+  leftToPayPaise?: number;
   storeOrderId?: string | null;
   settlementKind?: Invoice["settlementKind"];
   vehicleSnapshot?: Invoice["vehicleSnapshot"];
   lineItems?: Pick<Invoice["lineItems"][number], "description">[];
 };
 const isClubBill = (i: BillRow) => i.settlementKind === "membership_covered";
-/** What the bill itself says: the stored status stays "issued" after the money is taken. */
+/** What the bill itself says: the stored status stays "issued" after the money is taken. A shared visit's bill is made only when it is all paid. */
 export const billState = (i: BillRow): InvoiceStatus =>
-  invoiceIsPaid({ status: i.status, paymentId: i.paymentId ?? null, ...(i.storeOrderId ? { storeOrderId: i.storeOrderId } : {}) }) ? "paid" : i.status;
+  invoiceIsPaid({ status: i.status, paymentId: i.paymentId ?? null, ...(i.storeOrderId ? { storeOrderId: i.storeOrderId } : {}) }) || (i.shared && i.status === "issued") ? "paid" : i.status;
+/** The word beside a bill: Paid, Not paid, or how much is left after a part payment. */
+export const billWord = (i: BillRow): string => {
+  const state = billState(i);
+  return state === "issued" ? (i.leftToPayPaise !== undefined && i.leftToPayPaise < i.total ? `${formatPaise(i.leftToPayPaise)} left to pay` : "Not paid") : state === "void" ? "Cancelled" : state === "paid" ? "Paid" : "Draft";
+};
 /** "Detail, glass coating" or "Detail +2". */
 export function billWork(lines: { description: string }[] | undefined): string {
   const names = (lines ?? []).map((l) => l.description.trim()).filter(Boolean);
@@ -87,14 +93,14 @@ export function InvoicesView(p: {
             <Rows>
               {rows.slice(0, limit).map((i) => (
                 <button key={i.id} type="button" className="of-row of-person" onClick={() => p.onOpen(i.id, i.shared)}>
-                  <b>{billTo(i)}</b><span>{billState(i) === "paid" ? ["Paid", paidBy(i)].filter(Boolean).join(", ") : billState(i) === "issued" ? "Issued" : ""}</span>
-                  <span>{[i.invoiceNumber || "Draft", i.issuedAt ? formatDate(i.issuedAt) : "Not issued"].join(", ")}</span><span>{[car(i), billWork(i.lineItems)].filter(Boolean).join(", ")}</span><em data-tone="plain">{amount(i)}</em>
+                  <b>{billTo(i)}</b><span>{billState(i) === "paid" ? ["Paid", paidBy(i)].filter(Boolean).join(", ") : billState(i) === "issued" ? billWord(i) : ""}</span>
+                  <span>{[i.invoiceNumber || "Draft", i.issuedAt ? formatDate(i.issuedAt) : "Not issued"].join(", ")}</span><span>{[car(i), billWork(i.lineItems)].filter(Boolean).join(", ")}</span><em data-tone="plain">{amount(i)}{billState(i) === "issued" ? <small>{billWord(i)}</small> : null}</em>
                 </button>
               ))}
             </Rows>
             {rows.length > limit ? <button type="button" className="of-more" onClick={() => setLimit((n) => n + PAGE)}>{`Show ${Math.min(rows.length - limit, PAGE)} more`}</button> : null}
           </>
-        ) : <Note title={p.invoices.length ? "Nothing found" : "No bills yet"}>{p.invoices.length ? "Try fewer letters or another filter." : "A bill is made when a car is paid for."}</Note>}
+        ) : <Note title={p.invoices.length ? "Nothing found" : "No bills yet"}>{p.invoices.length ? "Try fewer letters or another filter." : "A bill is made when a car is paid for, or when it goes home to pay later."}</Note>}
       <Rows><Row href="/invoices/past" title="A visit from before the app" sub="Add its bill to the customer's history" end="Add" /></Rows>
     </div>
   );

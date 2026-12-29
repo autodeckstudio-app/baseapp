@@ -180,9 +180,8 @@ export function projectCustomerHome(input: CustomerHomeInput): CustomerHomeModel
   const pendingApproval = mine(input.approvals)
     .filter((a) => a.status === "pending" && a.expiresAt > nowIso)
     .sort((a, b) => a.expiresAt.localeCompare(b.expiresAt))[0];
-  // Invoices are issued when money is taken, so "issued" alone does not mean
-  // money is owed. An invoice is due only while its job still shows an unpaid
-  // or part-paid balance.
+  // An invoice is due only while its job still shows an unpaid or part-paid balance.
+  // A car that went home first is asked for in one line, with its own amount (toPay).
   const wentHome = toCollect(mine(input.jobs)).entries;
   const payLaterIds = new Set(wentHome.flatMap((e) => e.jobs.map((j) => j.id)));
   const oldest = wentHome[0];

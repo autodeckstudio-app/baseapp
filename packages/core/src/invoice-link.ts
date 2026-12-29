@@ -7,9 +7,9 @@ export function customerInvoiceLink(invoiceNumber: string): string {
 }
 
 /** WhatsApp message for the office's "Send to customer". No staff names, no amounts beyond the total. */
-export function customerInvoiceMessage(args: { invoiceNumber: string; totalPaise: number; studioName: string }): string {
-  const rupees = (args.totalPaise / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 });
-  return `Your ${args.studioName} invoice ${args.invoiceNumber.trim().toUpperCase()} (₹${rupees}) is ready. View and download it here: ${customerInvoiceLink(args.invoiceNumber)}`;
+export function customerInvoiceMessage(args: { invoiceNumber: string; totalPaise: number; studioName: string; /** Not paid yet: what is left. */ leftPaise?: number }): string {
+  const words = (paise: number) => (paise / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+  return `Your ${args.studioName} invoice ${args.invoiceNumber.trim().toUpperCase()} (₹${words(args.totalPaise)}) is ready. ${args.leftPaise ? `₹${words(args.leftPaise)} is left to pay. ` : ""}View and download it here: ${customerInvoiceLink(args.invoiceNumber)}`;
 }
 
 /** wa.me link: straight to the customer's chat when their number is known, else WhatsApp asks whom to send it to. */

@@ -2,7 +2,7 @@
 
 // One bill, shown as the customer gets it, with its payment and what to do beside it.
 // Printing hides everything except the bill.
-import { AUTODECK_ISSUER, buildInvoiceHtml, printInvoiceHtml } from "@autodeck/ui/invoice";
+import { AUTODECK_ISSUER, billLeftPaise, buildInvoiceHtml, printInvoiceHtml } from "@autodeck/ui/invoice";
 import { useEffect, useState } from "react";
 import { type Customer, type Invoice, type Payment, type Vehicle, customerInvoiceMessage, whatsappToCustomer } from "@autodeck/core";
 import { getServicesIncludingHidden } from "../lib/catalogue-service";
@@ -48,7 +48,7 @@ export function InvoiceView(p: {
   async function downloadPdf(){if(pdfBusy)return;setPdfBusy(true);setPdfError(null);try{const{data}=await httpsCallable<{invoiceId:string},{url:string}>(functions,"getInvoicePdfUrl")({invoiceId:inv.id});window.open(data.url,"_blank","noopener,noreferrer")}catch{setPdfError("The PDF is not ready. Print it instead.")}finally{setPdfBusy(false)}}
 
   const sent = ["issued", "paid"].includes(inv.status);
-  const pay = p.payment;
+  const pay = p.payment, left = billLeftPaise(inv);
 
   return (
     <div className="of-page">
@@ -62,13 +62,13 @@ export function InvoiceView(p: {
           }} />
         </div>
         <div className="of-stack of-noprint">
-          {sent ? <a className="of-btn" href={whatsappToCustomer(customerInvoiceMessage({ invoiceNumber: inv.invoiceNumber, totalPaise: inv.total, studioName: p.studioName }), customer?.phone)} target="_blank" rel="noopener noreferrer">Send on WhatsApp</a> : null}
-          {INVOICE_PDF_ENABLED ? <button type="button" className="of-btn" disabled={pdfBusy || inv.pdfStatus !== "ready" || Boolean(inv.removedLines?.length) || !sent} onClick={() => void downloadPdf()}>{pdfBusy ? "Opening" : "Download PDF"}</button> : null}
+          {sent ? <a className="of-btn" href={whatsappToCustomer(customerInvoiceMessage({ invoiceNumber: inv.invoiceNumber, totalPaise: inv.total, studioName: p.studioName, leftPaise: left }), customer?.phone)} target="_blank" rel="noopener noreferrer">Send on WhatsApp</a> : null}
+          {INVOICE_PDF_ENABLED ? <button type="button" className="of-btn" disabled={pdfBusy || inv.pdfStatus !== "ready" || !inv.pdfPaid || Boolean(inv.removedLines?.length) || !sent} onClick={() => void downloadPdf()}>{pdfBusy ? "Opening" : "Download PDF"}</button> : null}
           {pdfError ? <p className="of-error" role="alert">{pdfError}</p> : null}
           <Sec title="Payment">
             {pay === undefined ? <p className="of-soft" role="status">Checking payment</p> : (
               <Rows>
-                {pay ? <Row title={methodLabel(pay.method)} sub={statusLabel(pay.status)} end={formatPaise(pay.amount)} tone="plain" /> : <Row title={inv.settlementKind === "membership_covered" ? "Paid with a Club wash" : inv.storeOrderId ? "Nothing to pay" : "Not paid yet"} />}
+                {pay ? <Row title={methodLabel(pay.method)} sub={statusLabel(pay.status)} end={formatPaise(pay.amount)} tone="plain" /> : <Row title={inv.settlementKind === "membership_covered" ? "Paid with a Club wash" : inv.storeOrderId ? "Nothing to pay" : "Not paid yet"} {...(left ? { ...(left < inv.total ? { sub: `${formatPaise(inv.total - left)} came in` } : {}), end: `${formatPaise(left)} to pay`, tone: "late" as const } : {})} />}
                 {inv.refundedPaise ? <Row title="Given back" end={formatPaise(inv.refundedPaise)} tone="plain" /> : null}
               </Rows>
             )}

@@ -31,6 +31,8 @@ export const updateStaffRoleSchema = z.object({
 
 export const deactivateStaffMemberSchema = z.object({
   employeeId: z.string().min(1),
+  // Delete someone who already left. This cannot be undone.
+  forGood: z.literal(true).optional(),
 }).strict();
 
 const dateString = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Must be YYYY-MM-DD");

@@ -57,6 +57,8 @@ const call = <T = unknown>(name: string, data: object): Promise<T> => httpsCalla
 
 // Leaving ends an open day, gives their cars back and stops the PIN, so it runs on the server in one place.
 export const deactivateStaffMember = (employeeId: string) => call("deactivateStaffMember", { employeeId });
+/** Someone who already left: their mobile, sign-in, days and documents go, and it cannot be undone. */
+export const eraseStaffMember = (employeeId: string) => call("deactivateStaffMember", { employeeId, forGood: true });
 export const restoreStaffMember = (employeeId: string) => call("restoreStaffMember", { employeeId });
 export const renameStaffMember = (employeeId: string, name: string) => call("updateStaffDetails", { employeeId, name });
 /** What someone does; it also decides which cars they see first. */

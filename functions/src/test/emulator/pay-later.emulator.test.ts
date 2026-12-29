@@ -40,16 +40,20 @@ beforeAll(async () => {
 });
 
 describe("customer pays later", () => {
-  it("an unpaid car goes home only after the office allows it, with no bill until the money comes", async () => {
+  it("an unpaid car goes home only after the office allows it, with a bill that says what is left to pay", async () => {
     const id = await car();
     await expect(deliver(id)).rejects.toThrow(/full payment/i);
     expect(await allow(id)).toMatchObject({ payLater: true, duePaise: 50000 });
     await deliver(id);
     expect(await get(id)).toMatchObject({ status: "DELIVERED", paymentStatus: "unpaid", payLater: { by: `adm-${T}`, note: "Regular customer" } });
-    expect(await bills(id)).toHaveLength(0);
+    const [open] = await bills(id);
+    expect(open).toMatchObject({ status: "issued", paymentId: null, total: 50000, leftToPayPaise: 50000 });
     await recordManualPayment.run({ data: { jobId: id, method: "cash" }, auth: staff() } as never);
     expect((await get(id))["paymentStatus"]).toBe("paid");
-    expect(await bills(id)).toHaveLength(1);
+    const after = await bills(id);
+    expect(after).toHaveLength(1);
+    expect(after[0]).toMatchObject({ invoiceNumber: open!["invoiceNumber"] });
+    expect(after[0]!["paymentId"]).toBeTruthy();
     const log = await db.collection("auditLog").where("entityId", "==", id).get();
     expect(log.docs.map((d) => d.data()["action"])).toContain("job.pay_later_allowed");
     expect(log.docs.map((d) => d.data()).find((d) => d["action"] === "job.status_advanced")!["after"]).toEqual({ status: "DELIVERED", toCollectPaise: 50000 });

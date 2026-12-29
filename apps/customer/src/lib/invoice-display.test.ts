@@ -113,8 +113,10 @@ describe("AutoDeck invoice design (Dec 2026)", () => {
   });
 });
 
-it("says Paid once money is recorded on the bill, Due only while none is", () => {
+it("says Paid once money is recorded on the bill, Not paid while none is, and what is left after a part", () => {
   const bill = { invoiceNumber: "INV-2026-00030", issuedAt: "2026-12-23T10:00:00Z", status: "issued", paymentId: null, lineItems: [li("Wash")], subtotal: 70000, tax: 0, total: 70000 } as unknown as Invoice;
-  const stamp = (over: object) => /class="stamp [a-z]+">([A-Za-z]+)</.exec(buildInvoiceHtml({ invoice: { ...bill, ...over } as Invoice, catalogue: {}, studio: { name: "AutoDeck", address: "" } }))?.[1];
-  expect([stamp({}), stamp({ paymentId: "p1" }), stamp({ storeOrderId: "so_1" }), stamp({ paymentId: "p1", status: "void" })]).toEqual(["Due", "Paid", "Paid", "Void"]);
+  const stamp = (over: object) => /class="stamp [a-z]+">([A-Za-z ]+)</.exec(buildInvoiceHtml({ invoice: { ...bill, ...over } as Invoice, catalogue: {}, studio: { name: "AutoDeck", address: "" } }))?.[1];
+  expect([stamp({}), stamp({ paymentId: "p1" }), stamp({ storeOrderId: "so_1" }), stamp({ paymentId: "p1", status: "void" })]).toEqual(["Not paid", "Paid", "Paid", "Void"]);
+  const part = buildInvoiceHtml({ invoice: { ...bill, leftToPayPaise: 20000 } as Invoice, catalogue: {}, studio: { name: "AutoDeck", address: "" } });
+  expect(part).toMatch(/Paid so far<\/span><b>₹500\.00.*Left to pay<\/span><b>₹200\.00/);
 });

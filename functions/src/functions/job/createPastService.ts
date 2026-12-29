@@ -115,11 +115,9 @@ export const createPastService = onCall({ region: "asia-south1", enforceAppCheck
     };
 
     // Reads (invoice prepare) before any write.
-    const prepared = await prepareJobInvoice(db, tx, job, paid ? paymentRef.id : null);
+    const prepared = await prepareJobInvoice(db, tx, job, paid ? paymentRef.id : null, undefined, paid ? undefined : { leftToPayPaise: data.amountPaise });
     if (prepared.existing) throw new HttpsError("already-exists", "An invoice already exists for this job.");
     const invoice = { ...prepared.invoice, pastService: true, issuedAt: serviceAt };
-    // An unpaid past invoice is still issued: the work was done and billed.
-    invoice.status = "issued";
 
     tx.set(jobRef, job);
     tx.set(prepared.invoiceRef, invoice);

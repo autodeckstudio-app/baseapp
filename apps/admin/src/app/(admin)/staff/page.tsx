@@ -1,12 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { FIRST_STUDIO_ID, workedOn, type AttendanceRecord, type Employee, type ServiceJob, type StaffAsk, type StaffMonth } from "@autodeck/core";
+import { FIRST_STUDIO_ID, payDue, workedOn, type AttendanceRecord, type Employee, type ServiceJob, type StaffAsk, type StaffMonth } from "@autodeck/core";
 import { listenToAttendance, markAttendance } from "../../../lib/attendance-service";
 import { listenToJobs } from "../../../lib/jobs-service";
 import { formatDate, formatPlate, studioToday } from "../../../lib/format";
-import { addStaffMember, deactivateStaffMember, decideLeave, decideOvertime, getStaffPay, listStaff, paySalary, renameStaffMember, restoreStaffMember, setStaffPay, setStaffPin, setStaffWork, undoSalary, updateStaffRole } from "../../../lib/staff-service";
+import { addStaffMember, deactivateStaffMember, decideLeave, decideOvertime, eraseStaffMember, getStaffPay, listStaff, paySalary, renameStaffMember, restoreStaffMember, setStaffPay, setStaffPin, setStaffWork, undoSalary, updateStaffRole } from "../../../lib/staff-service";
 import { useAdminAuth } from "../../../lib/auth-context";
+import { shiftMonth } from "../../../experience/shifts-today";
 import { carName, workName } from "../../../lib/office-board";
 import { StaffPanel, type StaffCar } from "../../../experience/StaffPanel";
 import { AddStaffPanel, TeamView } from "../../../experience/TeamView";
@@ -16,7 +17,7 @@ const RECENT = 10;
 
 export default function StaffPage() {
   const { claims, user } = useAdminAuth();
-  const today = studioToday(), thisMonth = today.slice(0, 7);
+  const today = studioToday(), thisMonth = today.slice(0, 7), lastMonth = shiftMonth(thisMonth, -1);
   const studioId = claims?.studioId ?? FIRST_STUDIO_ID;
   const [staff, setStaff] = useState<Employee[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -31,14 +32,14 @@ export default function StaffPage() {
   const refresh = useCallback(async () => {
     if (!claims) return;
     // The owner's own record is not a team member to manage.
-    try { setStaff((await listStaff(claims.tenantId)).filter((e) => e.role === "studio" || (e.authUid !== user?.uid && (!e.email || e.email.toLowerCase() !== user?.email?.toLowerCase())))); setFailed(false); } catch { setFailed(true); }
+    try { setStaff((await listStaff(claims.tenantId)).filter((e) => !e.erasedAt && (e.role === "studio" || (e.authUid !== user?.uid && (!e.email || e.email.toLowerCase() !== user?.email?.toLowerCase()))))); setFailed(false); } catch { setFailed(true); }
   }, [claims, user]);
   useEffect(() => { void refresh(); }, [refresh]);
   useEffect(() => (claims ? listenToAttendance(claims.tenantId, studioId, today, setRecords, () => setRecords(null)) : undefined), [claims, studioId, today]);
   useEffect(() => (claims ? listenToJobs(claims.tenantId, setJobs, () => setJobs([])) : undefined), [claims]);
 
   const readMonth = useCallback((m: string) => getStaffPay(m).then((r) => { setAsks(r.asks ?? []); setMonths((all) => ({ ...all, [m]: r.people })); }, () => setMonths((all) => ({ ...all, [m]: all[m] ?? "failed" }))), []);
-  useEffect(() => { if (claims) void readMonth(thisMonth); }, [claims, readMonth, thisMonth]);
+  useEffect(() => { if (claims) { void readMonth(lastMonth); void readMonth(thisMonth); } }, [claims, readMonth, thisMonth, lastMonth]);
   const showMonth = (m: string) => { setMonth(m); void readMonth(m); };
 
   // Cars each person had or worked on, and that came in or moved today. A car still to come is not work yet.
@@ -55,6 +56,12 @@ export default function StaffPage() {
     const m = months[thisMonth];
     return Array.isArray(m) ? Object.fromEntries(m.map((p) => [p.employeeId, p.cars])) : {};
   }, [months, thisMonth]);
+
+  const unpaid = useMemo(() => {
+    const m = months[lastMonth];
+    return { month: lastMonth, people: (Array.isArray(m) ? m : []).filter((p) => p.terms && !p.paid)
+      .map((p) => ({ id: p.employeeId, name: p.name, duePaise: payDue({ earnedPaise: p.pay.earnedPaise, overtimePaise: p.pay.overtimePaise, advancePaise: p.advancePaise, extraPaise: 0 }).duePaise })).filter((p) => p.duePaise > 0) };
+  }, [months, lastMonth]);
 
   const person = staff?.find((s) => s.id === at) ?? null;
   const cars = useMemo<StaffCar[]>(() => {
@@ -75,7 +82,7 @@ export default function StaffPage() {
       <TeamView staff={staff} records={records} carsToday={carsToday} carsMonth={carsMonth} toCheck={toCheck} asks={asks} answer={{
         leave: (id, a) => thenMonth(decideLeave(id, a)),
         overtime: (employeeId, date, yes, minutes) => thenMonth(decideOvertime({ employeeId, date, yes, minutes })),
-      }} failed={failed} onAdd={() => setOpen("add")} onOpen={(id) => { setAt(id); setOpen("person"); showMonth(thisMonth); }} />
+      }} failed={failed} onAdd={() => setOpen("add")} unpaid={unpaid} onOpen={(id, m) => { setAt(id); setOpen("person"); showMonth(m ?? thisMonth); }} />
       <StaffPanel key={at ?? ""} person={person} today={records?.find((r) => r.employeeId === at)} day={today} month={month} data={data} cars={cars} open={open === "person"} onMonth={showMonth} onClose={() => setOpen(null)}
         act={{
           rename: (e, name) => then(renameStaffMember(e.id, name)),
@@ -88,6 +95,7 @@ export default function StaffPage() {
           unpay: (e, m) => thenMonth(undoSalary(e.id, m)),
           remove: (e) => then(deactivateStaffMember(e.id)),
           restore: (e) => thenMonth(restoreStaffMember(e.id)),
+          erase: (e) => thenMonth(eraseStaffMember(e.id)),
           join: (e) => thenMonth(updateStaffRole(e.id, "studio", FIRST_STUDIO_ID)),
         }} />
       <AddStaffPanel open={open === "add"} onClose={() => setOpen(null)} onAdd={async ({ name, phone, work, pin }) => {

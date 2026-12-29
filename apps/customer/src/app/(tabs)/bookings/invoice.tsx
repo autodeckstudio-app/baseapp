@@ -11,7 +11,7 @@ import { useAuth } from "../../../hooks/useAuth";
 import { listenToInvoice, listenToInvoiceByNumber, listenToInvoiceForJob } from "../../../lib/invoice-service";
 import { listOwnerKey } from "../../../lib/owner-key";
 import { invoiceShareText, whatsappShareUrl } from "../../../lib/invoice-share";
-import { buildInvoiceHtml, gstSplit, invoiceIsPaid, serviceLabel } from "../../../lib/invoice-display";
+import { billLeftPaise, buildInvoiceHtml, gstSplit, invoiceIsPaid, serviceLabel } from "../../../lib/invoice-display";
 import { downloadInvoiceWeb, getInvoicePdfUrl } from "../../../lib/invoice-download";
 import { getServiceCatalogue } from "../../../lib/catalogue-service";
 import { db } from "../../../lib/firebase";
@@ -122,7 +122,7 @@ export default function InvoiceScreen() {
               <T role="caption" tone="secondary">{visitInvoice.invoiceNumber}</T>
               <T role="title">{rupees(visitInvoice.totalPaise)}</T>
             </View>
-            <Chip label="Issued" tone="neutral" />
+            <Chip label="Paid" tone="neutral" />
           </View>
         </Pane>
         <Pane pad="inset"><View style={{ gap: 12 }}><VisitInvoices invoices={[visitInvoice]} initiallyOpen /></View></Pane>
@@ -143,8 +143,8 @@ export default function InvoiceScreen() {
   }
 
   const { split: gstSplitOn, cgst, sgst } = gstSplit(invoice);
-  const paid = invoiceIsPaid(invoice), net = invoice.total - (invoice.removedLines ?? []).reduce((n, l) => n + l.amountPaise, 0);
-  const statusLabel = invoice.settlementKind === "membership_covered" ? "Membership-covered" : invoice.status === "void" ? "Void" : paid ? "Paid" : "Issued";
+  const paid = invoiceIsPaid(invoice), left = billLeftPaise(invoice), net = invoice.total - (invoice.removedLines ?? []).reduce((n, l) => n + l.amountPaise, 0);
+  const statusLabel = invoice.settlementKind === "membership_covered" ? "Membership-covered" : invoice.status === "void" ? "Void" : paid ? "Paid" : left > 0 && left < invoice.total ? `${rupees(left)} left to pay` : "Not paid";
 
   const docInput = { invoice, catalogue, studio: { name: STUDIO_INFO.name, address: STUDIO_INFO.address, phone: STUDIO_INFO.phone }, customer, vehicle };
   if (Platform.OS === "web") return (
@@ -164,7 +164,7 @@ export default function InvoiceScreen() {
         // Server PDF when this bill has one, else the bill in its own tab with Save as PDF.
         const id = invoice.id;
         setPdfBusy(true);
-        void downloadInvoiceWeb(buildInvoiceHtml(docInput), invoice.pdfStatus === "ready" && !invoice.removedLines?.length ? () => getInvoicePdfUrl(id) : null).finally(() => setPdfBusy(false));
+        void downloadInvoiceWeb(buildInvoiceHtml(docInput), invoice.pdfStatus === "ready" && invoice.pdfPaid && !invoice.removedLines?.length ? () => getInvoicePdfUrl(id) : null).finally(() => setPdfBusy(false));
       }} />
       <Button kind="quiet" icon="share" label="Share" onPress={() => {
         const text = invoiceShareText({ number: invoice.invoiceNumber, totalPaise: invoice.total, studioName: STUDIO_INFO.name, studioPhone: STUDIO_INFO.phone });

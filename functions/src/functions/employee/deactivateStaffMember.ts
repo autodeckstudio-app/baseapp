@@ -11,11 +11,13 @@ import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import { deactivateStaffMemberSchema } from "../../schemas/employee.js";
 import { assertNotOwner } from "../../lib/roleResolver.js";
 import { attendanceId, closedDay, studioDate } from "../../lib/staff-days.js";
+import { eraseStaffMember } from "../../lib/erase-staff.js";
 import { isPinAccount } from "../../lib/staff-pin.js";
 
 // Admin-only. Soft-deletes a staff member: demotes their account to customer,
 // revokes any live sessions, and marks the Employee record terminated.
-// Never a hard delete — historical job/audit references must stay resolvable.
+// Not a hard delete: finished cars and the record of changes must still say who. `forGood` then deletes the rest
+// for someone who already left (lib/erase-staff.ts).
 // Their open day ends now, the cars they have go back to the floor, and their
 // PIN is deleted, so nothing of theirs stays running (restoreStaffMember undoes it).
 export const deactivateStaffMember = onCall({ region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
@@ -32,6 +34,12 @@ export const deactivateStaffMember = onCall({ region: "asia-south1", enforceAppC
 
   const existing = snap.data() as Employee;
   assertTenant(user, existing.tenantId);
+
+  if (data.forGood) {
+    assertNotOwner(user, existing);
+    await eraseStaffMember(db, user, existing);
+    return { employeeId: data.employeeId, erased: true };
+  }
 
   if (existing.terminatedAt) {
     return { employeeId: data.employeeId, alreadyTerminated: true };
