@@ -4,6 +4,7 @@
 // auth state; the (admin) layout decides who may see what and passes it in.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { installTouch } from "@autodeck/ui/web";
 import { LOGO_MARK_ON_DARK_SVG, LOGO_MARK_SVG, logoDataUri } from "@autodeck/ui/theme";
 import { PushAlertsButton } from "./PushAlertsButton";
 import { OfficeIcon } from "./OfficeIcon";
@@ -52,7 +53,7 @@ export function StaffShell({ pathname, office, role, who, home, onSignOut, child
   const shut = () => setOpen(null);
   // Alerts register on every visit; a small dot on You shows they are not on yet on this device.
   const [alertsOff, setAlertsOff] = useState(false);
-  useEffect(() => { void syncPushRegistration(); }, []);
+  useEffect(() => { void syncPushRegistration(); installTouch(); }, []);
   useEffect(() => { setAlertsOff(pushState() === "prompt"); }, [open]);
   // A panel closes as soon as a page is chosen (the route changes).
   useEffect(() => { setOpen(null); }, [pathname]);
@@ -75,11 +76,11 @@ export function StaffShell({ pathname, office, role, who, home, onSignOut, child
 
   return (
     <div className="of-app" data-band={pathname === "/dashboard" || undefined}>
-      <main className="of-main" id="office-page">
+      <main className="of-main" id="office-page" data-page data-pull>
         <header className="of-bar">
           <Link href={home} className="of-logo" aria-label="AutoDeck, first page"><img src={logoDataUri(pathname === "/dashboard" ? LOGO_MARK_ON_DARK_SVG : LOGO_MARK_SVG)} alt="" /></Link>
           {section && section.links.length > 1 ? (
-            <nav key={section.key} ref={chips} className="of-chips" aria-label={section.label}>
+            <nav key={section.key} ref={chips} data-tabs className="of-chips" aria-label={section.label}>
               {section.links.map((l) => <Link key={l.href} href={l.href} className="of-chip" aria-current={l === item ? "page" : undefined}>{l.label}</Link>)}
             </nav>
           ) : <span className="of-chips" />}

@@ -1,14 +1,15 @@
 // The dark studio on top of every customer page. Three sizes: `StageHead` for a quiet page (name and object),
 // `Scene` low (a wide picture) and `Scene` show (the whole car). The silver floor in ui/floor.tsx overlaps its lower edge.
-import { createElement, useState, type ReactNode } from "react";
+import { createElement, useEffect, useRef, useState, type ReactNode } from "react";
 import { Platform, Pressable, Text, View, useWindowDimensions, type ViewStyle } from "react-native";
 import { useExperienceTheme } from "@autodeck/ui/native";
+import { onSideSwipe } from "@autodeck/ui/web";
 import { stage, stageArt, stageHeading } from "@autodeck/ui/tokens";
 import { L } from "../lib/i18n";
 import { FloatingObject, type FloatingObjectName } from "./FloatingObject";
 import { NavIcon, type NavIconName } from "./NavIcon";
 import { installStageMotion } from "./stage-motion";
-import { Ring } from "./touches";
+import { Ring, mark as markPart } from "./touches";
 
 installStageMotion();
 const web = Platform.OS === "web";
@@ -75,11 +76,20 @@ export function StageWords({ title, sub, main, other, big = false, done = false,
   </View>;
 }
 
+/** Marks a part that answers side swipes itself; everything else on the page keeps moving its tabs. */
+export function useSideSwipe(name: string | undefined, onSide: ((step: 1 | -1) => void) | undefined): object {
+  const go = useRef(onSide), on = !!onSide && !!name;
+  go.current = onSide;
+  useEffect(() => (on ? onSideSwipe(name, (step) => go.current?.(step)) : undefined), [name, on]);
+  return on ? markPart("swipe", name) : {};
+}
+
 /** A picture scene. `back` holds the picture, the words sit on its lower edge. The bar is laid over it by the page. */
-export function Scene({ kind, back, gutter, bar, children, over, testID }: { kind: "show" | "low"; back: ReactNode; gutter: number; bar?: ReactNode; children?: ReactNode; /** Things to press on the picture itself. */ over?: ReactNode; testID?: string }) {
+export function Scene({ kind, back, gutter, bar, children, over, testID, onSide }: { /** The next (1) or the one before (-1): another car, another photo. Needs a testID. */ onSide?: ((step: 1 | -1) => void) | undefined; kind: "show" | "low"; back: ReactNode; gutter: number; bar?: ReactNode; children?: ReactNode; /** Things to press on the picture itself. */ over?: ReactNode; testID?: string }) {
   // On a wide screen the picture is as wide as the page under it, no taller, and its sides fall off into the dark.
   const wide = useWindowDimensions().width > 640;
-  return <View testID={testID} style={{ width: "100%", alignItems: "center", backgroundColor: stage.black, overflow: "hidden" }}>
+  const side = useSideSwipe(testID, onSide);
+  return <View testID={testID} {...side} style={{ width: "100%", alignItems: "center", backgroundColor: stage.black, overflow: "hidden" }}>
     <View style={{ width: "100%", maxWidth: 600, maxHeight: kind === "show" ? 640 : 430, aspectRatio: kind === "show" ? 3 / 4 : 78 / 70, ...(web ? ({ minHeight: kind === "show" ? 420 : 320 } as ViewStyle) : {}) }}>
       <Layer motion="st-far" {...(wide ? { style: { maskImage: "linear-gradient(90deg, transparent, black 14%, black 86%, transparent)", WebkitMaskImage: "linear-gradient(90deg, transparent, black 14%, black 86%, transparent)" } } : {})}>{back}</Layer>
       <View pointerEvents="none" style={{ ...fill, ...art(kind === "show" ? stageArt.showShade : stageArt.lowShade) }} />

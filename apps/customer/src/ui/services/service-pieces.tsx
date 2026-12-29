@@ -12,6 +12,7 @@ import { FloatingObject, type FloatingObjectName } from "../FloatingObject";
 import { NavIcon } from "../NavIcon";
 import type { DockAction } from "../Dock";
 import { panelBox, type Material } from "../floor";
+import { here, mark } from "../touches";
 import { Scene, StagePill, StageWords } from "../stage";
 
 const web = Platform.OS === "web";
@@ -25,18 +26,18 @@ function ScenePictures({ src }: { src: string }) {
   return <>{stack.map((s, i) => createElement("img", { key: s, src: s, alt: "", "aria-hidden": true, decoding: "async", draggable: false, onLoad: () => setHere(s), className: i === stack.length - 1 ? (here === s ? "st-rise" : "st-off") : undefined, style: { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: "50% 0" } }))}</>;
 }
 
-export function WorkScene({ picture, look, waiting = false, title, sub, gutter, bar, children, testID }: { picture: ScenePicture; look: CarLook; /** The car is not known yet: the empty studio, never another car. */ waiting?: boolean; title: string; sub?: string | null; gutter: number; bar: ReactNode; children?: ReactNode; testID?: string }) {
-  return <Scene testID={testID ?? "work-scene"} kind="low" gutter={gutter} bar={bar} back={waiting ? null : <ScenePictures src={workShot(look, picture)} />}>
+export function WorkScene({ picture, look, waiting = false, title, sub, gutter, bar, children, testID, onSide }: { onSide?: ((step: 1 | -1) => void) | undefined; picture: ScenePicture; look: CarLook; /** The car is not known yet: the empty studio, never another car. */ waiting?: boolean; title: string; sub?: string | null; gutter: number; bar: ReactNode; children?: ReactNode; testID?: string }) {
+  return <Scene testID={testID ?? "work-scene"} kind="low" gutter={gutter} bar={bar} onSide={onSide} back={waiting ? null : <ScenePictures src={workShot(look, picture)} />}>
     <StageWords title={title} sub={sub}>{children}</StageWords>
   </Scene>;
 }
 
 /** The five areas on the scene's lower edge. The open one is lit. */
 export function AreaTabs<K extends string>({ areas, value, onChange }: { areas: ReadonlyArray<{ key: K; name: string }>; value: K; onChange: (k: K) => void }) {
-  return <View accessibilityRole="tablist" accessibilityLabel="Kind of work" style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 8, marginBottom: -12 }}>
+  return <View {...mark("tabs")} accessibilityRole="tablist" accessibilityLabel="Kind of work" style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 8, marginBottom: -12 }}>
     {areas.map((a) => {
       const on = a.key === value;
-      return <Pressable key={a.key} accessibilityRole="tab" accessibilityLabel={a.name} accessibilityState={{ selected: on }} hitSlop={{ left: 5, right: 5 }} onPress={() => onChange(a.key)} style={{ minHeight: 44, justifyContent: "center" }}>
+      return <Pressable key={a.key} {...here(on)} accessibilityRole="tab" accessibilityLabel={a.name} accessibilityState={{ selected: on }} hitSlop={{ left: 5, right: 5 }} onPress={() => onChange(a.key)} style={{ minHeight: 44, justifyContent: "center" }}>
         <Text style={{ fontSize: 13, lineHeight: 18, fontWeight: on ? "600" : "500", color: on ? stage.onNight : stage.softOnNight }}>{a.name}</Text>
         {on ? <View style={{ position: "absolute", left: 0, right: 0, bottom: 6, height: 2, borderRadius: 2, backgroundColor: stage.onNight, ...css({ boxShadow: `0 0 10px 3px ${stage.ember}` }) }} /> : null}
       </Pressable>;

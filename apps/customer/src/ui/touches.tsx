@@ -8,6 +8,10 @@ import { installStageMotion } from "./stage-motion";
 installStageMotion();
 const web = Platform.OS === "web";
 /** Marks a piece to move. */
+/** Marks a part for the finger movements in @autodeck/ui/web (touch.ts): what each part means is written there. */
+export const mark = (part: "page" | "pull" | "tabs" | "close" | "swipe", name = "1"): object => (web ? { dataSet: { [part]: name } } : {});
+/** The chosen tab. React Native Web drops accessibilityState, so without this neither a screen reader nor a side swipe can tell. */
+export const here = (on: boolean): object => (web && on ? { "aria-current": "true" } : {});
 export const mv = (part: string, more?: Record<string, string>): object => (web ? { dataSet: { mv: part, ...more } } : {});
 
 /** True while a page is open for the first time. Coming back to it, everything is already in its place. */

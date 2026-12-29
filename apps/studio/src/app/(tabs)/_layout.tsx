@@ -1,25 +1,26 @@
 import { isNightPalette as nightMaterial } from "@autodeck/ui";
 import { Platform as NightPlatform } from "react-native";
 import { floatScene } from "@autodeck/ui/theme";
-import { Tabs } from "expo-router";
+import { Tabs, useSegments } from "expo-router";
 import { colors, floor, isNightPalette, phoneFont } from "@autodeck/ui";
 import { PillTabBar } from "@autodeck/ui/native";
 import { useWindowDimensions } from "react-native";
 import { SideRail } from "../../components/SideRail";
 
-// A page about one car has its own Back and main button at the bottom, so the bar steps aside there.
-const NO_BAR: ReadonlySet<string> = new Set(["jobs", "walkin"]);
+// The bar stays on every page. It makes way only while a car is being taken in or checked, one step after another.
+const STEPS: ReadonlySet<string> = new Set(["walkin", "arrive", "inspection"]);
 // Four icons: Today (our monogram), Floor, Find, Me. Everything else opens from these.
 const TAB_ICON: Record<string, "monogram" | "floor" | "find" | "me"> = { index: "monogram", bays: "floor", lookup: "find", account: "me" };
 
 
 export default function StudioTabsLayout() {
   const { width } = useWindowDimensions();
+  const inSteps = (useSegments() as string[]).some((s) => STEPS.has(s));
   const wide = NightPlatform.OS === "web" && width >= 900;
   return (
     <Tabs
       backBehavior="history"
-      tabBar={(props) => wide ? <SideRail state={props.state as never} navigation={props.navigation as never} /> : NO_BAR.has(props.state.routes[props.state.index]?.name ?? "") ? null : <PillTabBar state={props.state as never} descriptors={props.descriptors as never} navigation={props.navigation as never} icons={TAB_ICON} activeColor={isNightPalette ? "rgba(255,255,255,1)" : colors.textPrimary} inactiveColor={isNightPalette ? "rgba(255,255,255,0.55)" : "rgba(20,22,26,0.45)"} dark={isNightPalette} floating slim />}
+      tabBar={(props) => wide ? <SideRail state={props.state as never} navigation={props.navigation as never} /> : inSteps ? null : <PillTabBar state={props.state as never} descriptors={props.descriptors as never} navigation={props.navigation as never} icons={TAB_ICON} activeColor={isNightPalette ? "rgba(255,255,255,1)" : colors.textPrimary} inactiveColor={isNightPalette ? "rgba(255,255,255,0.55)" : "rgba(20,22,26,0.45)"} dark={isNightPalette} floating slim />}
       screenOptions={() => ({
         tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.textMuted,

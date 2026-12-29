@@ -5,7 +5,7 @@ import { useReduceMotion } from "../../../lib/reduce-motion";
 import { useState, useEffect, useRef } from "react";
 import { View, Modal, ScrollView } from "react-native";
 import { PlanHolds } from "../../../ui/ClubPlans";
-import { Dock, DOCK_ROOM } from "../../../ui/Dock";
+import { Dock, STEP_ROOM } from "../../../ui/Dock";
 import { Panel, PanelRow, Section } from "../../../ui/floor";
 import { ObjectHeader } from "../../../ui/ObjectHeader";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -161,8 +161,8 @@ export default function PurchaseMembershipScreen() {
     const lost = washesLostOnUpgrade(active);
     const copy = upgradeConfirmCopy({ lostWashes: lost, lostPickups: pickupsLostOnUpgrade(active), tier: active.tier, newName: plan.name, priceLabel: rupees(upgradeQuote), fullPrice: upgradePaysFullPrice(active) });
     return (
-      <Screen header={plate(`Move to ${plan.name}`, `From ${activePlan?.name ?? active.tier}`)} bottomClearance={DOCK_ROOM}
-        dock={<Dock price={rupees(upgradeQuote)} sub="You pay now" main={{ label: "Upgrade", disabled: purchasing, onPress: () => setAskUpgrade(true) }} />}>
+      <Screen header={plate(`Move to ${plan.name}`, `From ${activePlan?.name ?? active.tier}`)} bottomClearance={STEP_ROOM}
+        dock={<Dock step price={rupees(upgradeQuote)} sub="You pay now" main={{ label: "Upgrade", disabled: purchasing, onPress: () => setAskUpgrade(true) }} />}>
         <Section name="What you get each month"><PlanHolds plan={col} /></Section>
         <MembershipUpgradeTerms tier={active.tier} paysFullPrice={upgradePaysFullPrice(active)} late={clubWashLine(rules)}/>
         {error ? <Notice title="Upgrade failed" body={error} /> : null}
@@ -226,8 +226,8 @@ export default function PurchaseMembershipScreen() {
   }
 
   return (
-    <Screen header={plate(plan.name, "Pay here, or at the studio")} bottomClearance={DOCK_ROOM}
-      dock={<Dock price={rupees(counted?.toPayPaise ?? plan.priceInPaise)} sub={counted ? "Today only" : "A month"}
+    <Screen header={plate(plan.name, "Pay here, or at the studio")} bottomClearance={STEP_ROOM}
+      dock={<Dock step price={rupees(counted?.toPayPaise ?? plan.priceInPaise)} sub={counted ? "Today only" : "A month"}
         other={{ label: "At studio", busy: purchasing && paymentAction === "cash", disabled: purchasing || friendWrong, onPress: () => void handlePurchase("cash") }}
         main={{ label: "Pay online", busy: purchasing && paymentAction === "razorpay_payment_link", disabled: purchasing || friendWrong, onPress: () => void handlePurchase("razorpay_payment_link") }} />}>
       {counted ? <Panel testID="counted-wash"><PanelRow object="wash" title="Today's wash counts" sub={`It is the first of your ${plan.includedWashes}, and ${washesWaiting(plan.includedWashes - 1)}. Pay today, or the full price applies.`} value={`- ${rupees(counted.paise)}`} /></Panel> : null}

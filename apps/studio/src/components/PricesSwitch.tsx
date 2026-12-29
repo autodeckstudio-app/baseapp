@@ -8,5 +8,5 @@ type Page = (typeof PAGES)[number]["id"];
 
 export function PricesSwitch({ page }: { page: Page }) {
   const router = useRouter();
-  return <View style={{ marginTop: 14 }}><Segment<Page> label="Which prices to show" value={page} options={[...PAGES]} onChange={(to) => { if (to !== page) router.replace(to as never); }} /></View>;
+  return <View style={{ marginTop: 14 }}><Segment<Page> tabs label="Which prices to show" value={page} options={[...PAGES]} onChange={(to) => { if (to !== page) router.replace(to as never); }} /></View>;
 }

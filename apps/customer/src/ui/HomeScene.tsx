@@ -17,6 +17,7 @@ import { PaintDemo } from "./services/PaintDemo";
 import { NavIcon, type NavIconName } from "./NavIcon";
 import { StudioFooterMockup } from "./StudioFooterMockup";
 import { MoreLine, Panel, PanelRow, Section, panelBox } from "./floor";
+import { besideCar } from "../lib/my-cars";
 import { Scene, ScenePhoto, StageWords } from "./stage";
 
 /** The scene on top. The page passes it to Screen, so it scrolls away under the floor. */
@@ -30,15 +31,15 @@ export function HomeStageScene({ p, gutter }: { p: HomeViewProps; gutter: number
   const acts: Record<HomeAct, () => void> = { event: event?.onPress ?? p.onBook, book: p.book?.onPress ?? p.onBook, services: p.onAllServices, message: p.onMessage, directions: contact("map") ?? p.onStudio, addCar: p.onAddCar };
   const action = (a: HomeStep | null, testID: string) => (a ? { label: a.label, onPress: acts[a.act], testID, ...(a.icon ? { icon: a.icon } : {}) } : null);
   const look = car?.look ?? "punch-blue";
-  const next = () => { const n = p.cars[(at + 1) % p.cars.length]; if (n) p.onSelectCar?.(n.id); };
-  return <Scene testID="home-scene" kind={s.picture === "dark" ? "low" : "show"} gutter={gutter}
+  const go = p.onSelectCar ? besideCar(p.cars, car?.id, p.onSelectCar) : undefined;
+  return <Scene testID="home-scene" kind={s.picture === "dark" ? "low" : "show"} gutter={gutter} onSide={go}
     bar={<AppBarView onBell={p.onBell} onBag={p.onStore} unread={p.unread} />}
     back={s.picture === "dark" ? <ScenePhoto src={carShot(look, "side-dark")} /> : <CarStage key={`${look}:${s.picture}`} look={look} covered={s.picture === "covered"} onLit={() => setLit(true)} />}
     over={car && s.picture !== "dark" ? <>
       <Pressable testID="home-car-hero" accessibilityRole="button" accessibilityLabel={`Open ${car.title}`} onPress={() => p.onCar(car)} style={{ position: "absolute", left: 0, right: 0, top: "26%", height: "34%" }} />
       {s.tags ? <CarTags look={look} on={lit} onPart={p.onCategory} /> : null}
     </> : null}>
-    {car && p.cars.length > 1 && p.onSelectCar ? <Pressable testID="home-next-car" accessibilityRole="button" accessibilityLabel={`${car.title}, car ${at + 1} of ${p.cars.length}. Show the next car`} onPress={next} style={{ alignSelf: "flex-start", minHeight: 44, justifyContent: "center" }}>
+    {car && go ? <Pressable testID="home-next-car" accessibilityRole="button" accessibilityLabel={`${car.title}, car ${at + 1} of ${p.cars.length}. Show the next car`} onPress={() => go(1)} style={{ alignSelf: "flex-start", minHeight: 44, justifyContent: "center" }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
         <Text numberOfLines={1} style={{ fontSize: 13, fontWeight: "600", color: stage.softOnNight }}>{car.title}</Text>
         <View style={{ flexDirection: "row", gap: 4 }}>{p.cars.map((c, n) => <View key={c.id} style={{ width: n === at ? 14 : 5, height: 5, borderRadius: 3, backgroundColor: n === at ? stage.onNight : stage.chipEdge }} />)}</View>

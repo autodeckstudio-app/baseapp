@@ -9,7 +9,7 @@ import { calculateServicePrice, getServiceCatalogue, supplyFor } from "../../../
 import { kindOf, kindWords } from "../../../lib/services-area";
 import { usePricingVehicle } from "../../../lib/vehicle-size";
 import { CarPicker } from "../../../ui/CarPicker";
-import { Dock, DOCK_ROOM } from "../../../ui/Dock";
+import { Dock, STEP_ROOM } from "../../../ui/Dock";
 import { Choice, Facts } from "../../../ui/choices";
 import { Panel, PanelRow, Section } from "../../../ui/floor";
 import { Button, Loading, Notice, Screen, T, formatPlate, rupees } from "../../../ui/kit";
@@ -48,8 +48,8 @@ export default function OrderScreen() {
   const now = price?.key === key ? price : null, b = now?.breakdown ?? null, pay = b && b.total > 0 ? orderPayment(b.total, order.rules) : null;
   const ready = all.filter((id) => !ordered.includes(id)).flatMap((id) => menu.find((s) => s.id === id) ?? []), readyNames = ready.map((s) => s.name).join(" and ");
   return (
-    <Screen bottomClearance={DOCK_ROOM} header={<ObjectHeader object="layers" title="We order this for you" sub="You pick a time once it is here" />}
-      dock={<Dock testID="order-dock" price={pay ? rupees(pay.payNowPaise) : null} sub={pay ? `Now, of ${rupees(pay.totalPaise)}` : size ? "Getting your price" : null}
+    <Screen bottomClearance={STEP_ROOM} header={<ObjectHeader object="layers" title="We order this for you" sub="You pick a time once it is here" />}
+      dock={<Dock step testID="order-dock" price={pay ? rupees(pay.payNowPaise) : null} sub={pay ? `Now, of ${rupees(pay.totalPaise)}` : size ? "Getting your price" : null}
         note={order.problem ? <Notice title="Not ordered yet" body={order.problem} /> : null}
         main={{ label: `Pay ${order.rules.orderPercent}% now`, busy: order.busy, disabled: !pay || !car || !order.ready, onPress: () => { if (car && size && b) void order.place({ serviceId: service.id, extraIds, vehicleId: car.id, vehicleCategory: size, totalPaise: b.total, ...(apart && ready[0] ? { next: ready.map((s) => s.id) } : {}), ...(params.notes?.trim() ? { notes: params.notes.trim().slice(0, 500) } : {}) }); } }} />}>
       <CarPicker visible={choosing} cars={cars.vehicles} selectedId={car?.id ?? null} onPick={(id) => { setPicked(id); setChoosing(false); }} onAdd={() => router.push("/(tabs)/garage/add")} onClose={() => setChoosing(false)} />

@@ -26,7 +26,7 @@ import { FileUploader } from "../../ui/inputs";
 import { CheckInCode } from "../../ui/check-in-code";
 import { Choice, Choices } from "../../ui/choices";
 import { DayStrip } from "../../ui/DayStrip";
-import { Dock, DOCK_ROOM } from "../../ui/Dock";
+import { Dock, STEP_ROOM } from "../../ui/Dock";
 import { Panel, PanelRow, Section } from "../../ui/floor";
 import { ObjectHeader } from "../../ui/ObjectHeader";
 import { kindOf, kindWords } from "../../lib/services-area";
@@ -154,13 +154,13 @@ export default function BookVisit() {
   const clock = (w: VisitWindow) => VISIT_WINDOW_LABEL[w].split(", ")[1] ?? VISIT_WINDOW_LABEL[w];
   const planning = !done && ids.length > 0 && !openForCar;
   const dock = planning
-    ? <Dock price={priceNow} sub={priceNow ? (inspection ? "Plus the repair, once you say yes" : "Tax included") : inspection ? "The check is free" : windowOk && day ? `${longDay(day)}, ${clock(window!)}` : "Pick a day and a time"}
+    ? <Dock step price={priceNow} sub={priceNow ? (inspection ? "Plus the repair, once you say yes" : "Tax included") : inspection ? "The check is free" : windowOk && day ? `${longDay(day)}, ${clock(window!)}` : "Pick a day and a time"}
         main={{ label: inspection && !fixed.length ? "Book free inspection" : "Book visit", busy, disabled: !ready, onPress: () => void submit() }} />
     : null;
   const pickCar = () => (car.vehicles.length ? setCarPicker(true) : router.push("/(tabs)/garage/add"));
 
   return (
-    <Screen header={header} dock={dock} {...(dock ? { bottomClearance: DOCK_ROOM } : {})}>
+    <Screen header={header} dock={dock} {...(dock ? { bottomClearance: STEP_ROOM } : {})}>
       {error ? <Notice title="Needs a check" body={error} /> : null}
       {photoFor ? <Notice title="Photo not sent" body="Your visit is booked. Only the photo did not go through." action={<Button kind="quiet" label="Send again" onPress={() => void addPhoto(photoFor.row, photoFor.photo)} />} /> : null}
       {done ? <Notice title="Visit booked" body={`${longDay(done.day)}, ${clock(done.window)}. Bring the car any time in between.`} /> : null}

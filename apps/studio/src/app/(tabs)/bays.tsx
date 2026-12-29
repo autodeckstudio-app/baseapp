@@ -10,7 +10,7 @@ import { useMinuteNow } from "@autodeck/ui/clock";
 import { Icon } from "@autodeck/ui/native";
 import { floor as tone, floorArt } from "@autodeck/ui/tokens";
 import { CarPicture } from "../../components/CarPicture";
-import { BAR_SPACE, Chips, Panel, ListRow, Quiet, ScopeSwitch, Section, TopBar, WIDE } from "../../components/floor-kit";
+import { BAR_SPACE, Chips, Panel, ListRow, Quiet, ScopeSwitch, Section, TopBar, WIDE, mark } from "../../components/floor-kit";
 import { useAuth } from "../../hooks/useAuth";
 import { useJobLabels } from "../../hooks/useBayNames";
 import { useFloorScope } from "../../hooks/useFloorScope";
@@ -171,10 +171,10 @@ export default function FloorScreen() {
   const held = ready && !tomorrow ? (config?.bays ?? []).filter((b) => shownZones.includes(b.bayType)).flatMap((b) => { const next = nextCarWaits(jobs, b.id, now); return next ? [{ bay: b, next }] : []; }) : [];
 
   return (
-    <ScrollView accessibilityLabel="Floor" style={{ flex: 1, backgroundColor: tone.ground }} contentContainerStyle={{ paddingBottom: BAR_SPACE, width: "100%", maxWidth: wide ? 1180 : 640, alignSelf: "center" }}>
+    <ScrollView {...mark("page", "pull")} accessibilityLabel="Floor" style={{ flex: 1, backgroundColor: tone.ground }} contentContainerStyle={{ paddingBottom: BAR_SPACE, width: "100%", maxWidth: wide ? 1180 : 640, alignSelf: "center" }}>
       <TopBar right={scope.scoped ? <ScopeSwitch showAll={scope.showAll} onChange={scope.setShowAll} /> : null} />
       <View style={{ paddingHorizontal: 16, gap: 24 }}>
-        <Chips label="Day" value={tomorrow ? "tomorrow" : "now"} options={[{ id: "now", label: "Now" }, { id: "tomorrow", label: "Tomorrow" }]} onChange={(v) => { setTomorrow(v === "tomorrow"); setPicked(null); }} />
+        <Chips tabs label="Day" value={tomorrow ? "tomorrow" : "now"} options={[{ id: "now", label: "Now" }, { id: "tomorrow", label: "Tomorrow" }]} onChange={(v) => { setTomorrow(v === "tomorrow"); setPicked(null); }} />
         {!ready ? (
           <View accessibilityRole="progressbar" accessibilityLabel="Loading the floor" style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
             {[0, 1, 2, 3, 4, 5].map((i) => <View key={i} style={{ ...cell, ...lit, opacity: 0.6 }} />)}

@@ -7,7 +7,7 @@ import type { Booking } from "@autodeck/core";
 import { intentKey, orderIsHere } from "@autodeck/core";
 import { Button, Loading, Notice, Screen } from "../../../ui/kit";
 import { Facts } from "../../../ui/choices";
-import { Dock, DOCK_ROOM } from "../../../ui/Dock";
+import { Dock, STEP_ROOM } from "../../../ui/Dock";
 import { ServiceTimePicker } from "../../../ui/ServiceTimePicker";
 import { ObjectHeader } from "../../../ui/ObjectHeader";
 
@@ -111,8 +111,8 @@ export default function RescheduleBookingScreen() {
 
   const leave = () => (router.canGoBack() ? router.back() : router.replace("/(tabs)/bookings"));
   return (
-    <Screen header={<ObjectHeader object="bookings" title={today ? "Later today" : ordered ? "Pick your time" : "Pick a new time"} sub={check ? "Your free check, nothing to pay" : ordered ? "Your product is at the studio" : keptOne ? `Was ${currentDisplay}` : `Now ${currentDisplay}`} />} bottomClearance={DOCK_ROOM}
-      dock={<Dock price={null} sub={pendingSlot ? formatSlot(new Date(pendingSlot.startAt)) : today ? "Pick a time" : "Pick a day and a time"} other={{ label: ordered ? "Not now" : "Keep it", onPress: leave, disabled: submitting }} main={{ label: ordered ? "Confirm this time" : "Confirm new time", busy: submitting, disabled: !pendingSlot, onPress: () => void handleConfirm() }} />}>
+    <Screen header={<ObjectHeader object="bookings" title={today ? "Later today" : ordered ? "Pick your time" : "Pick a new time"} sub={check ? "Your free check, nothing to pay" : ordered ? "Your product is at the studio" : keptOne ? `Was ${currentDisplay}` : `Now ${currentDisplay}`} />} bottomClearance={STEP_ROOM}
+      dock={<Dock step price={null} sub={pendingSlot ? formatSlot(new Date(pendingSlot.startAt)) : today ? "Pick a time" : "Pick a day and a time"} other={{ label: ordered ? "Not now" : "Keep it", onPress: leave, disabled: submitting }} main={{ label: ordered ? "Confirm this time" : "Confirm new time", busy: submitting, disabled: !pendingSlot, onPress: () => void handleConfirm() }} />}>
       {actionError ? <Notice title="Not changed" body={actionError} /> : null}
       {slotsLoading ? <Loading inside label="Checking the studio's calendar" />
         : slotsError ? <Notice title="Times could not load" body={slotsError} action={<Button label="Try again" kind="quiet" onPress={loadSlots} />} />

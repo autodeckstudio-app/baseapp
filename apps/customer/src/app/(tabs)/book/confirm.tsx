@@ -1,6 +1,6 @@
 import { ObjectHeader } from "../../../ui/ObjectHeader";
 import { Choice, Choices, Facts, type Fact } from "../../../ui/choices";
-import { Dock, DOCK_ROOM } from "../../../ui/Dock";
+import { Dock, STEP_ROOM } from "../../../ui/Dock";
 import { Panel, PanelRow, Section, panelBox } from "../../../ui/floor";
 import{serviceSelection,selectionOwnerKey}from'../../../lib/booking-selection';
 import{bookingExtras}from'../../../lib/booking-selection';
@@ -504,8 +504,8 @@ export default function BookingConfirmScreen() {
   const dockSub = held && !heldOver ? `Slot held for ${Math.floor(holdLeft / 60)}:${String(holdLeft % 60).padStart(2, "0")}` : service?.priceOnRequest === true ? "You approve it before work starts" : giftCode && !combinedMode ? "Covered by your gift" : washOn && !combinedMode ? "Wash from your plan" : combinedMode && combinedReviewError ? "Without pickup/drop" : combinedMode && combinedReview && combinedReview.payment.balancePaise > 0 && combinedChoice === "advance20" ? `${rupees(combinedReview.payment.balancePaise)} at the studio` : "For the whole visit";
 
   return (
-    <Screen bottomClearance={DOCK_ROOM} header={<ObjectHeader object="bookings" title="Check and book" />}
-      dock={<Dock testID="confirm-dock" price={dockPrice} sub={dockSub}
+    <Screen bottomClearance={STEP_ROOM} header={<ObjectHeader object="bookings" title="Check and book" />}
+      dock={<Dock step testID="confirm-dock" price={dockPrice} sub={dockSub}
         note={bookError || heldOver || held ? <>
           {bookError ? <Notice title={held ? "Payment pending" : "Could not confirm the request"} body={bookError} /> : null}
           {heldOver ? <Notice title="Time ran out" body="Payment was not completed in 15 minutes, so the slot was released. Pick a time again." /> : held && !bookError ? <T role="caption" tone="tertiary">Your booking is pending until the payment goes through.</T> : null}

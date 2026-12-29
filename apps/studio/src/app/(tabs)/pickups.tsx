@@ -195,7 +195,7 @@ export default function PickupsScreen() {
   }
 
   return (
-    <DeskPage title="Pickup and drop" top={<View style={{ marginTop: 14 }}><Segment label="Which requests to show" value={history ? "past" : "open"} options={[{ id: "open", label: "To do" }, { id: "past", label: "Past" }]} onChange={(v) => setHistory(v === "past")} /></View>}>
+    <DeskPage title="Pickup and drop" top={<View style={{ marginTop: 14 }}><Segment tabs label="Which requests to show" value={history ? "past" : "open"} options={[{ id: "open", label: "To do" }, { id: "past", label: "Past" }]} onChange={(v) => setHistory(v === "past")} /></View>}>
       {broken || waiting ? <NotReady error={broken} onRetry={retry} /> : null}
       {!broken && !waiting && !list.length ? <Quiet>{history ? "Nothing here yet." : "No pickup or drop requests right now."}</Quiet> : null}
       {list.map(card)}

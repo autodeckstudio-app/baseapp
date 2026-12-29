@@ -19,7 +19,7 @@ vi.mock("../../../ui/services/service-pieces", () => ({ VisitSteps: () => null }
 vi.mock("../../../ui/HalfNow", () => ({ HalfNowTerms: () => null }));
 vi.mock("../../../ui/floor", () => ({ Panel: ({ children }: { children: React.ReactNode }) => <>{children}</>, PanelRow: () => null, Section: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
 vi.mock("../../../ui/choices", () => ({ Facts: () => null, Choice: (p: object) => React.createElement("choice", p) }));
-vi.mock("../../../ui/Dock", () => ({ DOCK_ROOM: 0, Dock: (p: object) => React.createElement("dock", p) }));
+vi.mock("../../../ui/Dock", () => ({ DOCK_ROOM: 0, STEP_ROOM: 0, Dock: (p: object) => React.createElement("dock", p) }));
 vi.mock("../../../ui/kit", () => ({ Button: () => null, Loading: () => null, Notice: () => null, T: () => null, formatPlate: (x: string) => x, rupees: (p: number) => `R${p / 100}`, Screen: ({ children, dock }: { children: React.ReactNode; dock: React.ReactNode }) => <>{children}{dock}</> }));
 import OrderScreen from "./order";
 

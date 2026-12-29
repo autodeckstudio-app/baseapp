@@ -48,7 +48,7 @@ vi.mock("expo/fetch", () => ({ fetch: vi.fn() }));
 vi.mock("expo-image-picker", () => ({ launchImageLibraryAsync: vi.fn(), requestMediaLibraryPermissionsAsync: vi.fn(), MediaTypeOptions: { Images: "Images" } }));
 vi.mock("../../../lib/firebase", () => ({ db: {}, functions: {}, get emulatorBackend() { return h.emulatorBackend; } }));
 vi.mock("../../../hooks/useAuth", () => ({ useAuth: () => h.auth }));
-vi.mock("../../../lib/vehicle-service", () => ({
+vi.mock("../../../lib/vehicle-service", () => ({listenToMyVehicles:()=>()=>undefined,
   updateVehicle: vi.fn(), archiveVehicle: vi.fn(), uploadVehiclePhoto: (...a:unknown[])=>h.cover(...a), uploadVehicleRc: (...a:unknown[])=>h.rc(...a), removeVehicleImage: vi.fn(),
   resolveVehiclePhotoUrl: vi.fn(async () => { throw new Error("no photo"); }),
 }));
@@ -284,7 +284,6 @@ it('editing uses only one selected cover preview, compact controls and cancellin
  await act(async()=>el.unmount());
 });
 
-it("garage detail mounts shared swipe handlers on its tab content",async()=>{const el=await mount();const area=()=>el.root.findByProps({testID:"garage-detail-swipe-area"});expect(area().props.onMoveShouldSetResponder).toBeDefined();const handler=area().props.onMoveShouldSetResponder;expect(typeof handler).toBe('function');expect(textOf(el)).toContain('Overview');await act(async()=>el.unmount())});
 
 import{getMyBookings}from'../../../lib/booking-service';
 it('Upcoming uses confirmed empty only after bookings resolve; pending and failed reads are not empty',async()=>{

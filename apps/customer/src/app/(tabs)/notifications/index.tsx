@@ -2,7 +2,6 @@ import type { FloatingObjectName } from "../../../ui/FloatingObject";
 import { Panel, PanelRow, Section } from "../../../ui/floor";
 import { ObjectHeader } from "../../../ui/ObjectHeader";
 import { StatePanel } from "../../../ui/StatePanel";
-import {useSegmentSwipe} from "../../../lib/segment-swipe";
 import { inChip, type NotificationChip } from "../../../lib/notification-groups";
 import { TabPills } from "../../../ui/TabPills";
 import { repairText } from "../../../lib/text-repair";
@@ -134,7 +133,6 @@ export default function NotificationsScreen() {
   }
 
   const [chip, setChip] = useState<NotificationChip>("all");
-  const notificationSwipe=useSegmentSwipe(["all","bookings","papers","club"] as const,()=>chip,setChip);
   const shown = inChip(visibleNotifications(notifications, hidden), chip);
   const canClear = chip === "all" && clearable(shown).length > 0;
 
@@ -152,7 +150,7 @@ export default function NotificationsScreen() {
 
   return (
     <Screen header={<ObjectHeader object="bell" title="Updates" trailing={canClear ? <LinkAction label="Clear all" onPress={() => hide(clearable(shown))} /> : null} />}>
-      <View testID="notification-tab-swipe" {...notificationSwipe.handlers} style={[{gap:20,minHeight:320},notificationSwipe.style]}>
+      <View style={{ gap: 20, minHeight: 320 }}>
       <TabPills tabs={[{ key: "all", label: "All" }, { key: "bookings", label: "Bookings" }, { key: "papers", label: "Papers" }, { key: "club", label: "Club" }]} value={chip} onChange={setChip} />
       {pushState === "prompt" && pushPermission() === "prompt" ? (
         <Notice
