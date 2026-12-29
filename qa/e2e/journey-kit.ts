@@ -12,7 +12,7 @@
 import { spawnSync } from "node:child_process";
 import { createHmac } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
-import type { Browser, BrowserContext, Page } from "@playwright/test";
+import type { Browser, BrowserContext, Locator, Page } from "@playwright/test";
 import { expect, expectSettled, signInStudioPin } from "./fixtures";
 import { URLS } from "../playwright.config";
 import { EMULATOR_PORTS, LOCAL_PROJECT_ID, PAY_WINDOW_SECRET, serverEmulatorEnv } from "../../scripts/lib/local-emulator-env.mjs";
@@ -242,7 +242,16 @@ export async function tap(page: Page, name: string | RegExp): Promise<void> {
   const words = { name, ...(typeof name === "string" ? { exact: true } : {}) };
   const button = page.getByRole("button", words).or(page.getByRole("radio", words)).filter({ visible: true }).last();
   await expect(button).toBeEnabled();
+  await still(button);
   await button.click();
+}
+/** A person taps once the page has stopped moving: details that arrive a moment later push the buttons down. */
+async function still(button: Locator): Promise<void> {
+  let was = "", since = Date.now();
+  for (const start = since; Date.now() - start < 15_000 && Date.now() - since < 300; await button.page().waitForTimeout(50)) {
+    const now = JSON.stringify(await button.boundingBox({ timeout: 5_000 }));
+    if (now !== was) { was = now; since = Date.now(); }
+  }
 }
 
 /** Every one of these words is on the screen, somewhere a person can see it. */
@@ -306,9 +315,9 @@ const HOME = /give car back|take payment/i;
 export async function finishWork(team: Page): Promise<void> {
   const next = team.getByTestId("step-dock").getByRole("button").filter({ visible: true }).last();
   for (let step = 0; step < 8; step++) {
-    // The last button stays locked while money is owed, so only its words matter there. "Done" shows for a moment between steps.
+    // The last button stays locked while money is owed, so only its words matter there. "Done", or a spinner without words, shows for a moment between steps.
     let label = "";
-    await expect(async () => { label = await next.innerText({ timeout: 500 }); expect(HOME.test(label) || (!/^Done(,|$)/.test(label) && (await next.isEnabled()))).toBe(true); }).toPass({ timeout: 45_000 });
+    await expect(async () => { label = await next.innerText({ timeout: 500 }); expect(HOME.test(label) || (label.trim() !== "" && !/^Done(,|$)/.test(label) && (await next.isEnabled()))).toBe(true); }).toPass({ timeout: 45_000 });
     if (HOME.test(label)) return;
     const open = team.getByRole("checkbox", { checked: false }).filter({ visible: true });
     // The last tick of one piece of work opens the next piece, so look at the first open tick each time.

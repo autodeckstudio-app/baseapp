@@ -1,4 +1,4 @@
-import { createContext, createElement, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, createElement, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { User } from "firebase/auth";
 import type { AutoDeckClaims } from "@autodeck/auth";
 import { onIdTokenChanged, resolveExistingCustomerDocId, resolveMyCustomerDocResolution, type CustomerDocResolution } from "../lib/auth-service";
@@ -48,18 +48,25 @@ export function useAuth(): AuthState {
 }
 
 function useAuthSubscription(enabled: boolean): AuthState {
-  const [state, setState] = useState<AuthState>({ status: "loading" });
+  const [state, setShown] = useState<AuthState>({ status: "loading" });
+  const shown = useRef(state);
 
   useEffect(() => {
+    const setState = (next: AuthState) => { shown.current = next; setShown(next); };
     if (!enabled) return undefined;
     // Stale-async guard: a newer auth event (sign-out, account switch, token
     // refresh) supersedes any resolution still in flight.
     let generation = 0;
     const unsubscribe = onIdTokenChanged(async (user) => {
       const gen = ++generation;
-      // Drop the old route identity before any asynchronous token/owner lookup.
-      priceCache.setScope(null, null);
-      setState({ status: "loading" });
+      // The hourly pass renewal of the same person keeps the screen as it is: "loading" takes every page away, and a
+      // half-filled booking with it. Anyone else, or a sign-out, drops the old identity before any lookup.
+      const before = shown.current;
+      const same = user && before.status === "ready" && before.user.uid === user.uid ? before : null;
+      if (!same) {
+        priceCache.setScope(null, null);
+        setState({ status: "loading" });
+      }
       if (!user) {
         void forgetSavedCopy();
         priceCache.setScope(null, null);
@@ -74,7 +81,8 @@ function useAuthSubscription(enabled: boolean): AuthState {
       try {
         tokenResult = await user.getIdTokenResult();
       } catch {
-        if (gen !== generation) return;
+        // Already in, and only this look failed: stay in. The server still checks every action.
+        if (gen !== generation || same) return;
         priceCache.setScope(null, null);
         setState({ status: "unauthenticated" });
         return;
@@ -116,6 +124,8 @@ function useAuthSubscription(enabled: boolean): AuthState {
           customerDocResolution = "error";
         }
         if (gen !== generation) return; // superseded while resolving
+        if (same && same.claims.role === claims.role && same.claims.tenantId === claims.tenantId && same.claims.studioId === claims.studioId
+          && (customerDocResolution === "error" || (same.customerDocId === customerDocId && same.customerDocResolution === customerDocResolution))) return;
         setState({ status: "ready", user, claims, customerDocId, customerDocResolution });
       } else {
         // User is signed in but claims not set yet (first sign-in)

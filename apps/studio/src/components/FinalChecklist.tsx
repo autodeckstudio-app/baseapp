@@ -15,12 +15,19 @@ function whenLabel(iso: string): string {
 }
 
 export function FinalChecklist({ jobId, checks, saved, way, onMissing }: { jobId: string; checks: FinalCheck[]; saved: FinalCheckTicks | undefined; way: OnItsWay; onMissing: (missing: number) => void }) {
-  // Optimistic overrides while a save is in flight: true = ticked, false = unticked.
+  // What was tapped here, until the live record says the same. Dropping it when the save ends made a tick blink off for
+  // a moment, and "Car is ready" tapped just then did nothing.
   const [pending, setPending] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const inflight = useRef(0);
   const ticks = saved ?? {};
+  useEffect(() => {
+    setPending((p) => {
+      const left = Object.entries(p).filter(([id, on]) => on !== Boolean(saved?.[id]));
+      return left.length === Object.keys(p).length ? p : Object.fromEntries(left);
+    });
+  }, [saved]);
   const isTicked = (id: string) => (id in pending ? pending[id]! : Boolean(ticks[id]));
   const missing = checks.filter((c) => !isTicked(c.id)).length;
   useEffect(() => { onMissing(missing); }, [missing, onMissing]);
@@ -32,9 +39,11 @@ export function FinalChecklist({ jobId, checks, saved, way, onMissing }: { jobId
     inflight.current += 1;
     setBusy(true);
     const version = await way.add(saveJobFinalChecks({ jobId, tick: next ? [id] : [], untick: next ? [] : [id] }).catch(() => null));
-    if (version === null) setError("Could not save that check. Try again.");
+    if (version === null) {
+      setError("Could not save that check. Try again.");
+      setPending((p) => { const { [id]: _drop, ...rest } = p; return rest; });
+    }
     inflight.current -= 1;
-    setPending((p) => { const { [id]: _drop, ...rest } = p; return rest; });
     if (inflight.current === 0) setBusy(false);
   }
 
