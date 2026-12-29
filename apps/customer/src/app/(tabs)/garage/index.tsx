@@ -127,7 +127,7 @@ export default function GarageScreen() {
     return () => clearTimeout(t);
   }, [auth.status, retryTick, vehicles]);
 
-  if (!vehicles && !error && !ownerMissing) return <Loading label="Opening your cars" />;
+  if (!vehicles && !error && !ownerMissing) return <Loading tab label="Opening your cars" />;
   async function confirmDeletePermanently() {
     if (!deleting||archiveLock.current) return;
     const scopeOwner=ownerKey,gen=archiveGeneration.current;const current=()=>ownerRef.current===scopeOwner&&archiveGeneration.current===gen;archiveLock.current=true;

@@ -134,10 +134,10 @@ export default function BookingsScreen() {
     return () => { alive = false; };
   }, [bookings, walkIns, svcs]);
 
-  if(auth.status==="loading")return <Loading label="Checking your account" />;
+  if(auth.status==="loading")return <Loading tab label="Checking your account" />;
   if(auth.status!=="ready")return <Screen><Notice title="Sign in to view your bookings" body="Your account session could not be verified." action={<Button label="Sign in" onPress={()=>router.push("/login")} />} /></Screen>;
   if(!auth.customerDocId)return <Screen header={<PageHeader title="Bookings" />}><Notice title={auth.claims.role!=="customer"?"Bookings use a customer account":"Customer profile could not be verified"} body={auth.claims.role!=="customer"?"You are signed in with a staff or admin account. You can browse services here, but customer bookings need a customer account. Your staff access has not changed.":"We could not verify the customer profile linked to this sign-in. Your bookings have not been changed. Return to your account and try signing in again, or contact the studio."} action={<Button label="Go to your account" onPress={()=>router.navigate("/(tabs)/profile")} />} /><Button label="Browse services" kind="quiet" onPress={()=>router.navigate("/(tabs)/catalogue")} /></Screen>;
-  if (!bookings && !error) return <Loading label="Loading bookings" />;
+  if (!bookings && !error) return <Loading tab label="Loading bookings" />;
   const all = [...(bookings ?? []), ...walkIns];
   const { inStudio, upcoming, past } = bookingSections(all);
   const known = { ...Object.fromEntries(Object.values(svcs).map((x) => [x.id, x.name])), ...extraNames };
