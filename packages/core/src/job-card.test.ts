@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-non-null-assertion -- test fixtures are built so these values exist; a missing value fails the test. */
 import { describe, expect, it } from "vitest";
-import { cardTeam, cardTrack, checksAnswered, currentPart, fittedArea, partDone, partProgress, workFocus, workParts, type CardService, type WorkTicks } from "./job-card.js";
+import { cardServiceIds, cardTeam, cardTrack, checksAnswered, currentPart, fittedArea, partDone, partProgress, workFocus, workParts, type CardService, type WorkTicks } from "./job-card.js";
 
 const S: Record<string, CardService> = {
   wash: { name: "Regular Wash", category: "washing", description: "" },
@@ -101,5 +101,14 @@ describe("the line under the car", () => {
   });
   it("two studio services name both", () => {
     expect(cardTrack(card("film", "ceramic"), {}, "work", false).map((s) => s.label)).toEqual(["PPF", "Ceramic", "Check"]);
+  });
+});
+
+describe("the services a card loads", () => {
+  it("skips a price change, a corrected size, typed garage lines and work nobody agreed", () => {
+    const extra = (o: object) => ({ serviceId: "x", status: "approved", ...o });
+    expect(cardServiceIds({ serviceId: "a", lines: [{ serviceId: "a" }, { serviceId: "b" }] }, [
+      extra({ serviceId: "c" }), extra({ serviceId: "price-change", priceImpact: -500 }), extra({ serviceId: "size", carSize: "suv" }), extra({ serviceId: "garage-extra" }), extra({ serviceId: "d", status: "pending" }),
+    ])).toEqual(["a", "b", "c"]);
   });
 });

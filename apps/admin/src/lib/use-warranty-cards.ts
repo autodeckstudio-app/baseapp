@@ -10,8 +10,7 @@ export interface JobWarranty { views: WarrantyCardView[]; faces: WarrantyFace[];
 
 /** The warranty cards of one visit: a preview filled from the job until the car goes home, then the cards the customer holds. */
 export function useWarrantyCards(job: ServiceJob | null | undefined, approvals: ApprovalRequest[], booking: Booking | null): JobWarranty {
-  const agreed = approvals.filter((a) => a.status === "approved");
-  const services = useJobServices(job ?? { serviceId: "" }, agreed.map((a) => a.serviceId));
+  const services = useJobServices(job ?? { serviceId: "" }, approvals);
   const [terms, setTerms] = useState<SavedWarrantyTerms | null>(null);
   const [given, setGiven] = useState<Warranty[]>([]);
   const [records, setRecords] = useState<Protection[]>([]);

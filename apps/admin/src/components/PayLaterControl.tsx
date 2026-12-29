@@ -5,29 +5,26 @@ import { jobDuePaise, mayGoHomeUnpaid, type ServiceJob } from "@autodeck/core";
 import { useAdminAuth } from "../lib/auth-context";
 import { setPayLater } from "../lib/to-collect";
 import { formatPaise } from "../lib/format";
+import { Said, useSaving } from "../experience/use-saving";
 
 export function PayLaterControl({ job }: { job: ServiceJob }) {
   const { user, claims, loading } = useAdminAuth();
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<string | null>(null);
+  const { busy, said, run } = useSaving();
   const allowed = !loading && !!user && claims?.role === "admin" && claims.tenantId === job.tenantId;
   const due = jobDuePaise(job);
   if (!allowed || due <= 0 || job.cashReconciliationId || !["VEHICLE_RECEIVED", "IN_PROGRESS", "QUALITY_CHECK", "READY_FOR_DELIVERY"].includes(job.status)) return null;
   async function save(allow: boolean) {
-    if (busy) return;
-    setBusy(true); setMsg(null);
-    try { await setPayLater(job.id, allow, allow ? note : ""); setOpen(false); setNote(""); }
-    catch (e) { setMsg(e instanceof Error && e.message ? e.message : "Could not save that. Try again."); }
-    finally { setBusy(false); }
+    if (!busy && await run(() => setPayLater(job.id, allow, allow ? note : ""), "")) { setOpen(false); setNote(""); }
   }
+  const msg = said?.ok === false;
   const what = job.visitId ? "Everything still to pay on this visit" : formatPaise(due);
   if (!open && !msg && !mayGoHomeUnpaid(job)) return <section className="of-card of-strip"><b>Take the car before paying</b><button type="button" className="of-btn of-btn--small" onClick={() => setOpen(true)}>Allow</button></section>;
   return (
     <section className="of-card of-block">
       <p className="of-label">Pay later</p>
-      {msg ? <p role="alert" className="of-soft">{msg}</p> : null}
+      {msg ? <Said said={said} /> : null}
       {mayGoHomeUnpaid(job) ? (
         <>
           <p className="of-soft">{`This car can go home before paying. ${what} will wait in Payments until it is paid.`}{job.payLater?.note ? ` Note: ${job.payLater.note}` : ""}</p>

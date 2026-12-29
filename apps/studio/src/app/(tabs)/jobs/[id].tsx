@@ -20,7 +20,7 @@ import { ClubTodayRow } from "../../../components/ClubTodayRow";
 import { Dock, FloorPage, Hall, HallCar, HallWords, ListRow, Panel, Quiet, Section as Block, StageLine, TopBar, TopIcon, Tube, WIDE, heading, panel } from "../../../components/floor-kit";
 import { Sheet } from "../../../components/Sheet";
 import { carFace } from "../../../lib/job-people";
-import { bookedTimePassed, carSizeOf, isPricing, isSizePriced, segmentLabel, isKeptOutside, startsWord, writesPrices, cardTeam, cardTrack, customerKind, goesHomeOn, hasPlannedEnd, isOutside, partDone, partProgress, STEP_BUTTON, STEP_NOW, todayCar, type WorkPart, type WorkStep } from "@autodeck/core";
+import { bookedTimePassed, cardServiceIds, carSizeOf, isPricing, isSizePriced, segmentLabel, isKeptOutside, startsWord, writesPrices, cardTeam, cardTrack, customerKind, goesHomeOn, hasPlannedEnd, isOutside, partDone, partProgress, STEP_BUTTON, STEP_NOW, todayCar, type WorkPart, type WorkStep } from "@autodeck/core";
 import { clock } from "../../../lib/coming-in";
 import { JobMaterials } from "../../../components/JobMaterials";
 import { JobStoreParts } from "../../../components/JobStoreParts";
@@ -141,12 +141,12 @@ export default function JobDetailScreen() {
   // Every service on this car, the agreed extra work too. Null until they have loaded.
   const [serviceDocs, setServiceDocs] = useState<{ key: string; map: ReadonlyMap<string, Service> } | null>(null);
   const [approvals, setApprovals] = useState<ApprovalRequest[]>([]);
-  const checkServiceKey = job ? [...new Set([job.serviceId, ...(job.lines ?? []).map((l) => l.serviceId), ...approvals.filter((a) => a.status === "approved").map((a) => a.serviceId)])].filter(Boolean).join("|") : "";
+  const checkServiceKey = job ? cardServiceIds(job, approvals).join("|") : "";
   useEffect(() => {
     let alive = true;
     if (!checkServiceKey) return undefined;
-    void Promise.all(checkServiceKey.split("|").map((sid) => getDoc(doc(db, COLLECTIONS.services(), sid)))).then((snaps) => {
-      if (alive) setServiceDocs({ key: checkServiceKey, map: new Map(snaps.filter((x) => x.exists()).map((x) => [x.id, { ...(x.data() as Service), id: x.id }])) });
+    void Promise.all(checkServiceKey.split("|").map((sid) => getDoc(doc(db, COLLECTIONS.services(), sid)).catch((e: { code?: string }) => { if (e.code === "permission-denied") return null; throw e; }))).then((snaps) => { // a service that is gone is refused; the others still count
+      if (alive) setServiceDocs({ key: checkServiceKey, map: new Map(snaps.flatMap((x) => (x?.exists() ? [[x.id, { ...(x.data() as Service), id: x.id }] as const] : []))) });
     }).catch(() => { if (alive) setServiceDocs(null); });
     return () => { alive = false; };
   }, [checkServiceKey]);

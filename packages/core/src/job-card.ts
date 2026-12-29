@@ -2,7 +2,7 @@
 // so does the studio"). Every service on the car is one PART with its own short list. A wash lists its steps, film lists
 // the panels, a repair lists the lines the customer approved. Pure: the server and all three apps build the same card.
 import { finalChecksForServices, type FinalCheckTick } from "./final-checks.js";
-import type { QuoteDraftLine } from "./quote-draft.js";
+import { GARAGE_EXTRA_SERVICE_ID, type QuoteDraftLine } from "./quote-draft.js";
 import { inWorkOrder, serviceKind, type MapService, type ServiceKind } from "./service-map.js";
 import { protectionLevel } from "./paint-protection.js";
 import type { ProtectionCosmeticKind } from "./types/protection.js";
@@ -44,6 +44,10 @@ export type CardService = MapService & { coverageLevel?: string | null };
 export interface CardExtra { id: string; serviceId: string; serviceName: string; status: string; lines?: readonly QuoteDraftLine[]; carSize?: unknown; priceImpact?: number }
 /** Agreed work to do. A corrected car size is agreed money, never work. */
 export const isAgreedWork = (a: { status: string; carSize?: unknown; priceImpact?: number }): boolean => a.status === "approved" && !a.carSize && (a.priceImpact ?? 0) >= 0;
+/** The services to load for this card. A price change and typed garage lines have no service of their own: asking for one
+ *  is refused, and one refused read used to lose the whole card. */
+export const cardServiceIds = (job: Pick<CardJob, "serviceId"> & { lines?: ReadonlyArray<{ serviceId: string }> | undefined }, extras: ReadonlyArray<Pick<CardExtra, "serviceId" | "status" | "carSize" | "priceImpact">> = []): string[] =>
+  [...new Set([job.serviceId, ...(job.lines ?? []).map((l) => l.serviceId), ...extras.filter(isAgreedWork).map((e) => e.serviceId)])].filter((id) => id && id !== GARAGE_EXTRA_SERVICE_ID);
 export interface CardJob {
   serviceId: string;
   lines?: ReadonlyArray<{ serviceId: string; name: string }> | undefined;
