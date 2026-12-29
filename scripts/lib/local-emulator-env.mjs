@@ -8,6 +8,9 @@ export const LOCAL_PROJECT_ID = process.env.LOCAL_PROJECT_ID ?? "demo-autodeck-q
 
 export const EMULATOR_PORTS = { auth: 9099, firestore: 8099, functions: 5001, storage: 9199, ui: 4000 };
 
+/** Signs the pretend payment window's answer in the browser tests. Made up; opens nothing. */
+export const PAY_WINDOW_SECRET = "zz-qa-pretend-payment-window";
+
 export function assertLocalProject(projectId = LOCAL_PROJECT_ID) {
   if (!/^demo-[a-z0-9-]+$/.test(projectId)) {
     throw new Error(`LOCAL_PROJECT_ID must start with "demo-" (got "${projectId}"). Local runs never use a real Firebase project.`);
@@ -63,6 +66,7 @@ export function inertFunctionsEnvFiles(projectId = LOCAL_PROJECT_ID) {
       `CATALOGUE_DESCRIPTION_RUNTIME_DIGEST=${"0".repeat(64)}`,
       "",
     ].join("\n"),
-    "functions/.secret.local": "GOOGLE_ROUTES_API_KEY=zz-qa-not-a-key\n",
+    // The Razorpay pair is read only by scripts/lib/razorpay-stand-in.cjs and the browser tests' payment window.
+    "functions/.secret.local": `GOOGLE_ROUTES_API_KEY=zz-qa-not-a-key\nRAZORPAY_KEY_ID=zz-qa-not-a-key\nRAZORPAY_KEY_SECRET=${PAY_WINDOW_SECRET}\n`,
   };
 }

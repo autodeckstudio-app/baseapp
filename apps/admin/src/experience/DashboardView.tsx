@@ -29,7 +29,7 @@ export interface DashboardViewProps {
   arrivals?: Arrival[];
   /** What the one garage quote is for, when only one waits. */
   garageQuote?: string | undefined;
-  counts: { garagePrices?: number; notStarted?: number; staffRequests?: number; awaitingAnswer?: number; toCollect?: number; failedPayments: number; /** UPI the customer says they sent. An online link nobody paid yet is not one. */ paymentsToConfirm?: number; /** Saved twice, or a deletion that failed. */ profilesToCheck?: number; unpaidDelivered: number; toCollectPaise?: number; pendingApprovals: number; staleJobs: number; expiringMemberships: number; lowStock: number; paymentsToReview?: number; unreadMessages?: number; queue?: Partial<OfficeQueue> };
+  counts: { garagePrices?: number; notStarted?: number; staffRequests?: number; awaitingAnswer?: number; toCollect?: number; failedPayments: number; /** UPI the customer says they sent. An online link nobody paid yet is not one. */ paymentsToConfirm?: number; /** Cancelled paid bookings whose refund waits for a yes. */ cancelledRefunds?: number; /** Saved twice, or a deletion that failed. */ profilesToCheck?: number; unpaidDelivered: number; toCollectPaise?: number; pendingApprovals: number; staleJobs: number; expiringMemberships: number; lowStock: number; paymentsToReview?: number; unreadMessages?: number; queue?: Partial<OfficeQueue> };
 }
 
 /** `now` is urgent and drawn as a button. No href: it opens in the side panel here. */
@@ -63,7 +63,7 @@ export function needsYou({ counts: c, ready, refundsOwedText, garageQuote }: Wai
     group("Money", [
       !!c.unpaidDelivered && { title: c.toCollectPaise ? `${formatPaise(c.toCollectPaise)} to collect` : `${n(c.unpaidDelivered, "car", "cars")} to collect for`, sub: `${n(c.unpaidDelivered, "car", "cars")} went home unpaid`, href: "/payments?show=collect", action: "Collect", now: true },
       !!c.paymentsToConfirm && { title: `${n(c.paymentsToConfirm, "UPI payment", "UPI payments")} to confirm`, href: "/payments?show=check", action: "Confirm", now: true },
-      !!q.serviceRefunds && { title: `${n(q.serviceRefunds, "refund", "refunds")} to approve`, sub: "A service was taken off", href: "/bookings", action: "Approve", now: true },
+      !!(q.serviceRefunds || c.cancelledRefunds) && { title: `${n((q.serviceRefunds ?? 0) + (c.cancelledRefunds ?? 0), "refund", "refunds")} to approve`, sub: c.cancelledRefunds ? "A paid booking was cancelled" : "A service was taken off", href: "/bookings", action: "Approve", now: true },
       !!q.refundsSecondAdmin && { title: `${n(q.refundsSecondAdmin, "refund", "refunds")} to confirm`, href: "/payments?show=refunds", action: "Confirm", now: true },
       // Worked out upstream from the bookings that are loaded, so "Nothing needs you" is never said while money is owed.
       !!refundsOwedText && { title: "Refund to give", sub: refundsOwedText, href: "/bookings", action: "See" },

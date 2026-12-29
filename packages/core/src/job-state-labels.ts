@@ -6,7 +6,7 @@ import type { JobStatus } from "./types/job.js";
  * but the state's name is always this.
  */
 export const JOB_STATUS_LABEL: Record<JobStatus, string> = {
-  STANDBY: "Arrived - standby",
+  STANDBY: "Here, waiting",
   PENDING_VEHICLE: "Awaiting vehicle",
   VEHICLE_RECEIVED: "Car is here",
   IN_PROGRESS: "Working on it",

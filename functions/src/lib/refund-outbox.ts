@@ -878,3 +878,11 @@ export async function runRefundOutbox(
   }
   return { submitted, projected, failed };
 }
+
+/** After an admin's yes is saved, its money goes out in the same tap. If sending fails here, the request stays reserved and the refund list shows it. */
+export async function sendApprovedRefunds(db: Firestore, provider: PaymentProvider, requestIds: readonly string[], runnerId: string): Promise<void> {
+  for (const requestId of requestIds) {
+    try { await runRefundOutbox(db, provider, { requestId, runnerId }); }
+    catch (e) { await requestsCol(db).doc(requestId).update({ lastError: `refund submission failed: ${e instanceof Error ? e.message : String(e)}`, updatedAt: new Date().toISOString() }).catch(() => undefined); }
+  }
+}

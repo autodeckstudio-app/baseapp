@@ -42,7 +42,7 @@ export function VisitReceiptControl({visitId,view,bill,onRecorded}:{visitId:stri
  {visibleReview?<>{row('Cash receipt',formatPaise(visibleReview.allocation.receivedPaise))}
  {visibleReview.allocation.entries.map(e=>row(visibleReview.bill.lines.find(l=>l.jobId===e.jobId)?.name??'Service',formatPaise(e.appliedPaise)))}
  {row('Left to pay after this',formatPaise(visibleReview.allocation.balancePaise))}
- <Pressable accessibilityRole="checkbox" accessibilityLabel="I have the cash and counted it" accessibilityState={{checked:confirmed,disabled:busy}} disabled={busy} onPress={()=>setConfirmed(!confirmed)} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:colors.textPrimary}}>{confirmed?'✓':'○'} Cash actually received · Counted</Text></Pressable>
+ <Pressable accessibilityRole="checkbox" accessibilityLabel="I have the cash and counted it" aria-checked={confirmed} accessibilityState={{checked:confirmed,disabled:busy}} disabled={busy} onPress={()=>setConfirmed(!confirmed)} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:colors.textPrimary}}>{confirmed?'✓':'○'} Cash actually received · Counted</Text></Pressable>
  <Button label="Save the cash" variant="secondary" disabled={busy||!confirmed} onPress={submit}/>
  </>:null}</>}
  </View>;

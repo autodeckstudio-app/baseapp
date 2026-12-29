@@ -3,6 +3,7 @@ import { addMissed, todayMissedNote } from "../../../lib/today-missed";
 import { readableErrorMessage } from "@autodeck/ui/readable-error";
 import { goesHomeOn, visitNotStarted, membershipDay } from "@autodeck/core";
 
+import { refundWaits } from "../../../experience/booking-needs";
 import { owedFromBookings, refundsOwedShort } from "../../../lib/refund-owed-copy";
 import { BOOKINGS_LIST_LIMIT } from "../../../lib/bookings-service";
 import { useEffect, useMemo, useState } from "react";
@@ -118,7 +119,8 @@ export default function DashboardPage() {
       if (j.scheduledDate !== goesHomeOn(j)) return goesHomeOn(j) < today;
       return true;
     });
-    const owed = owedFromBookings(bookings, bookings.length >= BOOKINGS_LIST_LIMIT);
+    // Money that still waits for a yes is listed as "to approve", not as money to give.
+    const owed = owedFromBookings(bookings.filter((b) => !refundWaits(b)), bookings.length >= BOOKINGS_LIST_LIMIT);
     const soonExpiring = expiringMemberships.filter((m) => m.endDate && m.endDate <= membershipDay(Date.now() + 7 * 86400000));
 
     const answerCutoff = Date.now() - 2 * 3600_000;
@@ -140,6 +142,7 @@ export default function DashboardPage() {
       revenueToday,
       owed,
       paymentsToConfirm: payments.filter(needsConfirm).length,
+      cancelledRefunds: bookings.filter((b) => refundWaits(b) && !(b as { serviceRefundWaiting?: boolean }).serviceRefundWaiting).length,
       failedPayments: failedLately(payments, Date.now()),
       staleJobs,
       soonExpiring,
@@ -181,6 +184,7 @@ export default function DashboardPage() {
         pendingApprovals: pendingApprovals.length,
         staleJobs: stats.staleJobs.length,
         paymentsToConfirm: stats.paymentsToConfirm,
+        cancelledRefunds: stats.cancelledRefunds,
         expiringMemberships: stats.soonExpiring.length,
         lowStock,
         unreadMessages,

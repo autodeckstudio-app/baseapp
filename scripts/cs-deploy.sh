@@ -15,8 +15,14 @@ cat > /tmp/cors.json <<'J'
 [{"origin":["*"],"method":["PUT","GET","HEAD"],"responseHeader":["Content-Type","x-goog-meta-ownerid","x-goog-meta-ownerId","x-goog-meta-customerId","x-goog-meta-vehicleId","x-goog-meta-employeeid","x-goog-meta-owneruid","x-goog-meta-studioid","x-goog-if-generation-match","Content-MD5","content-md5"],"maxAgeSeconds":3600}]
 J
 gcloud storage buckets update gs://autodeck-studio.firebasestorage.app --cors-file=/tmp/cors.json --project autodeck-studio
+# Install the way CI does, before the workspace lines come out. npm 12 reads the
+# workspaces above functions and refuses "workspace:*". Stop here if it fails:
+# never deploy on a half install.
+if ! CI=true pnpm install --frozen-lockfile </dev/null; then
+  echo "STOPPED: pnpm install failed, no functions were deployed (pnpm missing? npm install -g pnpm@9.15.0)"
+  exit 1
+fi
 sed -i '/workspace:\*/d' functions/package.json
-(cd functions && npm install --no-audit --no-fund --silent)
 firebase deploy --only firestore:rules,firestore:indexes,storage,functions --project autodeck-studio --non-interactive
 git checkout -- functions/package.json
 # Post-deploy invoker guardrail (read-only, fail-closed; grants nothing):

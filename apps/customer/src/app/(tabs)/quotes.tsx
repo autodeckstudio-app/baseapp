@@ -99,7 +99,7 @@ export default function Quotes() {
           vehicleLabel={(() => { const car = cars.find(c => c.id === q.scope.vehicleId); return car ? [[car.make, car.model].filter(Boolean).join(' '), formatPlate(car.registrationNumber)].filter(Boolean).join(', ') : undefined; })()}
           key={`${key}:${q.id}:${q.offer?.revision ?? 0}:${q.scope.serviceId ?? 'reference'}`} quote={q} carQuotes={visible}
           vehicleCategory={cars.find(c => c.id === q.scope.vehicleId)?.category} category={services.find(s => s.id === q.scope.serviceId && s.active)?.category}
-          onBooked={b => { if (canApply()) router.push({ pathname: '/(tabs)/bookings/[id]', params: { id: b.id } } as never); }}
+          onBooked={b => { if (canApply()) router.push({ pathname: '/(tabs)/bookings/[id]', params: { id: b.id, placed: '1' } } as never); }}
           onChange={next => { if (canApply()) { generation.current++; loadingRef.current = false; setBusy(false); setRows(old => old?.map(x => x.id === next.id && next.version >= x.version ? next : x) ?? null); void load(); } }}/>) }
         {loadedKey === key && limited ? <Button kind="quiet" label="Load earlier requests" disabled={busy} onPress={() => void load(true)}/> : null}
       </>}

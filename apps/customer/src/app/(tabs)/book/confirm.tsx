@@ -392,7 +392,7 @@ export default function BookingConfirmScreen() {
         ...(combinedMode&&combinedReview?{combinedReview:(combinedNoPayment?reviewedCombined("full"):combinedReview).review}:ADVANCE_SPLIT_ENABLED ? { advanceFlowVersion: 1 as const } : {}),
         ...(washOn && washOffer ? { membershipId: washOffer.membershipId } : {}),
         ...(giftCode ? { giftCode } : {}),
-        ...(rulesVersion === undefined ? {} : { rulesVersion }),
+        rulesVersion,
       });
       if(!current())return;
       created = true;

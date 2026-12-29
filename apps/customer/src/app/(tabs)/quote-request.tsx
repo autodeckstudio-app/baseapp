@@ -36,7 +36,7 @@ function askedFor(service: Service | undefined, referenceKey: string): Asked | n
 function Choice({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
   const { colors } = useExperienceTheme();
   return (
-    <Pressable accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ checked: on }} hitSlop={4} onPress={onPress}
+    <Pressable accessibilityRole="radio" accessibilityLabel={label} aria-checked={on} accessibilityState={{ checked: on }} hitSlop={4} onPress={onPress}
       style={({ pressed }) => ({ minHeight: 40, justifyContent: "center", paddingHorizontal: 14, borderRadius: 22, borderWidth: 1, borderColor: on ? colors.accent : colors.borderSubtle, backgroundColor: on ? colors.accentHaze : colors.surface, opacity: pressed ? 0.8 : 1 })}>
       <Text style={{ fontSize: 13, lineHeight: 18, fontWeight: on ? "600" : "500", color: colors.textPrimary }}>{label}</Text>
     </Pressable>

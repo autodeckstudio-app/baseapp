@@ -2,9 +2,10 @@ import { useCallback, useEffect, useState } from "react";
 import { BOOKING_RULES, FIRST_STUDIO_ID, type BookingRuleSet } from "@autodeck/core";
 import { getStudioInfo } from "../lib/booking-service";
 
-/** The studio's booking rules now. `rulesVersion` is what the customer saw: sent with a booking, so a change in between is
- *  never agreed to unseen. Undefined until the studio answers; the server then promises no more than the starting rules. */
-export function useBookingRules(): { rules: BookingRuleSet; rulesVersion: number | undefined; reload: () => void } {
+/** The studio's booking rules now. `rulesVersion` is the set on this screen: sent with a booking, so other terms are never
+ *  agreed to unseen. Until the studio answers these are the starting rules; if Office has saved newer ones since, the
+ *  server says so and the screen loads them. Leaving the version out would save the booking under the terms of old apps. */
+export function useBookingRules(): { rules: BookingRuleSet; rulesVersion: number; ready: boolean; reload: () => void } {
   const [live, setLive] = useState<BookingRuleSet | null>(null), [tick, setTick] = useState(0);
   useEffect(() => {
     let alive = true;
@@ -12,7 +13,8 @@ export function useBookingRules(): { rules: BookingRuleSet; rulesVersion: number
     return () => { alive = false; };
   }, [tick]);
   const reload = useCallback(() => setTick((n) => n + 1), []);
-  return { rules: live ?? BOOKING_RULES, rulesVersion: live?.version, reload };
+  const rules = live ?? BOOKING_RULES;
+  return { rules, rulesVersion: rules.version, ready: live !== null, reload };
 }
 
 /** The server refused because Office saved new rules while this screen was open. */

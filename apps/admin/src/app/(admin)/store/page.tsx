@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useCallback, useEffect, useState } from "react";
+import { useKeepFresh } from "../../../lib/use-keep-fresh";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FIRST_STUDIO_ID, type InventoryItem, type InventoryTxn, type StoreProduct } from "@autodeck/core";
 import {
@@ -41,6 +42,7 @@ function StorePageContent() {
     } catch (e) { if (storeNotLive(e)) setClosed(STORE_NOT_OPEN); else setError("The store could not load. Check your internet and refresh."); }
   }, []);
   useEffect(() => { if (claims) void load(); }, [claims, load]);
+  useKeepFresh(Boolean(claims) && !closed, () => void load());
   useEffect(() => (claims ? listenToInventory(claims.tenantId, studioId, setStock, () => setError("Workshop stock could not load. Refresh to try again.")) : undefined), [claims, studioId]);
 
   // Links from Today, Add and old addresses open one part, one order or the sale.

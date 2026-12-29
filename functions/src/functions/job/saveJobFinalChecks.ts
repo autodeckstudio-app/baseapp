@@ -40,10 +40,11 @@ export const saveJobFinalChecks = onCall({ region: "asia-south1", enforceAppChec
     if (!valid.has(id)) throw new HttpsError("invalid-argument", "That check does not belong to this job.");
   }
 
-  const now = new Date().toISOString();
   const byName = user.displayName || user.email || `Account ${user.uid.slice(0, 8)}`;
   await db.runTransaction(async (tx) => {
     const snap = await tx.get(jobRef);
+    // Taken after the read, so the last save to land also has the newest time.
+    const now = new Date().toISOString();
     if (!snap.exists) throw new HttpsError("not-found", "Job not found.");
     const job = snap.data() as ServiceJob;
     assertTenant(user, job.tenantId);
@@ -77,6 +78,6 @@ export const saveJobFinalChecks = onCall({ region: "asia-south1", enforceAppChec
       metadata: { added, removed },
     });
   });
-  const done = await jobRef.get();
-  return { finalChecks: ((done.data() as ServiceJob).finalChecks ?? {}) };
+  const done = (await jobRef.get()).data() as ServiceJob;
+  return { finalChecks: done.finalChecks ?? {}, updatedAt: done.updatedAt };
 });

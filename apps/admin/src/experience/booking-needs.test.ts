@@ -7,6 +7,10 @@ describe("bookingNeed", () => {
     expect(bookingNeed({ status: "CANCELLED", missedAt: "2026-12-17T10:00:00Z", paymentStatus: "unpaid" })).toBeNull();
     expect(bookingNeed({ status: "CANCELLED", missedAt: "2026-12-17T10:00:00Z", paymentStatus: "partial", noShowResolution: "waive" })).toBeNull();
   });
+  it("a cancelled paid booking waits until its refund has a yes", () => {
+    expect(bookingNeed({ status: "CANCELLED", paymentStatus: "paid", refundStatus: "awaiting_approval" })).toBe("Approve the refund");
+    expect(bookingNeed({ status: "CANCELLED", paymentStatus: "paid", refundStatus: "approved" })).toBeNull();
+  });
   it("names a pending reschedule only", () => {
     expect(bookingNeed({ status: "CONFIRMED", rescheduleRequest: { status: "pending" } })).toBe("Asked for a new time");
     expect(bookingNeed({ status: "CONFIRMED", rescheduleRequest: { status: "approved" } })).toBeNull();

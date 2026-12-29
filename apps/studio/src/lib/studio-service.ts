@@ -169,9 +169,9 @@ export async function assignBay(input: AssignBayInput): Promise<AssignBayOutput>
   return result.data;
 }
 
-export async function saveJobFinalChecks(input: { jobId: string; tick: string[]; untick: string[] }): Promise<void> {
-  const fn = httpsCallable<typeof input, unknown>(functions, "saveJobFinalChecks");
-  await fn(input);
+export async function saveJobFinalChecks(input: { jobId: string; tick: string[]; untick: string[] }): Promise<string> {
+  const fn = httpsCallable<typeof input, { updatedAt: string }>(functions, "saveJobFinalChecks");
+  return (await fn(input)).data.updatedAt;
 }
 
 export interface JobWorkInput {

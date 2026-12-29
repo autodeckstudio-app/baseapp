@@ -5,6 +5,7 @@ import { Text, View } from "react-native";
 import { colors, spacing, typography } from "@autodeck/ui";
 import { panel, TickRow } from "./floor-kit";
 import type { FinalCheck, FinalCheckTicks } from "@autodeck/core";
+import type { OnItsWay } from "../lib/on-its-way";
 import { saveJobFinalChecks } from "../lib/studio-service";
 
 function whenLabel(iso: string): string {
@@ -13,7 +14,7 @@ function whenLabel(iso: string): string {
   return d.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 }
 
-export function FinalChecklist({ jobId, checks, saved, onMissing }: { jobId: string; checks: FinalCheck[]; saved: FinalCheckTicks | undefined; onMissing: (missing: number) => void }) {
+export function FinalChecklist({ jobId, checks, saved, way, onMissing }: { jobId: string; checks: FinalCheck[]; saved: FinalCheckTicks | undefined; way: OnItsWay; onMissing: (missing: number) => void }) {
   // Optimistic overrides while a save is in flight: true = ticked, false = unticked.
   const [pending, setPending] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState(false);
@@ -30,15 +31,11 @@ export function FinalChecklist({ jobId, checks, saved, onMissing }: { jobId: str
     setPending((p) => ({ ...p, [id]: next }));
     inflight.current += 1;
     setBusy(true);
-    try {
-      await saveJobFinalChecks({ jobId, tick: next ? [id] : [], untick: next ? [] : [id] });
-    } catch (e) {
-      setError(e instanceof Error && e.message ? "Could not save that check. Try again." : "Could not save that check. Try again.");
-    } finally {
-      inflight.current -= 1;
-      setPending((p) => { const { [id]: _drop, ...rest } = p; return rest; });
-      if (inflight.current === 0) setBusy(false);
-    }
+    const version = await way.add(saveJobFinalChecks({ jobId, tick: next ? [id] : [], untick: next ? [] : [id] }).catch(() => null));
+    if (version === null) setError("Could not save that check. Try again.");
+    inflight.current -= 1;
+    setPending((p) => { const { [id]: _drop, ...rest } = p; return rest; });
+    if (inflight.current === 0) setBusy(false);
   }
 
   if (checks.length === 0) return null;

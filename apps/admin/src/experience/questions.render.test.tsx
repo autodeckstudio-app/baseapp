@@ -40,6 +40,16 @@ it('answers a staff question with a note; a problem is only marked as seen', asy
   expect(go).toHaveBeenCalledWith(ask, false, 'Ask me first');
 });
 
+it('pay later names the car, the customer and the money, on the row and on the button', async () => {
+  const ask: any = { id: 'q', targetType: 'job', targetId: 'j1', reason: 'Pay later: On Friday', amountPaise: null, status: 'pending' };
+  const r = await mount(<StaffRequestsView rows={[ask]} cars={{ j1: { car: 'Hyundai Creta', who: 'Asha Shah', duePaise: 80000 } }} error="" decide={go} />);
+  expect(text(r)).toContain('Hyundai Creta, Asha Shah. On Friday');
+  await press(r, 'Can they pay later?');
+  expect(text(r)).toContain('₹800 to pay');
+  await press(r, 'Yes, ₹800 later');
+  expect(go).toHaveBeenCalledWith(ask, true, '');
+});
+
 const req: any = { id: 'p', bookingId: 'b', kind: 'both', address: 'Local', status: 'REQUESTED', staffNote: '', createdAt: 'x', feePaise: null, preferredTime: '10 am' };
 const form = { pickup: '2026-12-25T10:00', drop: '2026-12-25T18:00', fee: '150', note: 'ok' };
 it('says yes to a pickup only with the times agreed, and a fee when it is not known', () => {

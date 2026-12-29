@@ -22,6 +22,7 @@
     "dev:all": "node scripts/dev-all.mjs",
     "qa": "node scripts/qa.mjs full",
     "qa:smoke": "node scripts/qa.mjs smoke",
+    "qa:journeys": "node scripts/qa.mjs journeys",
     "qa:live": "node scripts/qa.mjs live",
     "verify": "node scripts/verify.mjs",
     "checks": "node scripts/checks/run.mjs",

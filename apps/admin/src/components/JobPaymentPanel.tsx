@@ -1,8 +1,8 @@
 "use client";
 import type { Booking, Customer, Invoice, Payment, PaymentMethod, ServiceJob } from "@autodeck/core";
 import { billWord } from "../experience/InvoicesView";
-import { bookedTimePassed, isFreeCheck, membershipCoveredLabel } from "@autodeck/core";
-import { canOfferPayment, coveredSettlePanelVisible, coveredVisitSettlementNote, paymentPanelMode } from "../lib/payment-panel-state";
+import { bookedTimePassed, isFreeCheck, membershipCoveredLabel, paidByClub } from "@autodeck/core";
+import { canOfferPayment, paymentPanelMode } from "../lib/payment-panel-state";
 import { formatPaise } from "../lib/format";
 import { statusLabel } from "../lib/status-label";
 
@@ -67,15 +67,13 @@ export function JobPaymentPanel({
     return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
   }
 
-  // Gate ON + covered + unsettled: the MembershipSettlement panel on this page is the
-  // single tile for this state (status + one settle action); this panel stays out of the way.
   // The money card of the joined visit already shows this service's refund.
   if(job.visitId&&job.status==="CANCELLED"&&payment!==undefined&&!(payment as (Payment & {invoiceReviewNeeded?:boolean})|null)?.invoiceReviewNeeded)return null;
   if(job.status==="CANCELLED")return <section className="of-card of-block"><span className="of-label">Payment</span><p className="of-soft">This visit is cancelled. Do not take a payment.</p>{payment===undefined?<p className="of-soft">Loading</p>:payment?<><div className="of-kv"><span>Paid earlier</span><span>{formatPaise(payment.amount)} · {statusLabel(payment.status)}</span></div>{payment.status==="completed"&&job.paymentStatus!=="paid"&&!(payment as Payment & {invoiceReviewNeeded?:boolean}).invoiceReviewNeeded?<p className="of-soft">Payment is recorded, but the job payment status still needs office review. Do not collect again.</p>:null}{(payment as Payment & {invoiceReviewNeeded?:boolean}).invoiceReviewNeeded?<p className="of-soft">Money received, but this payment needs office review.</p>:null}</>:<p className="of-soft">No payment started.</p>}{job.combinedSettlement?<div className="of-kv"><span>Verified advance recorded</span><span>{formatPaise(job.combinedSettlement.advanceCapturedPaise??0)}</span></div>:null}{job.offlineSettlement?<div className="of-kv"><span>Offline receipts recorded</span><span>{formatPaise(job.offlineSettlement.appliedPaise)}</span></div>:null}<div className="of-acts">{invoice?<button type="button" className="of-btn" onClick={()=>onOpenInvoice(invoice.id)}>See the bill</button>:null}{onRefreshPayment?<button type="button" className="of-btn" onClick={onRefreshPayment}>Check payment again</button>:null}</div></section>;
   if(job.visitId)return null;
   if(job.cashReconciliationId && job.paymentStatus!=="paid")return <section className="of-card of-block"><span className="of-label">Payment</span><div role="status" className="of-error">Cash receipt under review</div><p className="of-soft">Do not collect or share the online link.</p>{onRefreshPayment?<button type="button" className="of-btn" onClick={onRefreshPayment}>Check payment again</button>:null}</section>;
   if(job.offlineSettlement && job.paymentStatus!=="paid")return <section className="of-card of-block"><span className="of-label">Offline receipt balance</span><p className="of-soft">Actual receipts already exist. Use the receipt register to record only new money actually received. Do not collect or record the full invoice total again.</p><div className="of-kv"><span>Balance due</span><span>{formatPaise(Math.max(0,job.totalAmount-(job.combinedSettlement?.advanceCapturedPaise??0)-job.offlineSettlement.appliedPaise))}</span></div></section>;
-  if (coveredSettlePanelVisible(job, booking) || isFreeCheck(job)) return null;
+  if (paidByClub(job, booking) || isFreeCheck(job)) return null;
 
   const payable=job.combinedPayment?(job.combinedSettlement?.balanceDuePaise??job.combinedPayment.payNowPaise):job.totalAmount;
   const combinedReady=!job.combinedPayment||job.combinedPayment.choice==="full"||Boolean(job.combinedSettlement?.advancePaymentId);
@@ -128,9 +126,6 @@ export function JobPaymentPanel({
                 </div>
               </>
             )}
-            {coveredVisitSettlementNote(job, booking) ? (
-              <p className="of-soft">{coveredVisitSettlementNote(job, booking)}</p>
-            ) : null}
             {!(booking && bookedTimePassed(booking, job.status)) && !membershipCoveredLabel(job) && !(booking && membershipCoveredLabel(booking)) && combinedReady && (job.combinedPayment ? payment!==undefined&&(!payment||["failed","cancelled"].includes(payment.status))&&job.paymentStatus!=="paid" : canOfferPayment(payment, job.paymentStatus).link) && (
               <div className="of-acts">
                 <button type="button" className={lead} onClick={() => void onCreateLink()} disabled={linking}>

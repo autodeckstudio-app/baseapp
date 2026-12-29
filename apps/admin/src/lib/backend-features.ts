@@ -3,8 +3,6 @@
 // until then the action stays hidden rather than failing against a missing function.
 // resolveNoShow / previewNoShowResolution / getNoShowResolution / recordNoShowContact
 export const NO_SHOW_REVIEW_ENABLED = true;
-// settleMembershipCoveredJob
-export const MEMBERSHIP_SETTLEMENT_ENABLED = true;
 // requestAdminApproval / respondToAdminApproval / adminApprovalRequests (staff ask, office decides). Provisional contract, not deployed.
 export const ADMIN_APPROVAL_REVIEW_ENABLED = true;
 

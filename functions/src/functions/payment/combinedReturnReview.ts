@@ -10,7 +10,8 @@ import {shouldEnforceAppCheck} from '../../lib/environment.js';
 import {writeAuditLog} from '../../middleware/audit.js';
 import {enforceRateLimit,subjectFrom} from '../../middleware/rateLimit.js';
 import {readCombinedFunding,allocateCombinedReturn,combinedReturnTotals,type CombinedReturn} from '../../lib/combined-return.js';
-import {planReserveInTx,applyReserveInTx,type ReservePlan} from '../../lib/refund-outbox.js';
+import {getPaymentProvider} from '../../lib/razorpay-provider.js';
+import {planReserveInTx,applyReserveInTx,sendApprovedRefunds,type ReservePlan} from '../../lib/refund-outbox.js';
 import { COLLECTIONS } from "@autodeck/database";
 const options={region:'asia-south1',enforceAppCheck: shouldEnforceAppCheck()};
 const token=(plan:CombinedReturn)=>createHash('sha256').update(JSON.stringify(plan)).digest('hex');
@@ -36,9 +37,9 @@ async function lowerCharge(user:ReturnType<typeof extractUser>,data:{bookingId:s
   return{changed:true};
  });
 }
-export const approveCombinedReturn=onCall(options,async request=>{
+export const approveCombinedReturn=onCall({...options,secrets: ["RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET", "RAZORPAY_WEBHOOK_SECRET"]},async request=>{
  const user=extractUser(request);assertRole(user,'admin');const seen=base.extend({reviewToken:z.string().length(64)}),data=validate(z.union([seen.extend({approved:z.literal(true)}).strict(),seen.extend({chargePaise:charge}).strict()]),request.data);await enforceRateLimit(subjectFrom(user),'payment.refund');if('chargePaise'in data)return lowerCharge(user,data);const db=getFirestore();
- return db.runTransaction(async tx=>{
+ const done=await db.runTransaction(async tx=>{
   const ref=db.collection(COLLECTIONS.bookings()).doc(data.bookingId),b=(await tx.get(ref)).data()as Booking&{combinedReturn?:CombinedReturn}|undefined;scope(user,b);const plan=b!.combinedReturn;if(!plan||b!.status!=='CANCELLED')throw new HttpsError('failed-precondition','No return review is available.');
   if(plan.status!=='awaiting_admin')return{alreadyApproved:true,requestIds:plan.entries.flatMap(e=>e.requestId?[e.requestId]:[])};
   if(token(plan)!==data.reviewToken)throw new HttpsError('failed-precondition','Return review changed. Read the fresh allocation.');
@@ -50,9 +51,11 @@ export const approveCombinedReturn=onCall(options,async request=>{
   const now=new Date().toISOString();for(const m of manual)tx.create(m.ref,{kind:'combined_manual_return_owed',paymentId:m.paymentId,bookingId:b!.id,entryKey:m.key,claimedBy:user.uid,claimedAt:now});
   const next:CombinedReturn={...plan,entries,status:plan.refundPaise===0?'returned':'approved',approvedBy:user.uid,approvedAt:now};tx.update(ref,{combinedReturn:next,refundStatus:plan.refundPaise===0?'none':'reserved',refundRequestedPaise:entries.filter(e=>e.method==='razorpay_payment_link').reduce((n,e)=>n+e.returnPaise,0),updatedAt:now});
   writeAuditLog(tx,{action:'payment.refund_requested',entityType:'Booking',entityId:b!.id,user,studioId:b!.studioId,after:{refundReviewPaise:plan.refundPaise,feePaise:plan.feePaise,requestIds:reserves.map(r=>r.plan.request.id)}});
-  // Durable reservations only. Existing reviewed outbox runner owns provider submission.
   return{alreadyApproved:false,requestIds:reserves.map(r=>r.plan.request.id)};
  });
+ // The yes is saved: the money goes out now. Above the second-approval limit the request still waits for that.
+ await sendApprovedRefunds(db,getPaymentProvider(),done.requestIds,`return:${user.uid}`);
+ return done;
 });
 export const settleCombinedManualReturn=onCall(options,async request=>{
  const user=extractUser(request);assertRole(user,'admin');const data=validate(base.extend({entryKey:z.string().min(1),reviewToken:z.string().length(64),returned:z.literal(true),note:z.string().trim().min(3).max(500)}).strict(),request.data);await enforceRateLimit(subjectFrom(user),'payment.refund');const db=getFirestore();

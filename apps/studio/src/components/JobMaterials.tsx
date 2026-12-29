@@ -70,14 +70,14 @@ export function JobMaterials({ jobId, studioId, locked }: { jobId: string; studi
         <View style={{ gap: spacing.sm }}>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
             {items.map((i) => (
-              <Pressable key={i.id} accessibilityRole="radio" accessibilityState={{ selected: pick === i.id }} onPress={() => setPick(i.id)} style={chip(pick === i.id)}>
+              <Pressable key={i.id} accessibilityRole="radio" aria-checked={pick === i.id} onPress={() => setPick(i.id)} style={chip(pick === i.id)}>
                 <Text style={{ ...typography.caption, color: colors.textPrimary }}>{i.name}</Text>
               </Pressable>
             ))}
           </View>
           {chosen ? <Text style={{ ...typography.caption, color: colors.textMuted }}>{chosen.stockQty} {unit} in stock</Text> : null}
           <TextInput label={unit ? `How much (${unit})` : "How much"} keyboardType="decimal-pad" value={qty} onChangeText={setQty} />
-          <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: wasted }} onPress={() => setWasted((w) => !w)} style={{ ...chip(wasted), alignSelf: "flex-start" }}>
+          <Pressable accessibilityRole="checkbox" aria-checked={wasted} accessibilityState={{ checked: wasted }} onPress={() => setWasted((w) => !w)} style={{ ...chip(wasted), alignSelf: "flex-start" }}>
             <Text style={{ ...typography.caption, color: colors.textPrimary }}>Wasted, not used on the car</Text>
           </Pressable>
           {msg ? <Text style={{ ...typography.caption, color: colors.error }}>{msg}</Text> : null}

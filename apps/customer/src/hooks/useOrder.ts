@@ -12,11 +12,11 @@ const codeOf = (e: unknown) => (e as { details?: { code?: string } } | null)?.de
 
 /** Places the order and opens its page, where the half is paid. The order exists for 15 minutes without a payment. */
 export function useOrder(onPriceChanged: () => void): { rules: BookingRuleSet; ready: boolean; busy: boolean; problem: string | null; place: (w: OrderWork) => Promise<void> } {
-  const router = useRouter(), { rules, rulesVersion, reload } = useBookingRules();
+  const router = useRouter(), { rules, rulesVersion, ready, reload } = useBookingRules();
   const [busy, setBusy] = useState(false), [problem, setProblem] = useState<string | null>(null);
   const lock = useRef(false), last = useRef<{ work: string; key: string } | null>(null);
   async function place(w: OrderWork) {
-    if (lock.current || rulesVersion === undefined) return;
+    if (lock.current || !ready) return;
     lock.current = true; setBusy(true); setProblem(null);
     const pay = orderPayment(w.totalPaise, rules), work = JSON.stringify([w, rulesVersion]);
     // The same tap twice is one order; other work is a new one.
@@ -39,5 +39,5 @@ export function useOrder(onPriceChanged: () => void): { rules: BookingRuleSet; r
       } else setProblem(customerErrorCopy(e instanceof Error ? e.message : "", "Your order was not placed. Check your connection and try again."));
     } finally { lock.current = false; setBusy(false); }
   }
-  return { rules, ready: rulesVersion !== undefined, busy, problem, place };
+  return { rules, ready, busy, problem, place };
 }

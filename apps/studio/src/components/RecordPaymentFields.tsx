@@ -18,7 +18,7 @@ export function RecordPaymentFields({ totalPaise, method, onMethod, verified, on
           <UpiQr />
         </>
       ) : (
-        <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: verified }} accessibilityLabel={`I have ${amount} in cash`} onPress={() => onVerified(!verified)} style={{ minHeight: 48, flexDirection: "row", alignItems: "center", gap: 14 }}>
+        <Pressable accessibilityRole="checkbox" aria-checked={verified} accessibilityState={{ checked: verified }} accessibilityLabel={`I have ${amount} in cash`} onPress={() => onVerified(!verified)} style={{ minHeight: 48, flexDirection: "row", alignItems: "center", gap: 14 }}>
           <View style={{ width: 26, height: 26, borderRadius: 13, borderWidth: verified ? 0 : 2, borderColor: floor.fieldEdge, backgroundColor: verified ? floor.ink : "transparent", alignItems: "center", justifyContent: "center" }}>
             {verified ? <Icon name="check" size={16} color={floor.onInk} /> : null}
           </View>

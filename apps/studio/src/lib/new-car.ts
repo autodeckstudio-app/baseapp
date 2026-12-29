@@ -56,6 +56,6 @@ export const samePlate = (v: Vehicle, plate: string): boolean => cleanPlate(v.re
 /** The six plain choices. "Not sure" starts with a check-up. */
 export const WORK_AREAS = [
   { id: "washing", label: "Wash" }, { id: "detailing", label: "Detailing" }, { id: "paint", label: "Protection" },
-  { id: "garage", label: "Repair" }, { id: "modifications", label: "Style" }, { id: "unsure", label: "Not sure" },
+  { id: "garage", label: "Repair" }, { id: "modifications", label: "Modifications" }, { id: "unsure", label: "Not sure" },
 ] as const;
 export type WorkArea = (typeof WORK_AREAS)[number]["id"];

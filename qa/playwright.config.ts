@@ -9,12 +9,14 @@
  *                       Any request that would change data is blocked in the
  *                       browser before it leaves (see fixtures.ts).
  *
- * Every test runs at phone width (390x844) and desktop width. Failures keep a
+ * Every test runs at phone width (390x844) and desktop width; the journeys on a phone only. Failures keep a
  * screenshot, a video and a trace. The HTML report lands in qa/report.
  */
 import { defineConfig, devices } from "@playwright/test";
 
 const live = process.env["QA_TARGET"] === "live";
+/** The whole-journey tests have a run of their own (pnpm qa:journeys), with the store open. */
+const journeys = process.env["QA_RUN"] === "journeys";
 
 export const URLS = live
   ? {
@@ -27,11 +29,11 @@ export const URLS = live
 
 export default defineConfig({
   testDir: "./e2e",
-  testMatch: live ? /live-[^/]*\.spec\.ts$/ : /\.spec\.ts$/,
-  testIgnore: live ? [] : [/live-[^/]*\.spec\.ts$/],
+  testMatch: live ? /live-[^/]*\.spec\.ts$/ : journeys ? /journeys-[^/]*\.spec\.ts$/ : /\.spec\.ts$/,
+  testIgnore: live || journeys ? [] : [/live-[^/]*\.spec\.ts$/, /journeys-[^/]*\.spec\.ts$/],
   outputDir: "./test-results",
-  timeout: 90_000,
-  expect: { timeout: 15_000 },
+  timeout: journeys ? 360_000 : 90_000,
+  expect: { timeout: journeys ? 30_000 : 15_000 },
   fullyParallel: false,
   workers: 1,
   retries: process.env["CI"] ? 1 : 0,
@@ -44,6 +46,6 @@ export default defineConfig({
   },
   projects: [
     { name: "phone", use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } },
-    { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1366, height: 900 } } },
+    ...(journeys ? [] : [{ name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1366, height: 900 } } }]),
   ],
 });

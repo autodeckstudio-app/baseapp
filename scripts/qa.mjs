@@ -7,6 +7,10 @@
 //   pnpm qa:smoke      quick check before a release (about 5 minutes): contract
 //                      checks, the cross-app scenario, quote-on-request and roles,
 //                      and the browser load checks
+//   pnpm qa:journeys   twelve whole journeys, customer to team to Office and back, on a
+//                      phone. A run of its own: the store is open here (live keeps it
+//                      closed, and the other browser run proves that) and a stand-in
+//                      answers for the payment company
 //   pnpm qa:live       read-only checks on the live apps (no emulators; nothing is
 //                      changed on live: writes are blocked in the browser)
 //
@@ -16,12 +20,15 @@
 // screenshot for every failed browser test).
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { LOCAL_PROJECT_ID, assertLocalProject, serverEmulatorEnv, appEmulatorEnv, inertFunctionsEnvFiles } from "./lib/local-emulator-env.mjs";
 
 const mode = process.argv[2] ?? "full";
 const PROJECT = assertLocalProject(LOCAL_PROJECT_ID);
 const FIREBASE = process.env.FIREBASE_BIN ? [process.env.FIREBASE_BIN] : ["npx", "-y", "firebase-tools@13"];
+/** What only the journeys run needs, for the functions emulator and the apps alike. */
+const JOURNEYS_ENV = { QA_RUN: "journeys", STORE_RELEASE_ENABLED: "true", EXPO_PUBLIC_STORE_RELEASE_ENABLED: "true", NODE_OPTIONS: `--require ${resolve("scripts/lib/razorpay-stand-in.cjs")}` };
 const results = [];
 
 function step(name, cmd, args, opts = {}) {
@@ -93,6 +100,13 @@ if (mode === "e2e-inner") {
     ok = code === 0;
   }
   for (const p of procs) p.kill("SIGTERM");
+  process.exit(ok ? 0 : 1);
+}
+
+if (mode === "journeys") {
+  prepareFunctionsEnv();
+  step("Build functions for the functions emulator", "pnpm", ["--filter", "@autodeck/functions", "build"]);
+  const ok = step("Twelve whole journeys on a phone", FIREBASE[0], emulatorsExec("auth,firestore,functions,storage", "node scripts/qa.mjs e2e-inner"), { env: { GCLOUD_PROJECT: PROJECT, ...JOURNEYS_ENV } });
   process.exit(ok ? 0 : 1);
 }
 

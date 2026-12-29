@@ -7,7 +7,7 @@ import { COLLECTIONS } from "@autodeck/database";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 import { requireCustomerDocId } from "../../lib/customer-identity.js";
 import { getPaymentProvider } from "../../lib/razorpay-provider.js";
-import { runRefundOutbox } from "../../lib/refund-outbox.js";
+import { sendApprovedRefunds } from "../../lib/refund-outbox.js";
 import { approveRemovalRefund, removeService } from "../../lib/remove-service.js";
 import { assertRole, extractCustomerUser, extractUser } from "../../middleware/auth.js";
 import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
@@ -16,13 +16,9 @@ import { approveServiceRefundSchema, removeBookingServiceSchema } from "../../sc
 
 const options = { region: "asia-south1", invoker: "public" as const, secrets: ["RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET", "RAZORPAY_WEBHOOK_SECRET"], enforceAppCheck: shouldEnforceAppCheck() };
 
-/** The yes is saved first. If sending fails here, the request stays reserved and the refund list shows it. */
 async function sendRefund(db: Firestore, user: AuthorizedUser, i: { bookingId: string; removalId: string }): Promise<void> {
   const { requestIds } = await approveRemovalRefund(db, user, i);
-  for (const requestId of requestIds) {
-    try { await runRefundOutbox(db, getPaymentProvider(), { requestId, runnerId: `service:${user.uid}` }); }
-    catch (e) { await db.collection(COLLECTIONS.refundRequests()).doc(requestId).update({ lastError: `refund submission failed: ${e instanceof Error ? e.message : String(e)}`, updatedAt: new Date().toISOString() }).catch(() => undefined); }
-  }
+  await sendApprovedRefunds(db, getPaymentProvider(), requestIds, `service:${user.uid}`);
 }
 
 export const removeBookingService = onCall(options, async (request) => {

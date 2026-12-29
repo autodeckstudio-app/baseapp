@@ -73,7 +73,7 @@ export function AskCustomer({ job, approvals, person, prices, typedFirst, blocke
     <View style={{ gap: 12 }}>
       {approvals.map((a) => <AskedRow key={a.id} asked={a} noApp={noApp} />)}
       {!approvals.length && !open && !msg ? <Quiet>Nothing asked yet.</Quiet> : null}
-      {msg ? <Note {...(msg.bad ? { bad: true } : {})}>{msg.text}</Note> : null}
+      {msg && (msg.bad || approvals.some((a) => a.status === "pending")) ? <Note {...(msg.bad ? { bad: true } : {})}>{msg.text}</Note> : null}
       {blocked ? <Quiet>The customer must say yes to the first price before you ask for more work.</Quiet> : !open ? <Button label="Ask the customer" onPress={() => { setMsg(null); setOpen(true); }} /> : <>
         {prices ? <Chips label="Where the price comes from" value={way} options={[{ id: "list", label: "From the price list" }, { id: "typed", label: "Type the work" }]} onChange={(w) => setWay(w)} /> : null}
         {way === "typed" ? <QuoteLines rows={rows} setRows={setRows} input={field} /> : <>

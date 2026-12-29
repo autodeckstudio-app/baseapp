@@ -75,7 +75,7 @@ export default function HelpScreen() {
         <Panel>
           {shown.map((f, i) => (
             <View key={f.q}>
-              <Pressable accessibilityRole="button" accessibilityLabel={f.q} accessibilityState={{expanded:open===i}} onPress={() => setOpen(open === i ? null : i)} style={{ minHeight: 48, flexDirection: "row", alignItems: "center", gap: 12 }}><T {...(open===i?{}:{numberOfLines:1})} style={{flex:1,minWidth:0}}>{f.q}</T><View style={{transform:[{rotate:open===i?'270deg':'180deg'}]}}><NavIcon name="back" size={14} color={colors.textTertiary} cut={cut}/></View></Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel={f.q} aria-expanded={open===i} accessibilityState={{expanded:open===i}} onPress={() => setOpen(open === i ? null : i)} style={{ minHeight: 48, flexDirection: "row", alignItems: "center", gap: 12 }}><T {...(open===i?{}:{numberOfLines:1})} style={{flex:1,minWidth:0}}>{f.q}</T><View style={{transform:[{rotate:open===i?'270deg':'180deg'}]}}><NavIcon name="back" size={14} color={colors.textTertiary} cut={cut}/></View></Pressable>
               {open === i ? <View style={{ paddingBottom: 12, gap: 6 }}>{f.facts.map((fact) => <View key={fact.label} style={{ flexDirection: "row", justifyContent: "space-between", gap: 12 }}><T role="caption" tone="secondary" style={{ flexShrink: 0 }}>{fact.label}</T><T role="caption" style={{ flex: 1, textAlign: "right" }}>{fact.detail}</T></View>)}</View> : null}
             </View>
           ))}
