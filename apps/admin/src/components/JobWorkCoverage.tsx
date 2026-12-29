@@ -14,7 +14,7 @@ export function JobWorkCoverage({job}:{job:Job}){const{user,claims,loading}=useA
  useEffect(()=>{let alive=true;setState({scope,data:null,error:false});if(scope)getStaffJobWorkCoverage(job.id).then(data=>{if(alive)setState({scope,data,error:false})}).catch(()=>{if(alive)setState({scope,data:null,error:true})});return()=>{alive=false}},[scope,attempt]);
  if(!allowed)return<div role="status">{loading?'Checking account…':'Work unavailable · admin access required'}</div>;
  if(state.scope!==scope||!state.data&&!state.error)return<div role="status">Checking work…</div>;
- if(state.error)return<div role="status" className="of-kv"><span>Work unavailable · coverage not confirmed</span><button type="button" className="of-link" onClick={()=>setAttempt(n=>n+1)}>Retry</button></div>;
- const data=state.data!;if(data.status!=='recorded')return<div role="status">{data.status==='not_recorded'?'Work not recorded':'Work needs review'} · coverage not confirmed</div>;
+ if(state.error)return<div role="status" className="of-kv"><span>The work could not load</span><button type="button" className="of-link" onClick={()=>setAttempt(n=>n+1)}>Retry</button></div>;
+ const data=state.data!;if(data.status!=='recorded')return<div role="status">{data.status==='not_recorded'?'It writes itself down when the car is handed over.':'This record needs a look before the car goes home.'}</div>;
  return<div className="of-in">{data.items.map(item=><Item key={item.id} item={item}/>)}<LockJobWork job={job} snapshot={data} onSaved={()=>setAttempt(n=>n+1)}/></div>;
 }

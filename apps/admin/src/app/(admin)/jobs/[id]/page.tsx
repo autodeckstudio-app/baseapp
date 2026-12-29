@@ -8,7 +8,7 @@ import{useVisitBill}from'../../../../lib/use-visit-bill';
 import{visitFundingLabel}from'@autodeck/core';
 import{VisitCharges}from"../../../../components/VisitCharges";
 import {useSharedVisit} from "../../../../lib/use-shared-visit";
-import { carLook, customerKind, onTheApp, visitReviewedServiceStage } from "@autodeck/core";
+import { carLook, customerKind, isAgreedWork, onTheApp, visitReviewedServiceStage } from "@autodeck/core";
 import{VisitFeedback}from"../../../../components/VisitFeedback";
 import{CashReconciliationPanel}from "../../../../components/CashReconciliationPanel";
 import{CASH_RECONCILIATION_ENABLED}from "../../../../lib/backend-features";
@@ -197,6 +197,8 @@ export default function JobDetailPage() {
           {job.visitId&&sharedVisit.progress?<p className="of-soft">{sharedVisit.progress.headline}, {sharedVisit.progress.line}</p>:null}
           {job.visitId&&!sharedVisit.progress?<p className="of-soft" role="status">{sharedVisit.error?"Visit unavailable":"Checking visit"}</p>:<StageTrack current={sharedVisit.progress?.status??job.status} {...(job.visitId?{scope:"visit" as const}:{})} />}
           <JobControls job={job} routeId={id} warranty={warranty} car={carWords} />
+          {/* A ready car waits for its money: the other way out sits right under that button. */}
+          {job.status === "READY_FOR_DELIVERY" ? <PayLaterControl key={`later:${job.id}`} job={job} /> : null}
           {job.status === "DELIVERED" ? <WarrantyCards job={job} car={carWords} cards={warranty} /> : null}
           <CarPerson key={`who:${job.id}`} job={job} />
           <FreeCheck key={`check:${job.id}`} job={job} serviceName={service?.name ?? "Service"} />
@@ -230,8 +232,8 @@ export default function JobDetailPage() {
             onConfirmCashPayment={() => void handleConfirmCashPayment()}
             onOpenInvoice={(invoiceId) => router.push(`/invoices/${invoiceId}`)}
           />
-          {(OFFLINE_RECEIPT_REGISTER_ENABLED||Boolean(job.combinedPayment)) && currentScope && currentPayment !== undefined ? <OfflineReceiptPanel key={[job.id,user?.uid,claims?.tenantId].join("|")} jobId={job.id} onlyIfUsed={!!job.visitId}/> : null}
-          <PayLaterControl key={`later:${job.id}`} job={job} />
+          {(OFFLINE_RECEIPT_REGISTER_ENABLED||Boolean(job.combinedPayment)) && currentScope && currentPayment !== undefined ? <OfflineReceiptPanel key={[job.id,user?.uid,claims?.tenantId].join("|")} jobId={job.id} version={job.updatedAt} onlyIfUsed={!!job.visitId}/> : null}
+          {job.status !== "READY_FOR_DELIVERY" ? <PayLaterControl key={`later:${job.id}`} job={job} /> : null}
           <JobPriceEditor job={job} approvals={approvals} />
           {approvals.length > 0 ? <ExtraWork approvals={approvals} /> : null}
           <JobStoreParts job={job} onOpen={() => router.push("/store?show=orders")} />
@@ -260,7 +262,7 @@ export default function JobDetailPage() {
               </Fold>
             ) : null}
             {/* A car made ready before the job card existed still has its list to close by hand. */}
-            {job.status === "READY_FOR_DELIVERY" && !job.workSteps && ((job.lines?.length ?? 0) > 1 || approvals.some((a) => a.status === "approved")) ? <Fold title="Work done"><JobWorkCoverage key={job.id} job={job}/></Fold> : null}
+            {job.status === "READY_FOR_DELIVERY" && !job.workSteps && ((job.lines?.length ?? 0) > 1 || approvals.some(isAgreedWork)) ? <Fold title="Work done"><JobWorkCoverage key={job.id} job={job}/></Fold> : null}
             <Fold title="What happened when"><Rows>{[...job.statusHistory].reverse().map((h, i) => <Row key={i} title={statusLabel(h.status)} sub={h.notes ?? ""} end={formatDateTime(h.changedAt)} tone="plain" />)}</Rows></Fold>
           </div>
           {booking ? <BookingPanels compact booking={booking} job={job} service={service} bayName={bayName} onError={setError} /> : null}

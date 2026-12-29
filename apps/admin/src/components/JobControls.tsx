@@ -102,7 +102,7 @@ export function JobControls({ job, routeId, warranty, car = "" }: { job: Service
     </div> : null}
     {!job.visitId&&job.status === "STANDBY" ? <><p>Waiting since {new Date(job.standbyArrivedAt ?? job.createdAt).toLocaleString("en-IN", {timeZone: "Asia/Kolkata"})}. No bay kept yet.</p><button className="of-btn of-btn--main" disabled={busy} onClick={() => void prepareStandby()}>Give it a bay</button></> : null}
     {job.status === "PENDING_VEHICLE" && job.bookingId ? <button className="of-btn" disabled={busy || Date.parse(job.scheduledAt) > Date.now()} onClick={() => setOperation("enqueue")}>Here, waiting for a bay</button> : null}
-    {job.status === "READY_FOR_DELIVERY" && !paidOrLater ? <p role="status">{job.totalAmount === 0 ? "Close the Club visit before handing over." : "Take the payment before handing over."}</p> : null}
+    {job.status === "READY_FOR_DELIVERY" && !paidOrLater ? <p role="status">{job.totalAmount === 0 ? "Close the Club visit before handing over." : "Take the payment first, or allow pay later just below."}</p> : null}
     {giving && warranty ? <WarrantyCards job={job} car={car} cards={warranty} /> : null}
     {next&&!job.visitBayPause&&!(job.visitId&&job.status==='PENDING_VEHICLE') ? <>{advanceConfirm ? (<div className="of-in"><p>{job.visitId ? "Hand the car over, with every job in this visit? The customer sees it too." : "Hand the car over? The customer sees it too."}</p>
       {older.map((p) => <Tick key={p.id} on={off.includes(p.id)} disabled={busy} label={`Old ${olderLabel(p)} was taken off`} onChange={(on) => setOff((o) => (on ? [...o, p.id] : o.filter((x) => x !== p.id)))} />)}

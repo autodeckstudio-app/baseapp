@@ -16,7 +16,7 @@ const when = (iso: string) => new Date(iso).toLocaleString("en-IN", { timeZone: 
 
 export function JobWorkCard({ job, approvals, booking, children }: { job: ServiceJob; approvals: ApprovalRequest[]; booking: Booking | null; /** Under the bill: changing its total. */ children?: ReactNode }) {
   const agreed = approvals.filter((a) => a.status === "approved");
-  const services = useJobServices(job, agreed.map((a) => a.serviceId));
+  const services = useJobServices(job, approvals);
   const [ask, setAsk] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -43,7 +43,7 @@ export function JobWorkCard({ job, approvals, booking, children }: { job: Servic
     const at = partProgress(p, job.workSteps), fitted = job.fitted?.[p.lineId];
     // Past the final check the work is done, also when nobody ticked it on the floor.
     const past = job.status === "READY_FOR_DELIVERY" || job.status === "DELIVERED", done = at.finished || past;
-    const said = [fitted ? `${fitted.name === p.title ? "" : `${fitted.name}, `}${fitted.name === p.title ? AREA_LABEL[fitted.area] : AREA_LABEL[fitted.area].toLowerCase()}` : "", at.waiting[0] ? `Waiting for ${at.waiting[0].label}` : "", at.last ? `${at.last.byName}, ${when(at.last.at)}` : ""].filter(Boolean).join(". ");
+    const said = [fitted ? `${fitted.name === p.title ? "" : `${fitted.name}, `}${fitted.name === p.title ? AREA_LABEL[fitted.area] : AREA_LABEL[fitted.area].toLowerCase()}` : past && p.fits ? AREA_LABEL[p.fits.area] : "", at.waiting[0] ? `Waiting for ${at.waiting[0].label}` : "", at.last ? `${at.last.byName}, ${when(at.last.at)}` : ""].filter(Boolean).join(". ");
     const can = OPEN.includes(job.status) && !done;
     return (
       <div key={p.lineId}>

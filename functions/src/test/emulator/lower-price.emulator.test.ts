@@ -11,6 +11,9 @@ import { createApproval } from "../../functions/approval/createApproval.js";
 import { setJobPrices } from "../../functions/job/setJobPrices.js";
 import { initiatePayment } from "../../functions/payment/initiatePayment.js";
 import { recordManualPayment } from "../../functions/payment/recordManualPayment.js";
+import { setPayLater } from "../../functions/job/setPayLater.js";
+import { recordOfflineReceipt } from "../../functions/payment/recordOfflineReceipt.js";
+import { stageFixture } from "./stage-fixture.js";
 import { freezeConsultQuoteApproval } from "../../lib/consult-approval-binding.js";
 
 const provider = new MockPaymentProvider(); h.provider = provider;
@@ -99,6 +102,24 @@ describe("a better price after the bill was sent", () => {
     await db.collection("payments").doc(`upi-${said}`).set({ id: `upi-${said}`, tenantId: T, studioId: S, customerId: `c-${T}`, jobId: said, bookingId: null, amount: 2_000_000, currency: "INR", method: "upi_manual", manualReference: "FIXTURE", status: "pending", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
     await expect(lower(said)).rejects.toThrow("told us they paid");
     for (const id of [paying, said]) expect((await job(id)).totalAmount).toBe(2_000_000);
+  });
+
+  it.each([["at once", [1_500_000]], ["in two parts", [1_000_000, 500_000]]])("a walk-in coating: lower price, pays later, goes home with its warranty, then pays %s", async (_how, parts) => {
+    const id = await car();
+    await db.collection("jobs").doc(id).update({ bookingId: null, isWalkIn: true, bayId: "" });
+    await lower(id);
+    expect(await setPayLater.run({ auth: admin, data: { jobId: id, allow: true } } as never)).toMatchObject({ payLater: true, duePaise: 1_500_000 });
+    await stageFixture.run({ auth: admin, data: { jobId: id } });
+    expect(await job(id)).toMatchObject({ status: "DELIVERED", paymentStatus: "unpaid", totalAmount: 1_500_000 });
+    const cards = (await db.collection("warranties").where("jobId", "==", id).get()).docs.map((d) => d.data());
+    expect(cards).toMatchObject([{ kind: "ceramic", area: "full_body", serviceName: "Ceramic Coat" }]);
+    const work = await get<{ ledger: { lines: unknown[]; facts: unknown[] } }>("jobPerformedWork", id);
+    expect([work.ledger.lines.length, work.ledger.facts.length]).toEqual([1, 1]);
+    expect(await billed(id)).toEqual([]);
+    if (parts.length === 1) await cash(id);
+    else for (const [i, receivedPaise] of parts.entries()) await recordOfflineReceipt.run({ auth: team, data: { jobId: id, receiptKey: `part-${i}-${id}`, receivedPaise, method: "cash" } } as never);
+    expect(await job(id)).toMatchObject({ paymentStatus: "paid" });
+    expect(await billed(id)).toEqual([1_500_000]);
   });
 
   it("only the admin lowers it, the change is on record, and no reason is asked", async () => {

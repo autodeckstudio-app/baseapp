@@ -22,7 +22,7 @@ export function LockJobWork({job,snapshot,onSaved}:{job:Job;snapshot:JobWorkCove
  if(state.key!==key||state.phase==='checking')return<div role="status">Checking saved work...</div>;
  if(state.phase==='blocked')return<div role="status">Saved work needs review</div>;
  if(state.phase==='pending')return<div className="of-in"><span>Submission not confirmed</span><div className="of-acts"><button type="button" className="of-btn" disabled={busy} onClick={()=>run('check')}>Check</button><button type="button" className="of-btn" disabled={busy} onClick={()=>run('retry')}>Retry same</button></div></div>;
- if(snapshot.workLock==='locked')return<div role="status">Work locked - coverage not confirmed</div>;
+ if(snapshot.workLock==='locked')return<div role="status">The work is written down and closed.</div>;
  if(!ready)return<div role="status">Record and check every work item before locking.</div>;
  return<div className="of-in"><label className="of-tick"><input type="checkbox" disabled={busy} checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/><span>I checked the complete work record.</span></label><div><button type="button" className="of-btn" disabled={!confirmed||busy} onClick={()=>run('new')}>Lock work</button></div><span>Work evidence only. Delivery and warranty checks stay separate.</span></div>;
 }

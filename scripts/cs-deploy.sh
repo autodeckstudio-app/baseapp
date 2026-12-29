@@ -20,7 +20,7 @@ sed -i '/workspace:\*/d' functions/package.json
 firebase deploy --only firestore:rules,firestore:indexes,storage,functions --project autodeck-studio --non-interactive
 git checkout -- functions/package.json
 # Post-deploy invoker guardrail (read-only, fail-closed; grants nothing):
-# every reviewed public callable in scripts/public-callables.manifest must
+# every callable the apps can reach (scripts/callable-names.mjs) must
 # still have roles/run.invoker on allUsers. A missing binding fails the
 # feature at ingress while deploy output says success (2026-11-01, 2026-11-03).
 scripts/verify-callable-invoker.sh

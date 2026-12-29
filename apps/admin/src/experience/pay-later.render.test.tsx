@@ -35,3 +35,11 @@ it("only the admin sees it, and only while there is money to pay and the car is 
   expect((await show(<PayLaterControl job={job({ status: "READY_FOR_DELIVERY" })} />)).toJSON()).toBeNull();
   h.role = "admin";
 });
+it("a server fault is said in plain words, never as a code", async () => {
+  h.call.mockRejectedValueOnce(new Error("internal"));
+  const r = await show(<PayLaterControl job={job({ status: "READY_FOR_DELIVERY" })} />);
+  await act(async () => { button(r, "Allow")?.props.onClick(); });
+  await act(async () => { r.root.findByType("form").props.onSubmit({ preventDefault: () => undefined }); });
+  expect(JSON.stringify(r.toJSON())).toContain("That was not saved. Try again.");
+  expect(button(r, "Allow pay later")).toBeDefined();
+});
