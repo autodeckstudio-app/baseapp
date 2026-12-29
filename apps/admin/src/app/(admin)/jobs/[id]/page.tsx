@@ -200,7 +200,7 @@ export default function JobDetailPage() {
           {job.status === "DELIVERED" ? <WarrantyCards job={job} car={carWords} cards={warranty} /> : null}
           <CarPerson key={`who:${job.id}`} job={job} />
           <FreeCheck key={`check:${job.id}`} job={job} serviceName={service?.name ?? "Service"} />
-          <JobWorkCard key={`work:${job.id}`} job={job} approvals={approvals} booking={booking} />
+          <JobWorkCard key={`work:${job.id}`} job={job} approvals={approvals} booking={booking}><ChangeTotal key={`total:${job.id}`} job={job} /></JobWorkCard>
           {currentScope&&job.status==='DELIVERED'?<VisitFeedback target={{jobId:job.id}}/>:null}
           <JobFinalChecks key={job.id} job={job} />
           <VisitCharges view={sharedVisit.data} funding={visitFunding}/>
@@ -233,7 +233,6 @@ export default function JobDetailPage() {
           {(OFFLINE_RECEIPT_REGISTER_ENABLED||Boolean(job.combinedPayment)) && currentScope && currentPayment !== undefined ? <OfflineReceiptPanel key={[job.id,user?.uid,claims?.tenantId].join("|")} jobId={job.id} onlyIfUsed={!!job.visitId}/> : null}
           <PayLaterControl key={`later:${job.id}`} job={job} />
           <JobPriceEditor job={job} approvals={approvals} />
-          <ChangeTotal key={`total:${job.id}`} job={job} />
           {approvals.length > 0 ? <ExtraWork approvals={approvals} /> : null}
           <JobStoreParts job={job} onOpen={() => router.push("/store?show=orders")} />
         </div>

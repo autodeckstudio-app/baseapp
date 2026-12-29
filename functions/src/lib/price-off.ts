@@ -9,6 +9,7 @@ import { PRICE_CHANGE_ID, splitRemovalRefund, type ApprovalRequest, type Booking
 import { COLLECTIONS } from "@autodeck/database";
 import { writeAuditLog } from "../middleware/audit.js";
 import { readCombinedFunding } from "./combined-return.js";
+import { readConsultPaymentBinding } from "./consult-payment.js";
 import { rupees } from "./money-back-notification.js";
 
 const fail = (message: string): never => { throw new HttpsError("failed-precondition", message); };
@@ -27,23 +28,27 @@ export async function preparePriceOff(tx: Transaction, db: Firestore, user: Auth
   if (!Number.isSafeInteger(off) || off <= 0) fail("Enter a lower price.");
   if (total < 100) fail("The total must stay at ₹1 or more.");
   if (job.visitId) fail("This car is on a shared visit. Change the price on the visit's bill.");
-  if (job.status === "DELIVERED" || job.status === "CANCELLED") fail("This visit is over. Give money back from the payment.");
+  // A car that went home without paying can still get a better price; one that paid gets money back from the payment.
+  if (job.status === "CANCELLED" || (job.status === "DELIVERED" && job.paymentStatus === "paid")) fail("This visit is over. Give money back from the payment.");
   const payments = db.collection(COLLECTIONS.payments());
   const [byJob, byBooking] = await Promise.all([tx.get(payments.where("jobId", "==", job.id).limit(21)), job.bookingId ? tx.get(payments.where("bookingId", "==", job.bookingId).limit(21)) : null]);
   const rows = [...byJob.docs, ...(byBooking?.docs ?? [])].map((d) => d.data() as Payment);
   if (rows.some((p) => p.status === "pending" || p.status === "processing")) fail("A payment is open for this car. Finish or cancel it first.");
   if (job.offlineSettlement && total <= (job.offlineSettlement.appliedPaise ?? 0)) fail("They paid this at the desk already. Give the money back from the payment.");
+  // A price the customer agreed to by quote is checked again at every payment, so the amount off is kept beside it.
+  const agreed = await readConsultPaymentBinding(db, tx, job, booking as unknown as Record<string, unknown> | undefined);
   const left = job.combinedSettlement && job.paymentStatus === "partial" ? job.combinedSettlement.balanceDuePaise : null;
   if (left !== null && off >= left) fail(`Take off less than ${rupees(left)}. That is what is left to pay.`);
 
+  const bills = await tx.get(db.collection(COLLECTIONS.invoices()).where("jobId", "==", job.id).where("tenantId", "==", job.tenantId));
+  const live = bills.docs.find((d) => (d.data() as Invoice).status !== "void");
+  if (live && job.paymentStatus !== "paid") fail("This work has a numbered bill already. Cancel that bill first, then change the price.");
   let entries: ServiceRemoval["entries"] = [], bill: { ref: FirebaseFirestore.DocumentReference; data: Invoice } | null = null;
   if (job.paymentStatus === "paid") {
     if (!booking?.combinedPayment) return fail("They paid this at the desk already. Give the money back from the payment.");
     const { funding } = await readCombinedFunding(db, tx, booking, true, true);
     if (!funding.length || funding.some((f) => f.method !== "razorpay_payment_link")) fail("They paid this at the desk already. Give the money back from the payment.");
     try { entries = splitRemovalRefund(funding.map((f) => ({ paymentId: f.key, keptPaise: f.capturedPaise, advance: f.advance })), off); } catch { return fail("That is more than they paid."); }
-    const bills = await tx.get(db.collection(COLLECTIONS.invoices()).where("jobId", "==", job.id).where("tenantId", "==", job.tenantId));
-    const live = bills.docs.find((d) => (d.data() as Invoice).status !== "void");
     if (live) bill = { ref: live.ref, data: live.data() as Invoice };
   } else if (left === null && rows.some((p) => p.status === "completed") && !job.offlineSettlement) fail("They paid part of this already. Finish that payment first.");
 
@@ -51,6 +56,7 @@ export async function preparePriceOff(tx: Transaction, db: Firestore, user: Auth
     const refund = entries.reduce((n, e) => n + e.returnPaise, 0), jobRef = db.collection(COLLECTIONS.jobs()).doc(job.id);
     let removalId: string | undefined;
     tx.set(db.collection(COLLECTIONS.approvals()).doc(made.id), { ...made, status: "approved", respondedAt: now, respondedBy: user.uid } satisfies ApprovalRequest);
+    if (agreed) tx.create(db.collection(COLLECTIONS.consultApprovedDeltas()).doc(made.id), { approvalId: made.id, jobId: job.id, tenantId: job.tenantId, customerId: job.customerId, quoteHash: agreed.quoteHash, amountPaise: -off, approvedByCustomerId: job.customerId, approvedAt: now });
     tx.update(jobRef, {
       totalAmount: total, additionalWorkDelta: job.additionalWorkDelta - off, updatedAt: now,
       ...(left !== null && job.combinedSettlement ? { combinedSettlement: { ...job.combinedSettlement, balanceDuePaise: left - off } } : {}),

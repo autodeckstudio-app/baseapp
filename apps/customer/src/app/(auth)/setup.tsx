@@ -1,11 +1,12 @@
 import { LegalLinks } from "../../ui/LegalLinks";
 import { useEffect, useRef, useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from "react-native";
+import { KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
 import { useRouter } from "expo-router";
-import {useExperienceTheme} from "@autodeck/ui/native";
 import { space } from "@autodeck/ui/theme";
+import { mobileNumber } from "@autodeck/core";
+import { MOBILE_WHY, MOBILE_WRONG } from "../../ui/MobileStep";
 import { setupCustomerProfile, setupCustomerId, refreshAuthToken, auth, rememberMyCustomerDocId, type SetupResult } from "../../lib/auth-service";
-import { Ambient, Button, Kicker, Loading, Pane, T } from "../../ui/kit";
+import { Ambient, Button, Field, Kicker, Loading, Pane, T } from "../../ui/kit";
 import { homeOrGiftRedeem } from "../../lib/gift-link";
 import { consumeAuthReturn } from "../../lib/auth-return";
 
@@ -19,6 +20,7 @@ const reasonOf = (e: unknown): string => {
 export default function SetupScreen() {
   // Google gives us a name; the customer can correct it.
   const [name, setName] = useState(auth.currentUser?.displayName ?? "");
+  const [mobile, setMobile] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // First we look for the record the team made at the counter. Only someone new is asked for a name.
@@ -26,7 +28,6 @@ export default function SetupScreen() {
   const [known, setKnown] = useState("");
   const looked = useRef(false);
   const router = useRouter();
-  const {colors,name:appearance}=useExperienceTheme();
 
   async function enter() {
     // Force-refresh token to receive custom claims (role, tenantId)
@@ -68,7 +69,12 @@ export default function SetupScreen() {
       setError("Enter your name (at least 2 characters).");
       return;
     }
-    await handle(async () => { await remember(await setupCustomerProfile({ name: name.trim() })); await enter(); });
+    const phone = mobileNumber(mobile);
+    if (!phone) {
+      setError(MOBILE_WRONG);
+      return;
+    }
+    await handle(async () => { await remember(await setupCustomerProfile({ name: name.trim(), phone })); await enter(); });
   }
 
   if (step === "looking") return <Loading label="Finding your account" />;
@@ -80,22 +86,13 @@ export default function SetupScreen() {
       >
         <ScrollView style={{width:"100%"}} contentContainerStyle={{flexGrow:1,justifyContent:"center",gap:24,paddingVertical:24}} keyboardShouldPersistTaps="handled"><Pane pad="inset"><View style={{gap:24}}><View style={{ gap: space.line }}>
           <Kicker tone="accent">{step === "back" ? "Your account already exists" : "One step"}</Kicker>
-          <T role="title" style={{fontSize:22,lineHeight:28}}>{step === "back" ? `Welcome back${known ? `, ${known}` : ""}` : "What should we call you?"}</T>
-          <T tone="secondary">{step === "back" ? "The studio saved your details on your visit. Your cars and past visits are here." : "The studio team sees this name on your bookings."}</T>
+          <T role="title" style={{fontSize:22,lineHeight:28}}>{step === "back" ? `Welcome back${known ? `, ${known}` : ""}` : "Your name and mobile"}</T>
+          <T tone="secondary">{step === "back" ? "The studio saved your details on your visit. Your cars and past visits are here." : MOBILE_WHY}</T>
         </View>
-        {step === "back" ? null : <TextInput
-          accessibilityLabel="Your name"
-          placeholderTextColor={colors.textTertiary}
-          style={{minHeight:52,paddingHorizontal:16,paddingVertical:14,borderRadius:18,borderWidth:1,borderColor:colors.borderSubtle,color:colors.textPrimary,fontSize:14,backgroundColor:appearance==="light"?"#F5F8FC":"#233246"}}
-          placeholder="Your name"
-          autoCapitalize="words"
-          maxLength={100}
-          value={name}
-          onChangeText={setName}
-          autoFocus
-          returnKeyType="done"
-          onSubmitEditing={() => void handleSetup()}
-        />}
+        {step === "back" ? null : <View style={{ gap: 16 }}>
+          <Field label="Your name" value={name} onChangeText={setName} autoCapitalize="words" maxLength={100} autoFocus={!name} />
+          <Field label="Mobile number" value={mobile} onChangeText={setMobile} keyboardType="phone-pad" maxLength={20} autoFocus={!!name} />
+        </View>}
         {error ? <T role="caption" tone="danger">{error}</T> : null}
         <Button label="Continue" onPress={() => void (step === "back" ? handle(enter) : handleSetup())} busy={busy} testID="setup-continue" />
         </View></Pane><LegalLinks /></ScrollView>

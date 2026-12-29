@@ -26,7 +26,9 @@ import { functions } from "../../../../lib/firebase";
 import { getServicesIncludingHidden } from "../../../../lib/catalogue-service";
 import { CustomerMessage } from "../../../../components/CustomerMessage";
 import { getMembershipPlans, createWalkinMembership, adminUpgradeMembership, adminSellGift } from "../../../../lib/membership-service";
+import { removeCustomer } from "../../../../lib/test-records-service";
 import { Note } from "../../../../experience/office-kit";
+import { RemovePanel } from "../../../../experience/RemovePanel";
 import { CustomerView, type ContactPatch, type VehiclePatch, type NewCar } from "../../../../experience/CustomerView";
 
 export default function CustomerDetailPage(){
@@ -78,6 +80,7 @@ function CustomerDetailBody() {
     return()=>{alive=false;unsubs.forEach(stop=>stop())};
   },[id,claims?.tenantId]);
 
+  const [removing, setRemoving] = useState(false);
   const [erasedOn, setErasedOn] = useState<string | null>(null);
   const authUid = customer?.authUid;
   useEffect(() => { setErasedOn(null); return authUid ? listenToAccountLeaving(authUid, setErasedOn) : undefined; }, [authUid]);
@@ -99,7 +102,9 @@ function CustomerDetailBody() {
   if (!customer) return <Note title="Customer not found">They may have been removed or joined with another record.</Note>;
 
   return (
+    <>
     <CustomerView
+      onRemove={() => setRemoving(true)}
       leavingOn={erasedOn}
       d={{ customer, vehicles, bookings, jobs, memberships, payments, invoices, notifications, audit, warranties, protections }}
       services={services}
@@ -149,5 +154,7 @@ function CustomerDetailBody() {
       onBack={() => goBackOrTo(router, "/customers")}
       messages={<CustomerMessage customerId={id} onApp={onTheApp(customer)} />}
     />
+    <RemovePanel person={{ id, name: customer.name || "this customer", email: customer.email, phone: customer.phone, onApp: onTheApp(customer) }} open={removing} onClose={() => setRemoving(false)} onCheck={removeCustomer} onRemove={removeCustomer} onDone={() => router.push("/customers")} />
+    </>
   );
 }

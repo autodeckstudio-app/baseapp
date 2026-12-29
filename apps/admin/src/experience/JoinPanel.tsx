@@ -27,9 +27,9 @@ export function SamePeopleRows({ pairs, onOpen }: { pairs: SamePair<Customer>[];
   );
 }
 
-export function JoinPanel({ first, second, people, plates, open, onClose, onLook, onJoin, onApart }: {
+export function JoinPanel({ first, second, people, plates, open, onClose, onLook, onJoin, onApart, onRemove }: {
   first: Person | null; /** Empty when Office still has to find the other record. */ second: Person | null; people: Person[]; plates: ReturnType<typeof plateIndex>; open: boolean; onClose: () => void;
-  onLook: (a: string, b: string) => Promise<JoinPlan>; onJoin: (a: string, b: string, key: string) => Promise<unknown>; onApart: (a: string, b: string) => Promise<unknown>;
+  onLook: (a: string, b: string) => Promise<JoinPlan>; onJoin: (a: string, b: string, key: string) => Promise<unknown>; onApart: (a: string, b: string) => Promise<unknown>; onRemove: (id: string) => void;
 }) {
   const [found, setFound] = useState<Person | null>(null);
   const [search, setSearch] = useState("");
@@ -50,13 +50,13 @@ export function JoinPanel({ first, second, people, plates, open, onClose, onLook
   if (!first) return null;
   const join = () => plan && void run(() => onJoin(a, b, plan.key), "").then((ok) => { if (ok) onClose(); });
   const apart = () => void run(() => onApart(a, b), "").then((ok) => { if (ok) onClose(); });
-  const side = (x: Person) => <Row key={x.id} title={x.name} sub={[x.onApp ? "App customer" : "Walk-in", x.phone, x.email].filter(Boolean).join(", ")} end={x.addedAt ? `Since ${formatDate(x.addedAt)}` : ""} tone="plain" />;
   const can = !!plan && !plan.stops.length;
+  const side = (x: Person) => <Row key={x.id} title={x.name} sub={[x.onApp ? "App customer" : "Walk-in", x.phone, x.email || "No email", x.carLine].filter(Boolean).join(", ")} {...(plan?.stops.length ? { end: "Remove", onPress: () => onRemove(x.id) } : { end: x.addedAt ? `Since ${formatDate(x.addedAt)}` : "", tone: "plain" as const })} />;
   return (
-    <SidePanel open={open} title="Same person?" sub={other ? "You can take them apart again under All records." : `Find the other record of ${first.name}`} onClose={onClose}
+    <SidePanel open={open} title="Same person?" sub={other ? plan && !can ? "Remove the one they do not use, or keep both." : "You can take them apart again under All records." : `Find the other record of ${first.name}`} onClose={onClose}
       foot={!other ? undefined : (
         <div className="of-pair">
-          <button type="button" className={can ? "of-btn" : "of-go"} disabled={busy || !plan} onClick={apart}>Different people</button>
+          <button type="button" className={can ? "of-btn" : "of-go"} disabled={busy || !plan} onClick={apart}>{plan && !can ? "Keep both" : "Different people"}</button>
           {plan && !can ? null : <button type="button" className="of-go" disabled={busy || !can} onClick={join}>{busy && plan ? "Joining" : "Same person"}</button>}
         </div>
       )}>

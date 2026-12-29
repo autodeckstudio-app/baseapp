@@ -3,6 +3,7 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import { COLLECTIONS } from "@autodeck/database";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
+import { addGoogleEmails } from "../../lib/app-customers.js";
 import { findJoin, joinPlan, runJoin, separate } from "../../lib/join-customers.js";
 import { extractUser, assertRole } from "../../middleware/auth.js";
 import { writeAuditLog } from "../../middleware/audit.js";
@@ -20,6 +21,8 @@ export const joinCustomers = onCall(options, async (request): Promise<JoinPlan> 
   const data = validate(joinCustomersSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "customer.join");
   const db = getFirestore(), tenantId = user.claims.tenantId;
+  // Office sees which Google account each one is.
+  if (data.key === undefined) await addGoogleEmails(db, tenantId, data.customerIds);
   const work = await findJoin(db, tenantId, ...data.customerIds), plan = joinPlan(work);
   if (data.key === undefined) return plan;
   if (plan.stops.length) throw new HttpsError("failed-precondition", plan.stops[0]!);

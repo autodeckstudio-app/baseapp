@@ -10,6 +10,20 @@ export function firstSignIn(u: Pick<UserRecord, "metadata" | "providerData">): s
   return used ? new Date(creationTime).toISOString() : null;
 }
 
+/** An app customer saved without an email gets the one Google has checked, so Office can tell two people apart. */
+export async function addGoogleEmails(db: Firestore, tenantId: string, ids?: readonly string[]): Promise<void> {
+  const customers = db.collection(COLLECTIONS.customers());
+  const docs = ids ? await db.getAll(...ids.map((id) => customers.doc(id))) : (await customers.where("tenantId", "==", tenantId).get()).docs;
+  const open = docs.filter((d) => d.get("tenantId") === tenantId && d.get("authUid") && d.get("appSince") && !d.get("email") && !d.get("deletedAt"));
+  for (let i = 0; i < open.length; i += 100) {
+    const some = open.slice(i, i + 100), batch = db.batch();
+    const { users } = await getAuth().getUsers([...new Set(some.map((d) => String(d.get("authUid"))))].map((uid) => ({ uid })));
+    const mail = new Map(users.flatMap((u) => (u.email && u.emailVerified ? [[u.uid, u.email.toLowerCase()] as const] : [])));
+    for (const d of some) { const email = mail.get(String(d.get("authUid"))); if (email) batch.update(d.ref, { email }, { lastUpdateTime: d.updateTime! }); }
+    await batch.commit();
+  }
+}
+
 /** Marks customers saved before `appSince` existed. Each record is checked once; signing in later marks it by itself. */
 export async function markAppCustomers(db: Firestore): Promise<number> {
   const open = (await db.collection(COLLECTIONS.customers()).get()).docs.filter((d) => d.get("appSince") === undefined);

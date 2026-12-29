@@ -41,6 +41,7 @@ type Props = CarActions & {
   onSellGift?: ((by: "cash" | "bank_transfer", ref: string) => Promise<{ code: string; amountPaise: number }>) | undefined;
   onLoadSlots?: ((b: Booking) => Promise<Slot[]>) | undefined; onReschedule?: ((b: Booking, slot: Slot) => Promise<void>) | undefined; onRequestPickup?: ((b: Booking, a: PickupAsk) => Promise<void>) | undefined;
   onRestoreCar?: (vehicleId: string) => Promise<void>;
+  onRemove?: (() => void) | undefined;
   /** They asked to delete their account: the day it is erased. */
   leavingOn?: string | null;
 };
@@ -148,6 +149,7 @@ export function CustomerView(p: Props) {
             </Fold>
           ) : null}
           {log.length ? <Fold title="Everything that happened"><Rows>{log.slice(0, LOG).map((e) => <Row key={e.id} title={e.title} sub={[formatDateTime(e.at), e.body].filter(Boolean).join(". ")} end={e.who} tone="plain" />)}</Rows></Fold> : null}
+          {p.onRemove ? <Rows><Row onPress={p.onRemove} title="Remove this customer" sub="You can bring them back" end="Remove" /></Rows> : null}
         </div>
       </div>
       {!at || !panel ? null : at.kind === "details" ? (p.onSave ? <DetailsPanel key={panel.n} {...shell} customer={c} onSave={p.onSave} /> : null)

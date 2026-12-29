@@ -122,8 +122,8 @@ export type SetupResult = {
 };
 
 /** With onlyKnown the server makes no new record: customerId stays empty for someone we have not met. */
-export async function setupCustomerProfile(input: { name?: string; onlyKnown?: boolean } = {}): Promise<SetupResult> {
-  const fn = httpsCallable<{ name?: string; onlyKnown?: boolean }, SetupResult>(functions, "setupCustomerProfile");
+export async function setupCustomerProfile(input: { name?: string; phone?: string; onlyKnown?: boolean } = {}): Promise<SetupResult> {
+  const fn = httpsCallable<{ name?: string; phone?: string; onlyKnown?: boolean }, SetupResult>(functions, "setupCustomerProfile");
   return (await fn(input)).data;
 }
 
@@ -162,6 +162,14 @@ export const setupCustomerId = (r: SetupResult): string | null =>
  * Server callables re-check everything; this is UI gating only.
  */
 type OwnershipProbe = "mine" | "not-mine" | "error";
+/** Records of ours seen without a mobile number. */
+const noMobile = new Set<string>();
+export const mobileMissing = (customerDocId: string): boolean => noMobile.has(customerDocId);
+export async function saveMyMobile(customerDocId: string, phone: string): Promise<void> {
+  await setupCustomerProfile({ phone });
+  noMobile.delete(customerDocId);
+}
+
 async function probeMyCustomerDoc(customerDocId: string): Promise<OwnershipProbe> {
   const user = auth.currentUser;
   if (!user || !customerDocId) return "not-mine";
@@ -170,8 +178,10 @@ async function probeMyCustomerDoc(customerDocId: string): Promise<OwnershipProbe
     if (typeof tenantId !== "string" || !tenantId) return "not-mine";
     const snap = await getDoc(doc(db, COLLECTIONS.customers(), customerDocId));
     if (!snap.exists()) return "not-mine";
-    const d = snap.data() as { authUid?: unknown; tenantId?: unknown; deletedAt?: unknown };
-    return d.authUid === user.uid && d.tenantId === tenantId && !d.deletedAt ? "mine" : "not-mine";
+    const d = snap.data() as { authUid?: unknown; tenantId?: unknown; deletedAt?: unknown; phone?: unknown };
+    if (d.authUid !== user.uid || d.tenantId !== tenantId || d.deletedAt) return "not-mine";
+    if (d.phone) noMobile.delete(customerDocId); else noMobile.add(customerDocId);
+    return "mine";
   } catch {
     // Network/AppCheck/permission transport failures are NOT "not mine":
     // callers that would otherwise fall through to a mutating path must stop.

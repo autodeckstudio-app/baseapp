@@ -19,8 +19,7 @@ const schema = z.object({
 
 /**
  * Staff fix-up of a customer's contact details from the admin customer page.
- * Name and email can be corrected. A phone can only be ADDED when none is on
- * file: an existing phone is the customer's login identity and is never changed here.
+ * Name and email can be corrected. The team can add a missing phone; only the admin corrects one that is saved.
  */
 export const updateCustomerContact = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
@@ -44,8 +43,9 @@ export const updateCustomerContact = onCall({ region: "asia-south1" , enforceApp
     if (data.name !== undefined && data.name !== c.name) patch.name = data.name;
     if (data.email !== undefined && data.email !== (c.email ?? "")) patch.email = data.email;
     if (data.phone !== undefined) {
-      if (c.phone) throw new HttpsError("failed-precondition", "This customer already has a phone number. It is their login, so it cannot be changed here.");
-      patch.phone = data.phone.startsWith("+") ? data.phone : `+91${data.phone.slice(-10)}`;
+      const next = data.phone.startsWith("+") ? data.phone : `+91${data.phone.slice(-10)}`;
+      if (c.phone && next !== c.phone && user.claims.role !== "admin") throw new HttpsError("failed-precondition", "This customer already has a phone number. Only the office can change it.");
+      if (next !== c.phone) patch.phone = next;
     }
     if (Object.keys(patch).length === 0) return { updated: false };
 

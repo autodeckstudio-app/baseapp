@@ -26,13 +26,13 @@ export type PrivatePhoto = { kind: "rc"; vehicleId: string; path: string } | { k
 type Shell = { open: boolean; onClose: () => void };
 
 export function DetailsPanel({ customer: c, open, onClose, onSave }: Shell & { customer: Customer; onSave: (patch: ContactPatch) => Promise<void> }) {
-  const [f, setF] = useState({ name: c.name ?? "", email: c.email ?? "", phone: "" });
+  const [f, setF] = useState({ name: c.name ?? "", email: c.email ?? "", phone: c.phone ?? "" });
   const { busy, said, run } = useSaving();
   const save = () => {
     const patch: ContactPatch = {
       ...(f.name.trim() && f.name.trim() !== c.name ? { name: f.name.trim() } : {}),
       ...(f.email.trim() !== (c.email ?? "") ? { email: f.email.trim() } : {}),
-      ...(!c.phone && f.phone.trim() ? { phone: f.phone.trim() } : {}),
+      ...(f.phone.trim() && f.phone.trim() !== c.phone ? { phone: f.phone.trim() } : {}),
     };
     if (!Object.keys(patch).length) { onClose(); return; }
     void run(() => onSave(patch), "Saved.").then((ok) => { if (ok) onClose(); });
@@ -42,8 +42,7 @@ export function DetailsPanel({ customer: c, open, onClose, onSave }: Shell & { c
       <div className="of-write">
         <Named name="Name"><input className="of-field" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} autoComplete="off" /></Named>
         <Named name="Email"><input className="of-field" inputMode="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} autoComplete="off" /></Named>
-        {c.phone ? <Named name="Mobile"><input className="of-field" value={c.phone} disabled /></Named>
-          : <Named name="Mobile"><input className="of-field" inputMode="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} autoComplete="off" /></Named>}
+        <Named name="Mobile"><input className="of-field" inputMode="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} autoComplete="off" /></Named>
       </div>
       <Said said={said} />
     </SidePanel>

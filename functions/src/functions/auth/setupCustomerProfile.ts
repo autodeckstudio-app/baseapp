@@ -22,6 +22,8 @@ import { flagCustomerContact } from "../../lib/customer-contact-flags.js";
  * has verified. A mobile number is never enough, because nobody checked it. Any other unused record with the same
  * email is joined into it. Only someone new gets a new record.
  *
+ * The app asks once for a mobile. It fills an empty one only; after that Office corrects it.
+ *
  * Tenant and role are decided here, never by the client. After this call the client MUST call getIdToken(true) to
  * receive the new claims. Safe to call on every sign-in.
  */
@@ -56,9 +58,11 @@ export const setupCustomerProfile = onCall(
           // Remember the sign-in email so the studio can find this customer by it.
           ...(!existing.email && email ? { email } : {}), ...(existing.appSince ? {} : { appSince: now }),
           ...(mine ? {} : { authUid: uid, notificationPrefs: { push: true, quietMode: false }, updatedAt: now }),
+          ...(data.phone && !existing.phone ? { phone: data.phone, updatedAt: now } : {}),
         };
         if (Object.keys(add).length) tx.update(saved.ref, add);
         if (!mine) writeAuditLog(tx, { action: "customer.linked", entityType: "Customer", entityId: saved.id, user: me, studioId: null, after: { name: existing.name } });
+        if (add.phone) writeAuditLog(tx, { action: "customer.profile_updated", entityType: "Customer", entityId: saved.id, user: me, studioId: null, before: { phone: "" }, after: { phone: add.phone } });
         // The team made this record, and this is the first time they open it themselves.
         return { customer: { ...existing, ...add, id: saved.id }, isNew: false, welcomeBack: existing.appSince === null };
       }
@@ -69,11 +73,11 @@ export const setupCustomerProfile = onCall(
       const name = data.name ?? (tokenName.length >= 2 ? tokenName.slice(0, 100) : undefined);
       if (!name) throw new HttpsError("invalid-argument", "Name is required for new customers.");
       const customer: Customer = {
-        id: uid, tenantId, authUid: uid, name, phone: phone ?? "", ...(email ? { email } : {}),
+        id: uid, tenantId, authUid: uid, name, phone: data.phone ?? phone ?? "", ...(email ? { email } : {}),
         notificationPrefs: { push: true, quietMode: false }, appSince: now, createdAt: now, updatedAt: now, deletedAt: null,
       };
       tx.set(customers.doc(uid), customer);
-      writeAuditLog(tx, { action: "customer.created", entityType: "Customer", entityId: uid, user: me, studioId: null, after: { id: uid, tenantId, name, phone } });
+      writeAuditLog(tx, { action: "customer.created", entityType: "Customer", entityId: uid, user: me, studioId: null, after: { id: uid, tenantId, name, phone: customer.phone } });
       return { customer, isNew: true, welcomeBack: false };
     });
     if (!result) return { customer: null, customerId: null, isNew: false, welcomeBack: false, claimsUpdated: false };

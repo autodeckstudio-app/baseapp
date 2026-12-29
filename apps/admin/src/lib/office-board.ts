@@ -56,7 +56,7 @@ export const visitCarName = (v: VisitRequestRead, car: VehicleSnapshot | null | 
 
 export function visitCard(v: VisitRequestRead, car?: VehicleSnapshot | null): BoardCard {
   if (visitNotStarted(v)) return { key: v.id, column: "waiting", car: visitCarName(v, car), look: carLook(car), work: v.lines.map((l) => l.name).join(", ") || "Check-up", visit: v, progress: 0, note: "Here, not started", tone: "act", order: "0" };
-  const gone = v.status === "no_show" ? "Did not come" : v.status === "withdrawn" ? "Cancelled" : null;
+  const gone = v.status === "no_show" ? "Did not come" : null;
   return {
     key: v.id, column: "coming", car: visitCarName(v, car), look: carLook(car), work: v.lines.map((l) => l.name).join(", ") || "Check-up", visit: v, progress: 0,
     note: gone ?? WINDOW_SHORT[v.window], tone: gone ? "late" : "plain", order: `${gone ? "2" : "1"}${WINDOW_AT[v.window]}`,
@@ -72,10 +72,10 @@ export function intakeCard(i: VisitIntakeRead, car: VehicleSnapshot | null | und
   };
 }
 
-/** Cards in their columns; late and overdue cars first. A visit whose car has arrived is a job already, so it is not shown twice. */
+/** Cards in their columns; late and overdue cars first. A visit whose car has arrived is a job already, so it is not shown twice; a cancelled one is not coming. */
 export function boardOf(cards: BoardCard[]): Record<BoardKey, BoardCard[]> {
   const out: Record<BoardKey, BoardCard[]> = { coming: [], waiting: [], working: [], ready: [] };
-  for (const c of cards) if (c.visit?.status !== "arrived") out[c.column].push(c);
+  for (const c of cards) if (c.visit?.status !== "arrived" && c.visit?.status !== "withdrawn") out[c.column].push(c);
   for (const list of Object.values(out)) list.sort((a, b) => a.order.localeCompare(b.order) || a.key.localeCompare(b.key));
   return out;
 }

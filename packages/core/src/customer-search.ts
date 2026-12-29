@@ -15,6 +15,14 @@ export function nationalDigits(value: string): string {
   return d;
 }
 
+export const MOBILE = /^\+(91[6-9]\d{9}|(?!91)[1-9]\d{9,12})$/;
+/** A mobile as we save it, "+919800000000", from however it was typed. One from abroad needs its + and country. */
+export function mobileNumber(value: string): string | null {
+  const national = nationalDigits(value), abroad = /^\s*\+(?!\s*91)/.test(value);
+  const full = abroad ? `+${phoneDigits(value)}` : `+91${national}`;
+  return MOBILE.test(full) ? full : null;
+}
+
 /** Query digits without a typed +91 country code or leading 0, so partial numbers still match. */
 function queryNational(q: string, digits: string): string {
   if (/^\s*\+\s*91/.test(q)) return digits.slice(2);

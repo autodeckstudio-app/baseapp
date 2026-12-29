@@ -24,6 +24,10 @@ describe("Cars board", () => {
     expect(board.coming.map((c) => c.key)).toEqual(["ten", "v", "three", "no"]);
     expect(board.coming.at(-1)?.note).toBe("Did not come");
   });
+  it("a visit cancelled in the app leaves the board, like a cancelled job", () => {
+    expect(boardOf([visitCard(visit("v")), visitCard(visit("off", { status: "withdrawn" }))]).coming.map((c) => c.key)).toEqual(["v"]);
+    expect(isOnBoard(job("off", "CANCELLED"), "2026-12-24", "2026-12-24")).toBe(false);
+  });
 });
 it("a booked visit shows the car's own name and colour, not the label with the plate", () => {
   const v = visit("v", { vehicleLabel: "Kia Seltos GJ01CD5678" });
