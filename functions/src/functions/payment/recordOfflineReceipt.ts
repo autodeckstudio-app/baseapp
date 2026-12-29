@@ -4,7 +4,7 @@ import type { Firestore, Transaction } from 'firebase-admin/firestore';
 import type { AuthorizedUser } from '@autodeck/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 import { z } from 'zod';
-import type { ServiceJob, Payment } from '@autodeck/core';
+import type { Invoice, ServiceJob, Payment } from '@autodeck/core';
 import { COLLECTIONS } from '@autodeck/database';
 import { extractUser, assertStudio } from '../../middleware/auth.js';
 import { validate } from '../../middleware/validate.js';
@@ -13,7 +13,7 @@ import { writeAuditLog } from '../../middleware/audit.js';
 import { shouldEnforceAppCheck } from '../../lib/environment.js';
 import { assertCustomerNotErasing } from '../../lib/customer-erasure-guard.js';
 import { readConsultPaymentBinding } from '../../lib/consult-payment.js';
-import { prepareJobInvoice } from '../../lib/job-invoice.js';
+import { isOpenBill, prepareJobInvoice } from '../../lib/job-invoice.js';
 import { allocateOfflineReceipt } from '../../lib/offline-receipt.js';
 const schema=z.object({jobId:z.string().min(1),receiptKey:z.string().regex(/^[a-zA-Z0-9_-]{16,80}$/),receivedPaise:z.number().int().positive().max(Number.MAX_SAFE_INTEGER),method:z.enum(['cash','upi_manual','bank_transfer']),reference:z.string().trim().max(200).default('')}).strict();
 /** Actual money received, not a customer/staff UPI claim. No provider call. */
@@ -50,8 +50,10 @@ export async function recordOfflineReceiptInTx(db:Firestore,tx:Transaction,user:
   const pendingWork=await tx.get(db.collection(COLLECTIONS.approvals()).where('jobId','==',job.id).where('status','==','pending').limit(1));
   if(!pendingWork.empty)throw new HttpsError('failed-precondition','An additional-work decision is pending. Review the exact total before recording money.');
   const quoteBinding=await readConsultPaymentBinding(db,tx,job,booking);
-  const previousInvoice=await tx.get(db.collection(COLLECTIONS.invoices()).where("jobId","==",job.id).limit(2));
-  if(previousInvoice.docs.some(d=>d.data()["status"]!=="void"))throw new HttpsError("failed-precondition","An invoice already exists. Office review is required.");
+  const previousInvoice=await tx.get(db.collection(COLLECTIONS.invoices()).where("jobId","==",job.id));
+  // A car that went home without paying has its bill already: this money goes on that one.
+  const openBill=previousInvoice.docs.find(d=>isOpenBill(d.data() as Invoice,job));
+  if(previousInvoice.docs.some(d=>d.data()["status"]!=="void"&&d.id!==openBill?.id))throw new HttpsError("failed-precondition","An invoice already exists. Office review is required.");
   const active=await tx.get(db.collection(COLLECTIONS.payments()).where('jobId','==',job.id).where('status','in',['pending','processing','completed']).limit(101));
   if(active.size>100||active.docs.some(d=>d.id!==reconciliation?.paymentId))throw new HttpsError('failed-precondition','An existing payment needs checking first. Do not collect twice.');
   if(booking?.['advancePaymentId']&&!combinedBasis?.advancePaymentId)throw new HttpsError('failed-precondition','An advance payment already exists. Office review is required before another receipt path.');
@@ -81,6 +83,7 @@ export async function recordOfflineReceiptInTx(db:Firestore,tx:Transaction,user:
    const p:Payment={id:paymentRef.id,tenantId:job.tenantId,studioId:job.studioId,targetType:'job',jobId:job.id,bookingId:job.bookingId,membershipId:null,customerId:job.customerId,amount:combinedBasis?.balanceDuePaise??job.totalAmount,...(combinedBasis?{combinedBasis}:{}),currency:job.priceBreakdown.currency,method:data.method,status:'completed',razorpayPaymentLinkId:null,razorpayPaymentId:null,razorpayOrderId:null,razorpayRefundId:null,refundAmount:null,manualReference:'Actual receipt register',recordedBy:user.uid,invoiceId,providerEventId:null,completedAt:now,failedAt:null,cancelledAt:null,refundedAt:null,createdAt:now,updatedAt:now};
    tx.create(paymentRef,{...p,offlineReceiptSettlement:true,...(quoteBinding?{consultApprovalBindingHash:quoteBinding.approvalBindingHash}:{})});tx.set(prepared.invoiceRef,prepared.invoice);
   }
+  if(openBill&&!final)tx.update(openBill.ref,{leftToPayPaise:allocation.balanceDuePaise,updatedAt:now});
   if(allocation.officeReturnDuePaise>0)tx.create(db.collection(COLLECTIONS.offlineReturnObligations()).doc(receiptRef.id),{id:receiptRef.id,tenantId:job.tenantId,studioId:job.studioId,jobId:job.id,customerId:job.customerId,receiptId:receiptRef.id,amountPaise:allocation.officeReturnDuePaise,status:'due',createdAt:now});
   writeAuditLog(tx,{action:'payment.offline_receipt',entityType:'Payment',entityId:receiptRef.id,user,studioId:job.studioId,after:{receivedPaise:data.receivedPaise,...allocation,invoiceId}});
   return{receiptId:receiptRef.id,invoiceId,balanceDuePaise:allocation.balanceDuePaise,officeReturnDuePaise,alreadyRecorded:false};

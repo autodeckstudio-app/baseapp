@@ -34,6 +34,8 @@ export type StaffActions = {
   unpay: (e: Employee, month: string) => Promise<unknown>;
   remove: (e: Employee) => Promise<unknown>;
   restore: (e: Employee) => Promise<unknown>;
+  /** Someone who left, deleted for good. */
+  erase: (e: Employee) => Promise<unknown>;
   /** An entry from the old office role becomes ordinary team staff. */
   join: (e: Employee) => Promise<unknown>;
 };
@@ -69,9 +71,12 @@ export function StaffPanel({ person, today, day, month, data, cars, open, onMont
       </div>
       {data === null ? <p role="status" className="of-soft">Loading</p>
         : data === "failed" ? <Note title="This month could not load">Close and open again.</Note>
-        : <><Rows><Row title="Cars finished" end={String(data.cars)} tone="plain" /></Rows><Days key={`d${month}`} e={e} data={data} day={day} busy={busy} run={run} act={act} /><Pay key={`p${month}${data.paid ? "y" : ""}`} e={e} data={data} month={month} day={day} busy={busy} run={run} act={act} /></>}
+        : <><Rows><Row title="Cars finished" end={String(data.cars)} tone="plain" /></Rows><Days key={`d${month}`} e={e} data={data} day={day} busy={busy} run={run} act={act} />{gone && !data.terms && !data.paid ? <Fold title="Set a salary"><Pay key={`p${month}${data.paid ? "y" : ""}`} e={e} data={data} month={month} day={day} busy={busy} run={run} act={act} /></Fold> : <Pay key={`p${month}${data.paid ? "y" : ""}`} e={e} data={data} month={month} day={day} busy={busy} run={run} act={act} />}</>}
       {cars.some((c) => !c.now) ? <Fold title={`Worked on, last ${cars.filter((c) => !c.now).length}`}>{cars.filter((c) => !c.now).map((c) => <Row key={c.id} href={`/jobs/${c.id}`} title={c.title} sub={c.sub} end="Open" />)}</Fold> : null}
-      {gone ? null : <>
+      {gone ? <Rows>
+        {sure ? <Row onPress={() => { if (!busy) void run(() => act.erase(e), `${e.name} is deleted.`).then((ok) => { setSure(false); if (ok) onClose(); }); }} title={`Delete ${e.name} for good?`} sub={data && data !== "failed" && data.terms && !data.paid && data.pay.earnedPaise > 0 ? "Their salary is not paid yet. This cannot be undone" : "This cannot be undone"} end={busy ? "Deleting" : "Yes, delete"} tone="late" />
+          : <Row onPress={() => setSure(true)} title="Delete for good" sub="Their mobile, sign-in and days go. Finished cars and paid salaries stay." end="Delete" />}
+      </Rows> : <>
         <Sec title="Work"><WorkPick value={e.work === undefined && e.team && e.team !== "both" ? undefined : e.work ?? null} disabled={busy} onPick={(w) => void run(() => act.work(e, w), w ? WORK_HINT[w] : "Sees every car first.")} /></Sec>
         <Sec title={e.pinSet ? "New PIN" : "Set a PIN"}>
           <form className="of-card of-answer" onSubmit={(ev) => { ev.preventDefault(); if (key && pinOk(pin)) void run(() => act.pin(e, key, pin), "Saved. Tell them the PIN yourself. They sign in again with it.").then((ok) => { if (ok) setPin(""); }); }}>

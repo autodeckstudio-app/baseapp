@@ -29,6 +29,8 @@ export interface BuildInvoiceParams {
   additionalWork?: ApprovalRequest[];
   vehicleSnapshot?: VehicleSnapshot;
   customerSnapshot?: { name: string };
+  /** The car goes home before the money comes: issued now, with this much left to pay. */
+  leftToPayPaise?: number;
 }
 
 // Splits a tax-inclusive per-unit amount (approval.unitPrice) back into net + tax
@@ -61,6 +63,7 @@ export function buildInvoice(params: BuildInvoiceParams): Invoice {
   } = params;
   if(pb.roundOffPaise!==undefined){const rounded=roundedCombinedBreakdown(pb);if(rounded.total!==pb.total||rounded.roundOffPaise!==pb.roundOffPaise)throw Error("Invoice round-off snapshot needs review.");}
   const now = new Date().toISOString();
+  const issued = !!paymentId || !!params.coveredMembershipId || params.leftToPayPaise !== undefined;
 
   // Line items reflect the immutable price snapshot
   const lineItems: Invoice["lineItems"] = [
@@ -153,7 +156,8 @@ export function buildInvoice(params: BuildInvoiceParams): Invoice {
     ...(pb.roundOffPaise!==undefined?{roundOffPaise:pb.roundOffPaise}:{}),
     total, // must equal the job's totalAmount — never editable
     currency: pb.currency,
-    status: paymentId || params.coveredMembershipId ? "issued" : "draft",
+    ...(params.leftToPayPaise !== undefined ? { leftToPayPaise: params.leftToPayPaise } : {}),
+    status: issued ? "issued" : "draft",
     pdfUrl: null,
     // Reserved for a future unauthenticated/shareable invoice link — no
     // route or Cloud Function consumes this today (Phase 3H audit: kept as
@@ -161,7 +165,7 @@ export function buildInvoice(params: BuildInvoiceParams): Invoice {
     // customer/admin invoice views already satisfy the current requirement
     // and dropping the field would touch invoice identity for no benefit).
     publicToken: randomUUID(),
-    issuedAt: paymentId || params.coveredMembershipId ? now : null,
+    issuedAt: issued ? now : null,
     voidedAt: null,
     voidedReason: null,
     createdAt: now,

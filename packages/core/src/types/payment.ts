@@ -92,7 +92,11 @@ export interface Invoice {
   roundOffPaise?: number; // subtotal - discount + tax + roundOffPaise = total
   paymentAllocation?:{advancePaymentId:string;advancePaidPaise:number;settlementPaymentId:string;settlementPaidPaise:number};
   issuerSnapshot?: InvoiceIssuer;
+  /** The car went home before the money came: what is left to pay on this bill. Gone once it is paid. */
+  leftToPayPaise?: number;
   pdfStatus?: "ready" | "needs_office_review";
+  /** The stored PDF says Paid. Files made before 29 Dec 2026 said Due on every bill, so they are not handed out. */
+  pdfPaid?: boolean;
   pdfStoragePath?: string;
   pdfGeneratedAt?: string;
   pdfError?: string;

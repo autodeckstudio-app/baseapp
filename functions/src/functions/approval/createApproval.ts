@@ -108,8 +108,9 @@ export const createApproval = onCall({ region: "asia-south1", secrets: ["RAZORPA
       const waiting = (await tx.get(db.collection(COLLECTIONS.approvals()).where("jobId", "==", job.id).limit(101))).docs.some((d) => { const a = d.data() as ApprovalRequest; return a.status === "pending" && a.carSize; });
       if (waiting) throw new HttpsError("failed-precondition", "The customer was already asked about the size.");
       if (!asks) {
+        const saveSize = await prepareCarSize(tx, db, current, size.to, now);
         const lower = size.paise < 0 ? await preparePriceOff(tx, db, user, current, booking as Booking | undefined, approval, "Smaller car", now) : null;
-        (await prepareCarSize(tx, db, current, size.to, now))();
+        saveSize();
         const done = lower?.() ?? null;
         writeAuditLog(tx, { action: "job.size_corrected", entityType: "ServiceJob", entityId: job.id, user, studioId: job.studioId, before: { carSize: carSizeOf(job) }, after: { carSize: size.to } });
         return done;

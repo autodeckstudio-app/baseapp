@@ -240,6 +240,26 @@ describe("leaving and coming back", () => {
     expect((await db.collection(COLLECTIONS.employees()).doc(a.e.id).get()).data()).toMatchObject({ active: true, terminatedAt: null, pinSet: false });
     expect((await getAuth().getUser(a.e.authUid)).disabled).toBe(false);
   });
+  it("deletes someone who left for good: only the name stays, with what they were paid", async () => {
+    const f = await floor(), a = await f.person("Asha", { phone: "9800000777", phoneKey: "9800000777" }), other = await f.person("Bina"), done = await f.job({ status: "DELIVERED", assignedEmployeeId: a.e.id, leadName: "Asha" });
+    await getAuth().createUser({ uid: a.e.authUid });
+    const paidDay = await f.day(a.e, "2026-10-05", {}), looseDay = await f.day(a.e, "2026-11-05", {}), hers = await f.day(other.e, "2026-11-05", {});
+    const salary = db.collection(COLLECTIONS.salaries()).doc(`sal-${a.e.id}`);
+    await salary.set({ id: salary.id, tenantId: a.e.tenantId, employeeId: a.e.id, employeeName: "Asha", month: "2026-10" });
+    await expect(call(deactivateStaffMember, f.admin, { employeeId: a.e.id, forGood: true })).rejects.toThrow("Remove them from the team first");
+    await call(deactivateStaffMember, f.admin, { employeeId: a.e.id });
+    await expect(call(deactivateStaffMember, other.auth, { employeeId: a.e.id, forGood: true })).rejects.toThrow();
+    await call(deactivateStaffMember, f.admin, { employeeId: a.e.id, forGood: true });
+    const left = (await db.collection(COLLECTIONS.employees()).doc(a.e.id).get()).data()!;
+    expect(left).toMatchObject({ name: "Asha", phone: "", active: false });
+    expect(left["erasedAt"]).toBeTruthy();
+    for (const k of ["phoneKey", "email", "pay", "work"]) expect(left[k]).toBeUndefined();
+    expect([(await paidDay.get()).exists, (await looseDay.get()).exists, (await hers.get()).exists, (await salary.get()).exists]).toEqual([true, false, true, true]);
+    expect((await done.get()).data()).toMatchObject({ leadName: "Asha" });
+    await expect(getAuth().getUser(a.e.authUid)).rejects.toThrow();
+    await expect(call(restoreStaffMember, f.admin, { employeeId: a.e.id })).rejects.toThrow("deleted for good");
+    await call(deactivateStaffMember, f.admin, { employeeId: a.e.id, forGood: true });
+  });
   it("a new name shows on the cars they have now, not on finished work", async () => {
     const f = await floor(), a = await f.person("Ahsa"), open = await f.job({ assignedEmployeeId: a.e.id, leadName: "Ahsa" }), done = await f.job({ status: "DELIVERED", assignedEmployeeId: a.e.id, leadName: "Ahsa" });
     await call(updateStaffDetails, f.admin, { employeeId: a.e.id, name: "Asha" });

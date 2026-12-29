@@ -2,7 +2,7 @@
 // unpaid request for the old price closes by itself, and money that did come is never lost.
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { getFirestore } from "firebase-admin/firestore";
-import type { ApprovalRequest, Payment, ServiceJob } from "@autodeck/core";
+import type { ApprovalRequest, Invoice, Payment, ServiceJob } from "@autodeck/core";
 import { MockPaymentProvider } from "../../lib/mock-payment-provider.js";
 
 const h = vi.hoisted(() => ({ provider: null as unknown }));
@@ -52,6 +52,7 @@ async function link(jobId: string) {
   await db.collection("payments").doc(paymentId).update({ razorpayOrderId: null });
   return paymentId;
 }
+const billsOf = async (jobId: string) => (await db.collection("invoices").where("jobId", "==", jobId).get()).docs.map((d) => d.data() as Invoice);
 const billed = async (jobId: string) => (await db.collection("invoices").where("jobId", "==", jobId).get()).docs.map((d) => d.get("total"));
 
 describe("a better price after the bill was sent", () => {
@@ -115,11 +116,40 @@ describe("a better price after the bill was sent", () => {
     expect(cards).toMatchObject([{ kind: "ceramic", area: "full_body", serviceName: "Ceramic Coat" }]);
     const work = await get<{ ledger: { lines: unknown[]; facts: unknown[] } }>("jobPerformedWork", id);
     expect([work.ledger.lines.length, work.ledger.facts.length]).toEqual([1, 1]);
-    expect(await billed(id)).toEqual([]);
+    const [bill, ...more] = await billsOf(id);
+    expect(more).toEqual([]);
+    expect(bill).toMatchObject({ status: "issued", paymentId: null, total: 1_500_000, leftToPayPaise: 1_500_000 });
+    expect((await job(id)).invoiceId).toBe(bill!.id);
     if (parts.length === 1) await cash(id);
-    else for (const [i, receivedPaise] of parts.entries()) await recordOfflineReceipt.run({ auth: team, data: { jobId: id, receiptKey: `part-${i}-${id}`, receivedPaise, method: "cash" } } as never);
+    else for (const [i, receivedPaise] of parts.entries()) {
+      await recordOfflineReceipt.run({ auth: team, data: { jobId: id, receiptKey: `part-${i}-${id}`, receivedPaise, method: "cash" } } as never);
+      if (i === 0) expect((await billsOf(id))[0]).toMatchObject({ paymentId: null, leftToPayPaise: 500_000 });
+    }
     expect(await job(id)).toMatchObject({ paymentStatus: "paid" });
-    expect(await billed(id)).toEqual([1_500_000]);
+    const [paid, ...extra] = await billsOf(id);
+    expect(extra).toEqual([]);
+    expect(paid).toMatchObject({ id: bill!.id, invoiceNumber: bill!.invoiceNumber, issuedAt: bill!.issuedAt, status: "issued", total: 1_500_000 });
+    expect(paid!.paymentId).toBeTruthy();
+    expect(paid!.leftToPayPaise).toBeUndefined();
+  });
+
+  it("a better price after handover cancels the unpaid bill and gives a new one, and a part payment carries over", async () => {
+    const id = await car();
+    await db.collection("jobs").doc(id).update({ bookingId: null, isWalkIn: true, bayId: "" });
+    await setPayLater.run({ auth: admin, data: { jobId: id, allow: true } } as never);
+    await stageFixture.run({ auth: admin, data: { jobId: id } });
+    await recordOfflineReceipt.run({ auth: team, data: { jobId: id, receiptKey: `first-part-${id}`, receivedPaise: 800_000, method: "cash" } } as never);
+    const first = (await billsOf(id))[0]!;
+    await lower(id);
+    const all = await billsOf(id), old = all.find((b) => b.id === first.id), live = all.find((b) => b.id !== first.id);
+    expect(all).toHaveLength(2);
+    expect(old).toMatchObject({ status: "void", voidedReason: "The price changed", total: 2_000_000 });
+    expect(live).toMatchObject({ status: "issued", paymentId: null, total: 1_500_000, leftToPayPaise: 700_000 });
+    expect(live!.invoiceNumber).not.toBe(first.invoiceNumber);
+    expect((await job(id)).invoiceId).toBe(live!.id);
+    await recordOfflineReceipt.run({ auth: team, data: { jobId: id, receiptKey: `last-part-${id}`, receivedPaise: 700_000, method: "cash" } } as never);
+    expect((await billsOf(id)).find((b) => b.id === live!.id)!.paymentId).toBeTruthy();
+    expect(await billsOf(id)).toHaveLength(2);
   });
 
   it("only the admin lowers it, the change is on record, and no reason is asked", async () => {

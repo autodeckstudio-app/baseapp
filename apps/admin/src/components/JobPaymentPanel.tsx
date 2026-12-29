@@ -1,5 +1,6 @@
 "use client";
 import type { Booking, Customer, Invoice, Payment, PaymentMethod, ServiceJob } from "@autodeck/core";
+import { billWord } from "../experience/InvoicesView";
 import { bookedTimePassed, isFreeCheck, membershipCoveredLabel } from "@autodeck/core";
 import { canOfferPayment, coveredSettlePanelVisible, coveredVisitSettlementNote, paymentPanelMode } from "../lib/payment-panel-state";
 import { formatPaise } from "../lib/format";
@@ -121,7 +122,7 @@ export function JobPaymentPanel({
             )}
             {invoice && (
               <>
-                <div className="of-kv"><span>Bill {invoice.invoiceNumber}</span><span>{statusLabel(invoice.status)}</span></div>
+                <div className="of-kv"><span>Bill {invoice.invoiceNumber}</span><span>{billWord(invoice)}</span></div>
                 <div className="of-acts">
                   <button type="button" className="of-btn" onClick={() => onOpenInvoice(invoice.id)}>See the bill</button>
                 </div>

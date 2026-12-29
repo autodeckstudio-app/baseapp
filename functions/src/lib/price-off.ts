@@ -5,11 +5,12 @@
 import { HttpsError } from "firebase-functions/v2/https";
 import type { Firestore, Transaction } from "firebase-admin/firestore";
 import type { AuthorizedUser } from "@autodeck/auth";
-import { PRICE_CHANGE_ID, splitRemovalRefund, type ApprovalRequest, type Booking, type Invoice, type Payment, type ServiceJob, type ServiceRemoval } from "@autodeck/core";
+import { PRICE_CHANGE_ID, jobDuePaise, splitRemovalRefund, type ApprovalRequest, type Booking, type Invoice, type Payment, type ServiceJob, type ServiceRemoval } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { writeAuditLog } from "../middleware/audit.js";
 import { readCombinedFunding } from "./combined-return.js";
 import { readConsultPaymentBinding } from "./consult-payment.js";
+import { isOpenBill, prepareJobInvoice } from "./job-invoice.js";
 import { rupees } from "./money-back-notification.js";
 
 const fail = (message: string): never => { throw new HttpsError("failed-precondition", message); };
@@ -22,7 +23,7 @@ export const priceOffRequest = (i: { id: string; job: ServiceJob; offPaise: numb
   originalAmount: i.job.totalAmount, newTotal: i.job.totalAmount - i.offPaise, photos: [], status: "approved", respondedAt: i.now, respondedBy: i.requestedBy, expiresAt: i.now, createdAt: i.now,
 });
 
-/** Every read, then a function that writes. `made` is the request record this price belongs to; it is saved as agreed. */
+/** Every read, then a function that writes. Call it after every other read of the transaction. `made` is the request record this price belongs to; it is saved as agreed. */
 export async function preparePriceOff(tx: Transaction, db: Firestore, user: AuthorizedUser, job: ServiceJob, booking: Booking | undefined, made: ApprovalRequest, reason: string, now: string): Promise<() => PriceOffDone> {
   const off = -made.priceImpact, total = job.totalAmount - off;
   if (!Number.isSafeInteger(off) || off <= 0) fail("Enter a lower price.");
@@ -42,7 +43,9 @@ export async function preparePriceOff(tx: Transaction, db: Firestore, user: Auth
 
   const bills = await tx.get(db.collection(COLLECTIONS.invoices()).where("jobId", "==", job.id).where("tenantId", "==", job.tenantId));
   const live = bills.docs.find((d) => (d.data() as Invoice).status !== "void");
-  if (live && job.paymentStatus !== "paid") fail("This work has a numbered bill already. Cancel that bill first, then change the price.");
+  // A car that went home without paying has its bill: the old one is cancelled and a new one carries the new price.
+  const replaced = live && job.paymentStatus !== "paid" && isOpenBill(live.data() as Invoice, job) ? live : null;
+  if (live && !replaced && job.paymentStatus !== "paid") fail("This work has a numbered bill already. Cancel that bill first, then change the price.");
   let entries: ServiceRemoval["entries"] = [], bill: { ref: FirebaseFirestore.DocumentReference; data: Invoice } | null = null;
   if (job.paymentStatus === "paid") {
     if (!booking?.combinedPayment) return fail("They paid this at the desk already. Give the money back from the payment.");
@@ -52,13 +55,23 @@ export async function preparePriceOff(tx: Transaction, db: Firestore, user: Auth
     if (live) bill = { ref: live.ref, data: live.data() as Invoice };
   } else if (left === null && rows.some((p) => p.status === "completed") && !job.offlineSettlement) fail("They paid part of this already. Finish that payment first.");
 
+  // Last of the reads, because it takes the next bill number.
+  const next = replaced ? await prepareJobInvoice(db, tx, job, null, undefined, { leftToPayPaise: jobDuePaise(job) - off, instead: { ...made, status: "approved" } }) : null;
+
   return () => {
+    if (replaced && next && !next.existing) {
+      const old = replaced.data() as Invoice, invoice: Invoice = { ...next.invoice, ...(old.pastService ? { pastService: true, issuedAt: old.issuedAt } : {}) };
+      tx.update(replaced.ref, { status: "void", voidedAt: now, voidedReason: "The price changed", updatedAt: now });
+      tx.set(next.invoiceRef, invoice);
+      writeAuditLog(tx, { action: "invoice.voided", entityType: "Invoice", entityId: old.id, user, studioId: job.studioId, before: { status: "issued" }, after: { status: "void", reason: "The price changed" } });
+      writeAuditLog(tx, { action: "invoice.issued", entityType: "Invoice", entityId: invoice.id, user, studioId: job.studioId, after: { invoiceNumber: invoice.invoiceNumber, total: invoice.total, status: "issued" } });
+    }
     const refund = entries.reduce((n, e) => n + e.returnPaise, 0), jobRef = db.collection(COLLECTIONS.jobs()).doc(job.id);
     let removalId: string | undefined;
     tx.set(db.collection(COLLECTIONS.approvals()).doc(made.id), { ...made, status: "approved", respondedAt: now, respondedBy: user.uid } satisfies ApprovalRequest);
     if (agreed) tx.create(db.collection(COLLECTIONS.consultApprovedDeltas()).doc(made.id), { approvalId: made.id, jobId: job.id, tenantId: job.tenantId, customerId: job.customerId, quoteHash: agreed.quoteHash, amountPaise: -off, approvedByCustomerId: job.customerId, approvedAt: now });
     tx.update(jobRef, {
-      totalAmount: total, additionalWorkDelta: job.additionalWorkDelta - off, updatedAt: now,
+      totalAmount: total, additionalWorkDelta: job.additionalWorkDelta - off, updatedAt: now, ...(next && !next.existing ? { invoiceId: next.invoice.id } : {}),
       ...(left !== null && job.combinedSettlement ? { combinedSettlement: { ...job.combinedSettlement, balanceDuePaise: left - off } } : {}),
     });
     if (refund > 0 && booking) {

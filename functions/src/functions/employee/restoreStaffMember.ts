@@ -21,6 +21,7 @@ export const restoreStaffMember = onCall({ region: "asia-south1", enforceAppChec
   const e = await db.runTransaction(async (tx) => {
     const was = (await tx.get(ref)).data() as Employee | undefined;
     if (!was || was.tenantId !== user.claims.tenantId) throw new HttpsError("not-found", "Staff member not found.");
+    if (was.erasedAt) throw new HttpsError("failed-precondition", "They were deleted for good. Add them again.");
     if (was.active) return was;
     if (was.role !== "studio") throw new HttpsError("failed-precondition", "Only team staff can be brought back.");
     for (const field of ["phoneKey", "phone"]) {

@@ -33,6 +33,10 @@ export type PreparedJobInvoice =
   | { existing: true; invoiceId: string }
   | { existing: false; invoiceRef: DocumentReference; invoice: Invoice };
 
+/** The bill given when a car went home without paying. The money that comes in later belongs to this bill, not a second one. */
+export const isOpenBill = (bill: Invoice, job: Pick<ServiceJob, "totalAmount">): boolean =>
+  bill.status === "issued" && bill.paymentId === null && bill.total === job.totalAmount && (bill.leftToPayPaise !== undefined || !!bill.pastService);
+
 // Must run inside a transaction BEFORE any write in that transaction (it reads, then
 // allocates the invoice number, which writes the counter). Returns the existing live
 // invoice for the job when there is one, so callers never create a second.
@@ -42,6 +46,8 @@ export async function prepareJobInvoice(
   job: ServiceJob,
   paymentId: string | null,
   coveredMembershipId?: string,
+  /** leftToPayPaise: a bill given before the money. instead: the live bill is being replaced, and this price line belongs on the new one. */
+  open?: { leftToPayPaise: number; instead?: ApprovalRequest },
 ): Promise<PreparedJobInvoice> {
   const invoices = db.collection(COLLECTIONS.invoices());
 
@@ -59,17 +65,16 @@ export async function prepareJobInvoice(
   ]);
 
   const live = priorSnap.docs.find((d) => (d.data() as Invoice).status !== "void");
-  if (live) {
-    // A past service entered as unpaid already has its bill. The money that comes in later belongs to that bill, not a second one.
+  if (live && !open?.instead) {
     const bill = live.data() as Invoice;
-    if (paymentId && job.pastService && bill.pastService && bill.status === "issued" && bill.paymentId === null && bill.total === job.totalAmount) {
-      return { existing: false, invoiceRef: live.ref, invoice: { ...bill, paymentId } };
+    if (paymentId && isOpenBill(bill, job)) {
+      const { leftToPayPaise: _paid, ...rest } = bill;
+      return { existing: false, invoiceRef: live.ref, invoice: { ...rest, paymentId, updatedAt: new Date().toISOString() } };
     }
     return { existing: true, invoiceId: live.id };
   }
 
-  const additionalWork = approvalsSnap.docs
-    .map((d) => d.data() as ApprovalRequest)
+  const additionalWork = [...approvalsSnap.docs.map((d) => d.data() as ApprovalRequest), ...(open?.instead ? [open.instead] : [])]
     .filter((a) => a.tenantId === job.tenantId)
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 
@@ -106,6 +111,7 @@ export async function prepareJobInvoice(
     ...(coveredMembershipId ? { coveredMembershipId } : {}),
     ...(vehicleSnapshot ? { vehicleSnapshot } : {}),
     ...(customerSnapshot ? { customerSnapshot } : {}),
+    ...(open ? { leftToPayPaise: open.leftToPayPaise } : {}),
   });
   return { existing: false, invoiceRef, invoice };
 }

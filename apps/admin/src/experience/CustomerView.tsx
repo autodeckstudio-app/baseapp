@@ -4,12 +4,12 @@
 // Anything that changes something opens in the side panel (customer-panels.tsx).
 import { useState, type ReactNode } from "react";
 import { orderWord } from "./booking-needs";
-import { warrantyView, needsNewTime, noTimeYet, orderOnItsWay, carLook, type AuditLog, type Booking, type Customer, type Invoice, type Membership, type Notification, type Payment, type Protection, type Service, type ServiceJob, type Vehicle, type Warranty } from "@autodeck/core";
+import { warrantyView, needsNewTime, noTimeYet, orderOnItsWay, toCollect, carLook, type AuditLog, type Booking, type Customer, type Invoice, type Membership, type Notification, type Payment, type Protection, type Service, type ServiceJob, type Vehicle, type Warranty } from "@autodeck/core";
 import { customerServiceBalance } from "../lib/customer-money-summary";
 import { formatDate, formatDateTime, formatPaise, formatPlate, studioToday } from "../lib/format";
 import { methodLabel, statusLabel } from "../lib/status-label";
 import { CarPanel, ClubPanel, DetailsPanel, FetchPanel, GiftPanel, MovePanel, PrivatePhotoRow, type CarActions, type ContactPatch, type PaidBy, type PickupAsk, type Plan, type Slot } from "./customer-panels";
-import { billState } from "./InvoicesView";
+import { billWord } from "./InvoicesView";
 import { CarPic, Fold, Head, Note, Reach, Row, Rows, Sec, Way } from "./office-kit";
 import { Said, useSaving } from "./use-saving";
 
@@ -75,6 +75,9 @@ export function CustomerView(p: Props) {
 
   const paid = d.payments.filter((x) => x.status === "completed").reduce((s, x) => s + x.amount, 0);
   const due = customerServiceBalance(c, d.jobs, d.payments, d.invoices), done = d.jobs.filter((j) => j.status === "DELIVERED").length;
+  // A car that is ready, or a visit with several services, has no numbered bill until it is paid. It shows here with what is left to pay.
+  const billed = new Set(d.invoices.filter((i) => i.status !== "void").map((i) => i.jobId));
+  const unpaid = toCollect(d.jobs.filter((j) => ["READY_FOR_DELIVERY", "DELIVERED"].includes(j.status) && !billed.has(j.id)).map((j) => ({ ...j, status: "DELIVERED" as const }))).entries;
   const active = d.memberships.find((m) => m.status === "active"), now = active ? p.plans?.find((x) => x.id === active.planId) : undefined;
   const plans = active ? (now ? (p.plans ?? []).filter((x) => x.priceInPaise > now.priceInPaise) : []) : p.plans ?? [];
   const sell = active ? p.onUpgradeMembership : p.onSellMembership;
@@ -116,7 +119,7 @@ export function CustomerView(p: Props) {
             {visits.length > SOME && !all ? <div className="of-day"><button type="button" className="of-more" onClick={() => setAll(true)}>{`Show all ${visits.length}`}</button></div> : null}
           </Sec>
           <Sec title="Bills">
-            {d.invoices.length ? <Rows>{d.invoices.map((i) => <Row key={i.id} href={`/invoices/${i.id}`} title={i.invoiceNumber || "Draft bill"} sub={statusLabel(billState(i))} end={formatPaise(i.total)} tone="plain" />)}</Rows> : <Note title="No bills yet" />}
+            {d.invoices.length || unpaid.length ? <Rows>{unpaid.map((b) => <Row key={b.key} href={`/jobs/${b.job.id}`} title={b.jobs.map((j) => serviceName(j.serviceId)).join(" + ")} sub={`${carName(carOf(b.job.vehicleId, b.job.vehicleSnapshot))}, not paid yet`} end={formatPaise(b.duePaise)} tone="plain" />)}{d.invoices.map((i) => <Row key={i.id} href={`/invoices/${i.id}`} title={i.invoiceNumber || "Draft bill"} sub={billWord(i)} end={formatPaise(i.total)} tone="plain" />)}</Rows> : <Note title="No bills yet" />}
           </Sec>
           {money.length ? <Fold title={`Payments, ${money.length}`}><Rows>{money.map((x) => <Row key={x.id} title={x.title} sub={formatDateTime(x.at) + (x.ok ? "" : `, ${x.word}`)} end={x.end} tone={x.ok ? "ok" : "plain"} />)}</Rows></Fold> : null}
         </div>

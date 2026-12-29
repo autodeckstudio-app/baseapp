@@ -32,9 +32,14 @@ export interface InvoiceDocInput {
   vehicle?: { make: string; model: string; registrationNumber: string } | null;
 }
 
-/** A bill is issued when the money is taken, so one with a payment is paid. A store bill is only ever written on payment. */
+/** A bill with a payment on it is paid. One given when the car went home first has none until the money comes. A store bill is only ever written on payment. */
 export function invoiceIsPaid(inv: Pick<Invoice, "status" | "paymentId" | "storeOrderId">): boolean {
   return inv.status === "paid" || (inv.status === "issued" && (!!inv.paymentId || !!inv.storeOrderId));
+}
+
+/** What is still to pay on a bill: 0 once it is paid, cancelled or covered by the Club. */
+export function billLeftPaise(inv: Pick<Invoice, "status" | "paymentId" | "storeOrderId" | "total" | "leftToPayPaise" | "settlementKind">): number {
+  return inv.status !== "issued" || inv.settlementKind === "membership_covered" || invoiceIsPaid(inv) ? 0 : inv.leftToPayPaise ?? inv.total;
 }
 
 /** A single-job invoice, from its issued snapshot. Customer phone and staff are never printed. */
@@ -56,6 +61,7 @@ export function invoiceDocFromJob({ invoice: inv, catalogue, studio, customer, v
     tax: inv.tax > 0 ? (split ? [{ label: "CGST 9%", paise: cgst }, { label: "SGST 9%", paise: sgst }] : [{ label: inv.taxDescription, paise: inv.tax }]) : null,
     roundOffPaise: inv.roundOffPaise ?? 0, totalPaise: inv.total,
     takenOff: inv.removedLines?.map((l) => ({ name: l.name, paise: l.amountPaise })),
+    leftPaise: billLeftPaise(inv) || undefined,
     voidReason: inv.status === "void" ? inv.voidedReason ?? null : undefined,
     historical: !inv.issuerSnapshot || (!inv.storeOrderId && (!inv.customerSnapshot || !inv.vehicleSnapshot)),
   };
@@ -71,7 +77,7 @@ export function invoiceDocFromVisit(v: VisitInvoiceRead, vehicleName?: string | 
   const studio = v.issuerSnapshot ?? { ...AUTODECK_ISSUER, tradeName: AUTODECK_ISSUER.name };
   const taxes = v.components.filter((c) => c.taxPaise > 0).map((c) => ({ label: c.taxDescription || "Tax", paise: c.taxPaise }));
   return {
-    number: v.invoiceNumber, issuedAt: v.issuedAt, status: "issued",
+    number: v.invoiceNumber, issuedAt: v.issuedAt, status: "paid", // made only when the whole visit is paid
     studio: { name: studio.tradeName, address: studio.address, phone: studio.phone },
     billedTo: v.customerSnapshot.name,
     vehicle: { name: vehicleName ?? "", plate: v.vehicleSnapshot.registrationNumber },

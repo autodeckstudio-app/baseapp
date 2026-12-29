@@ -104,9 +104,17 @@ describe("Removing a customer", () => {
 
 const jay = { id: "e", name: "Jay Solanki", role: "studio", active: true, phone: "9800000201", phoneKey: "9800000201", pinSet: true, team: "studio" } as never;
 const answer = { leave: vi.fn(async () => undefined), overtime: vi.fn(async () => undefined) };
+const none = { month: "2026-11", people: [] };
 describe("Team", () => {
+  it("lists last month's salaries still to pay, and opens that month", async () => {
+    const onOpen = vi.fn();
+    const r = await draw(<TeamView staff={[jay]} records={[]} carsToday={{}} carsMonth={{}} toCheck={{}} asks={[]} answer={answer} unpaid={{ month: "2026-11", people: [{ id: "e", name: "Jay Solanki", duePaise: 1800000 }] }} failed={false} onOpen={onOpen} onAdd={() => undefined} />);
+    expect(text(r)).toContain("November salary to pay"); expect(text(r)).toContain("18,000");
+    const row = r.root.findAllByType("button").find((b) => { try { return b.findAll((n) => n.children.some((c) => String(c).includes("18,000"))).length > 0; } catch { return false; } })!;
+    await act(async () => { row.props.onClick(); }); expect(onOpen).toHaveBeenCalledWith("e", "2026-11");
+  });
   it("a list that did not load is never shown as an empty team", async () => {
-    const view = (staff: never[] | null, failed: boolean, records: never[] | null = []) => draw(<TeamView staff={staff} records={records} carsToday={{}} carsMonth={{}} toCheck={{}} asks={[]} answer={answer} failed={failed} onOpen={() => undefined} onAdd={() => undefined} />);
+    const view = (staff: never[] | null, failed: boolean, records: never[] | null = []) => draw(<TeamView staff={staff} records={records} carsToday={{}} carsMonth={{}} toCheck={{}} asks={[]} answer={answer} unpaid={none} failed={failed} onOpen={() => undefined} onAdd={() => undefined} />);
     expect(text(await view(null, true))).toContain("could not load"); expect(text(await view(null, true))).not.toContain("Nobody on the team");
     expect(text(await view([], false))).toContain("Nobody on the team yet");
     const blind = text(await view([jay], false, null));
@@ -114,7 +122,7 @@ describe("Team", () => {
   });
   it("says which people have days to look at, keeps old office entries apart, and opens someone who left", async () => {
     const onOpen = vi.fn(); const old = { ...(jay as object), id: "o", name: "Old Office", role: "admin" } as never; const gone = { ...(jay as object), id: "g", name: "Gone Person", active: false, terminatedAt: "2026-12-01T10:00:00Z" } as never;
-    const r = await draw(<TeamView staff={[jay, old, gone]} records={[]} carsToday={{ e: 2 }} carsMonth={{ e: 14 }} toCheck={{ e: 1 }} asks={[]} answer={answer} failed={false} onOpen={onOpen} onAdd={() => undefined} />);
+    const r = await draw(<TeamView staff={[jay, old, gone]} records={[]} carsToday={{ e: 2 }} carsMonth={{ e: 14 }} toCheck={{ e: 1 }} asks={[]} answer={answer} unpaid={none} failed={false} onOpen={onOpen} onAdd={() => undefined} />);
     for (const w of ["2 cars today, 14 this month, 1 day to look at", "Old office entries", "Left the team"]) expect(text(r)).toContain(w);
     const row = r.root.findAllByType("button").find((b) => { try { return b.findAll((n) => n.children.includes("Gone Person")).length > 0; } catch { return false; } })!;
     await act(async () => { row.props.onClick(); }); expect(onOpen).toHaveBeenCalledWith("g");

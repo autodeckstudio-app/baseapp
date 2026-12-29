@@ -27,7 +27,7 @@ export function monthBillsCsv(m: MonthBills, catalogue: Record<string, string>):
   const shared = m.visitBills.map((v) => [
     v.invoiceNumber, day(v.issuedAt), v.customerSnapshot.name, "", v.vehicleSnapshot.registrationNumber,
     v.components.flatMap((c) => c.lineItems.map((l) => l.description)).join("; "),
-    rupees(v.subtotalPaise), rupees(v.discountPaise), rupees(v.taxPaise), rupees(v.roundOffPaise), rupees(v.totalPaise), 0, "Issued", "",
+    rupees(v.subtotalPaise), rupees(v.discountPaise), rupees(v.taxPaise), rupees(v.roundOffPaise), rupees(v.totalPaise), 0, "Paid", "",
   ]);
   return csvText(HEAD, [...single, ...shared].sort((a, b) => String(a[1]).localeCompare(String(b[1])) || String(a[0]).localeCompare(String(b[0]))));
 }

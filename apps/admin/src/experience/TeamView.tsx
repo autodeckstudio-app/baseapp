@@ -5,17 +5,17 @@
 import { useState } from "react";
 import { workWord, type AttendanceRecord, type Employee, type StaffAsk, type StaffWork } from "@autodeck/core";
 import { mobileKey, pinOk, showMobile } from "../lib/staff-pin-input";
-import { formatDate, formatTime } from "../lib/format";
+import { formatDate, formatPaise, formatTime } from "../lib/format";
 import { Note, Row, Rows, Sec } from "./office-kit";
 import { StaffAsks, type AskAnswers } from "./StaffAsks";
 import { PinField, WORK_HINT, WorkPick } from "./staff-fields";
 import { SidePanel } from "./SidePanel";
 import { Said, useSaving } from "./use-saving";
-import { shiftNow, SHIFT_NOW_LABEL } from "./shifts-today";
+import { monthName, shiftNow, SHIFT_NOW_LABEL } from "./shifts-today";
 
 const ORDER = { working: 0, break: 1, not_in: 2, left: 3, off: 4 } as const;
 
-export function TeamView({ staff, records, carsToday, carsMonth, toCheck, asks, answer, failed, onOpen, onAdd }: { staff: Employee[] | null; /** Today's days; null when they could not load. */ records: AttendanceRecord[] | null; carsToday: Record<string, number>; /** Cars finished this month, per person. */ carsMonth: Record<string, number>; /** Days this month the office should look at, per person. */ toCheck: Record<string, number>; asks: readonly StaffAsk[]; answer: AskAnswers; failed: boolean; onOpen: (id: string) => void; onAdd: () => void }) {
+export function TeamView({ staff, records, carsToday, carsMonth, toCheck, asks, answer, unpaid, failed, onOpen, onAdd }: { staff: Employee[] | null; /** Today's days; null when they could not load. */ records: AttendanceRecord[] | null; carsToday: Record<string, number>; /** Cars finished this month, per person. */ carsMonth: Record<string, number>; /** Days this month the office should look at, per person. */ toCheck: Record<string, number>; asks: readonly StaffAsk[]; answer: AskAnswers; failed: boolean; /** Last month's salaries still to pay. */ unpaid: { month: string; people: { id: string; name: string; duePaise: number }[] }; onOpen: (id: string, month?: string) => void; onAdd: () => void }) {
   const by = new Map((records ?? []).map((r) => [r.employeeId, r]));
   const now = (staff ?? []).filter((s) => !s.terminatedAt && s.active !== false && s.role === "studio").map((e) => ({ e, r: by.get(e.id), at: shiftNow(by.get(e.id)) })).sort((a, b) => ORDER[a.at] - ORDER[b.at] || a.e.name.localeCompare(b.e.name));
   const past = (staff ?? []).filter((s) => s.terminatedAt);
@@ -28,6 +28,7 @@ export function TeamView({ staff, records, carsToday, carsMonth, toCheck, asks, 
     <div className="of-page">
       <h1 className="of-only-read">The team</h1>
       <StaffAsks asks={asks} answer={answer} />
+      {unpaid.people.length ? <Sec title={`${monthName(unpaid.month)} salary to pay`}><Rows>{unpaid.people.map((p) => <Row key={p.id} onPress={() => onOpen(p.id, unpaid.month)} title={p.name} end={formatPaise(p.duePaise)} />)}</Rows></Sec> : null}
       {records === null ? <Note title="Who is here could not load">Refresh to try again.</Note> : null}
       {failed ? <Note title="The team could not load">Check your internet and refresh.</Note>
         : !staff ? <p role="status" className="of-soft">Loading the team</p>
