@@ -9,7 +9,7 @@ import { extractUser, assertRole } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
 import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import { writeAuditLog } from "../../middleware/audit.js";
-import { markAppCustomers } from "../../lib/app-customers.js";
+import { addGoogleEmails, markAppCustomers } from "../../lib/app-customers.js";
 import { findTestRecords, planOf, putBack, removeRecords } from "../../lib/test-records.js";
 import { getCustomerRecordsSchema, removeTestRecordsSchema, restoreTestRecordsSchema, type CustomerRecord, type JoinedRecord, type Removal, type RemovalPlan, type VisitRecord } from "../../schemas/test-data.js";
 
@@ -23,6 +23,7 @@ export const getCustomerRecords = onCall(options, async (request): Promise<{ cus
   await enforceRateLimit(subjectFrom(user), "office.records");
   const db = getFirestore(), tenantId = user.claims.tenantId;
   await markAppCustomers(db);
+  await addGoogleEmails(db, tenantId);
   const all = async <T>(name: string, ...fields: string[]) => (await db.collection(name).where("tenantId", "==", tenantId).select(...fields).get()).docs.map((d: QueryDocumentSnapshot) => recordOf<T>(d));
   const [customers, vehicles, bookings, jobs, payments, invoices, services, team, removals, joins] = await Promise.all([
     all<Customer>(COLLECTIONS.customers(), "name", "phone", "email", "authUid", "appSince", "createdAt", "deletedAt"),

@@ -14,12 +14,13 @@ import { buildApproval } from "../../lib/approval-builder.js";
 import { readConsultPaymentBinding } from "../../lib/consult-payment.js";
 import { assertWritesPrices } from "../../lib/roster.js";
 import { readPaidBefore } from "../../lib/extra-on-paid.js";
+import { closeOldRequests } from "../../lib/unfinished-payment.js";
 import { preparePriceOff, type PriceOffDone } from "../../lib/price-off.js";
 import { prepareCarSize } from "../../lib/car-size.js";
 import { assertPhotoPaths, assertPhotosUploaded, jobPhotoPrefix } from "../../lib/private-photos.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 
-export const createApproval = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
+export const createApproval = onCall({ region: "asia-south1", secrets: ["RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET"], enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
   assertRole(user, "studio", "admin");
 
@@ -36,7 +37,9 @@ export const createApproval = onCall({ region: "asia-south1" , enforceAppCheck: 
   if (user.claims.role === "studio" && user.claims.studioId !== job.studioId) {
     throw new HttpsError("permission-denied", "Job belongs to a different studio.");
   }
-  if (job.status === "DELIVERED" || job.status === "CANCELLED") {
+  // A lower price is also fine after the car went home, while it is not paid yet.
+  const over = (j: ServiceJob) => j.status === "CANCELLED" || (j.status === "DELIVERED" && !data.lessPaise);
+  if (over(job)) {
     throw new HttpsError("failed-precondition", `Cannot request approval on a job that is ${job.status}.`);
   }
 
@@ -92,9 +95,10 @@ export const createApproval = onCall({ region: "asia-south1" , enforceAppCheck: 
   if (size && size.paise < 0) await assertWritesPrices(user);
   if (data.lines) approval.lines = data.lines.map((l) => ({ kind: l.kind, label: l.label, amountPaise: l.amountPaise }));
 
+  if (data.lessPaise) await closeOldRequests(db, job, user);
   const off = await db.runTransaction(async (tx): Promise<PriceOffDone | null> => {
     const current=(await tx.get(jobSnap.ref)).data() as ServiceJob;
-    if(!current||current.tenantId!==job.tenantId||current.customerId!==job.customerId||current.studioId!==job.studioId||current.totalAmount!==job.totalAmount||current.status==="DELIVERED"||current.status==="CANCELLED")throw new HttpsError("failed-precondition","The job changed. Review it before requesting work.");
+    if(!current||current.tenantId!==job.tenantId||current.customerId!==job.customerId||current.studioId!==job.studioId||current.totalAmount!==job.totalAmount||over(current))throw new HttpsError("failed-precondition","The job changed. Review it before requesting work.");
     const booking=current.bookingId?(await tx.get(db.collection(COLLECTIONS.bookings()).doc(current.bookingId))).data():undefined;
     try{await readConsultPaymentBinding(db,tx,current,booking);}catch{throw new HttpsError("failed-precondition","Approve the original booking quote before requesting additional work.");}
     // Paid in full when booking is fine: the extra is paid on top. A settled bill is not.

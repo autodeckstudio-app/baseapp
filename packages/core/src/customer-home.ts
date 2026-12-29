@@ -73,6 +73,8 @@ export interface CustomerHomeModel {
   upcomingBooking?: Booking | undefined;
   liveJob?: ServiceJob | undefined;
   pendingApproval?: ApprovalRequest | undefined;
+  /** Another car of theirs waits for the customer: a yes to extra work, or a time to pick. */
+  otherCarWaits?: { vehicle: Vehicle; waits: CarWaits } | undefined;
   dueInvoice?: Invoice | undefined;
   /** The oldest visit that went home before it was paid for. */
   toPay?: { targetId: string; duePaise: number } | undefined;
@@ -107,17 +109,32 @@ function lastActivity(v: Vehicle, bookings: Booking[], jobs: ServiceJob[]): stri
   return latest;
 }
 
+/** What stops this car until the customer does something. A yes comes first: the car stands in the studio. */
+export type CarWaits = { for: "yes" | "time"; targetId: string };
+function waitsForCustomer(vehicleId: string, i: Pick<CustomerHomeInput, "approvals" | "bookings">, now: Date): CarWaits | null {
+  const nowIso = now.toISOString();
+  const yes = i.approvals.filter((a) => a.vehicleId === vehicleId && a.status === "pending" && a.expiresAt > nowIso).sort((a, b) => a.expiresAt.localeCompare(b.expiresAt))[0];
+  if (yes) return { for: "yes", targetId: yes.id };
+  const time = i.bookings.find((b) => b.vehicleId === vehicleId && b.status === "CONFIRMED" && needsNewTime(b, now.getTime()));
+  return time ? { for: "time", targetId: time.id } : null;
+}
+const urgency = (w: CarWaits | null): number => (w?.for === "yes" ? 2 : w ? 1 : 0);
+
 export function pickActiveVehicle(
   vehicles: Vehicle[],
   preferredId: string | null | undefined,
   bookings: Booking[],
   jobs: ServiceJob[],
+  waits: (vehicleId: string) => CarWaits | null = () => null,
 ): Vehicle | undefined {
   const owned = vehicles.filter((v) => v.deletedAt === null);
   if (owned.length === 0) return undefined;
   const preferred = preferredId ? owned.find((v) => v.id === preferredId) : undefined;
   if (preferred) return preferred;
+  // The car that waits for the customer comes first, then the one used last.
   return [...owned].sort((a, b) => {
+    const u = urgency(waits(b.id)) - urgency(waits(a.id));
+    if (u !== 0) return u;
     const d = lastActivity(b, bookings, jobs).localeCompare(lastActivity(a, bookings, jobs));
     return d !== 0 ? d : a.id.localeCompare(b.id);
   })[0];
@@ -135,7 +152,7 @@ export function projectCustomerHome(input: CustomerHomeInput): CustomerHomeModel
   const { now } = input;
   const firstName = sanitizeFirstName(input.firstName);
   const owned = input.vehicles.filter((v) => v.deletedAt === null);
-  const active = pickActiveVehicle(owned, input.preferredVehicleId, input.bookings, input.jobs);
+  const active = pickActiveVehicle(owned, input.preferredVehicleId, input.bookings, input.jobs, (id) => waitsForCustomer(id, input, now));
   const base = {
     customer: firstName ? { firstName } : {},
     lastUpdatedAt: now,
@@ -223,10 +240,16 @@ export function projectCustomerHome(input: CustomerHomeInput): CustomerHomeModel
     primaryAction = { kind: "book", label: "Book a service" };
   }
 
+  const otherVehicles = owned.filter((v) => v.id !== active.id);
+  const otherCarWaits = otherVehicles
+    .flatMap((vehicle) => { const waits = waitsForCustomer(vehicle.id, input, now); return waits ? [{ vehicle, waits }] : []; })
+    .sort((a, b) => urgency(b.waits) - urgency(a.waits))[0];
+
   return {
     ...base,
     activeVehicle: active,
-    otherVehicles: owned.filter((v) => v.id !== active.id),
+    otherVehicles,
+    otherCarWaits,
     heroState,
     primaryAction,
     upcomingBooking,

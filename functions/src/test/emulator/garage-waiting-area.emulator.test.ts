@@ -100,10 +100,15 @@ describe("garage inspection waiting area", () => {
   it("staff quote, office sends, customer says yes, the car is collected; the inspection never takes a bay", async () => {
     const { job: j, bookingId, customerId } = await waitingWalkIn();
     const lines = [{ kind: "part", label: "Clutch plate", amountPaise: 600000 }, { kind: "labour", label: "Fitting", amountPaise: 300000 }];
-    await step(bookingId, studioAuth(uid("staff")), { kind: "draft", draftRevision: 0, lines, findings: "Clutch slipping." });
+    await step(bookingId, studioAuth(uid("staff")), { kind: "draft", draftRevision: 0, lines, findings: "Clutch slipping.", mustOrder: true });
+    // The team's lists follow the price: with the office, with the customer, then over.
+    expect(await job(j.id)).toMatchObject({ priceStage: "office" });
+    expect((await quote(bookingId)).draft).toMatchObject({ mustOrder: true });
     await step(bookingId, adminAuth(uid("office")), { kind: "offer", offer: { revision: 1, totalPaise: 900000, workingMinutes: 120, included: "Clutch plate and fitting", excluded: "", termsVersion: "garage-v1", lines } });
+    expect(await job(j.id)).toMatchObject({ priceStage: "customer" });
     await step(bookingId, customerAuth(customerId), { kind: "answer", decision: "accept", offerRevision: 1 });
     expect((await quote(bookingId)).phase).toBe("accepted");
+    expect(await job(j.id)).toMatchObject({ priceStage: "over" });
     // The work is a new booking from Quotes; this inspection visit does not move into a bay.
     await expect(standbyBooking.run({ data: { jobId: j.id, action: "admit", bayId: BAY }, auth: studioAuth(uid("staff")) } as never)).rejects.toThrow();
     await cancelWalkinJob.run({ data: { jobId: j.id, reason: "Inspection done. Car collected." }, auth: studioAuth(uid("staff")) } as never);

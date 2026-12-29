@@ -114,7 +114,7 @@ export default function RescheduleBookingScreen() {
     <Screen header={<ObjectHeader object="bookings" title={today ? "Later today" : ordered ? "Pick your time" : "Pick a new time"} sub={check ? "Your free check, nothing to pay" : ordered ? "Your product is at the studio" : keptOne ? `Was ${currentDisplay}` : `Now ${currentDisplay}`} />} bottomClearance={DOCK_ROOM}
       dock={<Dock price={null} sub={pendingSlot ? formatSlot(new Date(pendingSlot.startAt)) : today ? "Pick a time" : "Pick a day and a time"} other={{ label: ordered ? "Not now" : "Keep it", onPress: leave, disabled: submitting }} main={{ label: ordered ? "Confirm this time" : "Confirm new time", busy: submitting, disabled: !pendingSlot, onPress: () => void handleConfirm() }} />}>
       {actionError ? <Notice title="Not changed" body={actionError} /> : null}
-      {slotsLoading ? <Loading label="Checking the studio's calendar" />
+      {slotsLoading ? <Loading inside label="Checking the studio's calendar" />
         : slotsError ? <Notice title="Times could not load" body={slotsError} action={<Button label="Try again" kind="quiet" onPress={loadSlots} />} />
         : !shown.length ? <Notice title="No free times" body={today ? "Nothing free later today. Come in before closing, or call us." : "Nothing in the next 14 days. Try tomorrow, or call the studio."} />
         : <ServiceTimePicker titled slots={shown} picked={pendingSlot} onDayChange={() => setPendingSlot(null)} onPick={(slot) => { if (!submitting) setPendingSlot(slot); }} />}

@@ -12,10 +12,11 @@ import { listenToCustomers, listenToTenantVehicles, findCustomerIdByRegistration
 import { customerIdsForPlate, plateIndex } from "../../../lib/customer-search";
 import { conversations, loadInbox } from "../../../lib/messages-service";
 import { peopleOf } from "../../../lib/office-people";
-import { joinCustomers, keepCustomersApart } from "../../../lib/test-records-service";
+import { joinCustomers, keepCustomersApart, removeCustomer } from "../../../lib/test-records-service";
 import { Note } from "../../../experience/office-kit";
 import { PeopleView, PersonPanel } from "../../../experience/PeopleView";
 import { JoinPanel, SamePeopleRows } from "../../../experience/JoinPanel";
+import { RemovePanel } from "../../../experience/RemovePanel";
 
 export default function CustomersPage() {
   const { claims } = useAdminAuth();
@@ -33,6 +34,8 @@ export default function CustomersPage() {
   // The two records to compare. Without a second one, Office looks for it.
   const [pair, setPair] = useState<{ a: string; b: string | null }>({ a: "", b: null });
   const [comparing, setComparing] = useState(false);
+  const [leaving, setLeaving] = useState("");
+  const [removing, setRemoving] = useState(false);
 
   useEffect(() => {
     if (!claims) return undefined;
@@ -53,6 +56,7 @@ export default function CustomersPage() {
   const pairs = useMemo(() => samePeople(customers ?? []), [customers]);
   const plates = useMemo(() => plateIndex(vehicles), [vehicles]);
   const compare = (a: string, b: string | null) => { setPair({ a, b }); setOpen(false); setComparing(true); };
+  const askRemove = (id: string) => { setLeaving(id); setOpen(false); setComparing(false); setRemoving(true); };
   const show = (id: string) => { setAt(id); setOpen(true); };
 
   async function findPlate(typed: string) {
@@ -71,9 +75,10 @@ export default function CustomersPage() {
     <>
       <PeopleView people={people ?? (missing["Customers"] ? [] : null)} plateMessage={plateMessage} onPlate={(t) => void findPlate(t)} onOpen={show}
         notice={<><StaffAlertsNotice place="people" /><BoundedJobsNotice note={boundedNote} />{gone.length ? <Note title={`${gone.join(", ")} could not load`}>Refresh to try again.</Note> : null}<SamePeopleRows pairs={pairs} onOpen={compare} /></>} />
-      <PersonPanel person={people?.find((x) => x.id === at) ?? null} jobs={mine} plan={memberships?.find((m) => m.customerId === at && m.status === "active") ?? null} open={open} onClose={() => setOpen(false)} {...(at ? { onTwice: () => compare(at, null) } : {})} />
+      <PersonPanel person={people?.find((x) => x.id === at) ?? null} jobs={mine} plan={memberships?.find((m) => m.customerId === at && m.status === "active") ?? null} open={open} onClose={() => setOpen(false)} {...(at ? { onTwice: () => compare(at, null), onRemove: () => askRemove(at) } : {})} />
       <JoinPanel first={people?.find((x) => x.id === pair.a) ?? null} second={people?.find((x) => x.id === pair.b) ?? null} people={people ?? []} plates={plates} open={comparing} onClose={() => setComparing(false)}
-        onLook={joinCustomers} onJoin={joinCustomers} onApart={(a, b) => keepCustomersApart({ customerIds: [a, b] })} />
+        onLook={joinCustomers} onJoin={joinCustomers} onApart={(a, b) => keepCustomersApart({ customerIds: [a, b] })} onRemove={askRemove} />
+      <RemovePanel person={people?.find((x) => x.id === leaving) ?? null} open={removing} onClose={() => setRemoving(false)} onCheck={removeCustomer} onRemove={removeCustomer} />
     </>
   );
 }

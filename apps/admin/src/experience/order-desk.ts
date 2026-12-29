@@ -31,6 +31,9 @@ export function toBuy(desk: OrdersDesk, services: readonly ProductService[]): To
   return [...groups.values()].sort((a, b) => Number(!a.vendor) - Number(!b.vendor) || (a.vendor?.name ?? "").localeCompare(b.vendor?.name ?? ""));
 }
 
+/** Asking what it costs before we give the customer a price. Never who the customer is. */
+export const askVendorWords = (what: string, car: string): string => `Hello, this is AutoDeck. Do you have this?\n${what}, for a ${car}\nPlease send the price and how many days it takes.`;
+
 /** The message for the vendor: products and how many cars. Never a customer, a car or a price. */
 export function vendorWords(items: readonly string[]): string {
   const count = new Map<string, number>();

@@ -6,7 +6,7 @@ const h = vi.hoisted(() => ({ day: vi.fn(), close: vi.fn() }));
 vi.mock("next/link", () => ({ default: ({ children, ...p }: { children: unknown }) => <a {...(p as object)}>{children as never}</a> }));
 vi.mock("./SidePanel", () => ({ SidePanel: ({ title, sub, foot, open, children }: Record<string, never>) => (open ? <section><h2>{title}</h2><p>{sub}</p>{children}{foot}</section> : null) }));
 vi.mock("../lib/office-service", () => ({ getDailyClose: h.day, performDailyClose: h.close }));
-import { expensePatch, moneyRows, takenOn, type MoneyInput } from "../lib/office-money";
+import { expensePatch, moneyRows, takenOn, type MoneyInput, heldForOrders } from "../lib/office-money";
 vi.mock("../lib/staff-service", () => ({ getFloorPeople: async () => [{ id: "e1", name: "Asha", team: "studio", me: false, here: true }] }));
 import { DuePanel, MoneyView, PaymentPanel, type PaymentActions } from "./MoneyView";
 import { SpendPanel } from "./SpendPanel";
@@ -58,7 +58,12 @@ describe("the money list", () => {
   });
   it("never says all is paid or nothing came in when the records did not load", async () => {
     const r = await draw(<MoneyView rows={null} error filter="all" onFilter={() => undefined} search="" onSearch={() => undefined} taken={0} due={null} spent={0} onOpen={() => undefined} onAdd={() => undefined} onClose={() => undefined} />);
-    expect(text(r)).toContain("Payments could not load"); expect(text(r)).not.toContain("Nothing yet today"); expect(text(r)).not.toContain("₹0\"],\"small");
+    expect(text(r)).toContain("Payments could not load"); expect(text(r)).not.toContain("Held for orders"); expect(text(r)).not.toContain("Nothing yet today"); expect(text(r)).not.toContain("₹0\"],\"small");
+  });
+  it("shows money paid ahead on orders on its own line", async () => {
+    const orders = [{ paidPaise: 5750000 }, { paidPaise: 2000000 }, { paidPaise: 0 }];
+    const r = await draw(<MoneyView rows={[]} error={false} filter="all" onFilter={() => undefined} search="" onSearch={() => undefined} taken={0} due={0} spent={0} held={heldForOrders(orders)} onOpen={() => undefined} onAdd={() => undefined} onClose={() => undefined} />);
+    expect(text(r)).toContain("Held for orders"); expect(text(r)).toContain("Paid ahead on 2 orders"); expect(text(r)).toContain("₹77,500");
   });
 });
 

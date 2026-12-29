@@ -209,7 +209,7 @@ export default function FloorScreen() {
 
         {held.length ? (
           <Section title="Bay still busy">
-            <Panel>{held.map(({ bay, next }) => { const f = people.face(next); return <ListRow key={bay.id} look={f.look} title={f.name} sub={`Comes at ${clock(next.scheduledAt)} for ${bay.name}`} end="Change bay" onPress={() => router.push(`/(tabs)/jobs/${next.id}`)} />; })}</Panel>
+            <Panel>{held.map(({ bay, next }) => { const f = people.face(next); return <ListRow key={bay.id} look={f.look} title={f.name} sub={`${clock(next.scheduledAt)} for ${bay.name}`} end="Change bay" onPress={() => router.push(`/(tabs)/jobs/${next.id}`)} />; })}</Panel>
           </Section>
         ) : null}
 

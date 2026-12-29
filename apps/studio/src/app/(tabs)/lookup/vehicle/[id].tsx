@@ -53,13 +53,14 @@ export default function LookupVehicleScreen() {
   if (vehicle === null) return <ErrorState title="Car not found" />;
 
   const face = carFace(vehicle);
-  const { here, past } = visitRows(jobs);
+  const { here, coming, past } = visitRows(jobs);
   const work = (j: ServiceJob) => labels.services[j.serviceId] ?? j.lines?.[0]?.name ?? "Visit";
   const back = () => (router.canGoBack() ? router.back() : router.replace("/(tabs)/lookup"));
   return (
     <View style={{ flex: 1 }}>
       <FloorPage label={face.name} hall={<Hall><TopBar onBack={back} /><HallCar look={face.look} name={face.name} /><HallWords title={face.name} sub={[face.plate, vehicle.year, segmentLabel(vehicle.category)].filter(Boolean).join(", ")} /></Hall>}>
         {here.length ? <Section title="Here now"><VisitList jobs={here} car={() => face} work={work} /></Section> : null}
+        {coming.length ? <Section title="Coming in"><VisitList jobs={coming} car={() => face} work={work} /></Section> : null}
         <Panel>{owner ? <ListRow title={owner.name} sub={owner.phone || undefined} end="Open" onPress={() => router.push(`/(tabs)/lookup/customer/${owner.id}`)} /> : <ListRow title="Owner not found" />}</Panel>
         <Section title="Past visits">{past.length ? <VisitList jobs={past} car={() => face} work={work} past /> : <Quiet>No visits yet.</Quiet>}</Section>
         <DocPhoto label="RC photo" doc={{ kind: "rc", vehicleId: id as string, path: vehicle.rcPhotoUrl }} />

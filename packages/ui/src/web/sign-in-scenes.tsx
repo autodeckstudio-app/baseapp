@@ -1,4 +1,4 @@
-// The three sign-in scenes (owner approved, 24 Dec 2026): Customer opens on the car in the studio, Team types the PIN
+// The three sign-in scenes (owner approved, 24 Dec 2026): Customer opens on the car in the studio (live since 29 Dec 2026), Team types the PIN
 // onto a number plate until the headlights come on, Office rolls the studio shutter up.
 // Plain DOM elements, so they render the same under react-native-web and Next. Class names start with "si-": ad blockers
 // hide anything that starts with "ad-". Pictures live in each app's public/sign-in folder.
@@ -58,28 +58,28 @@ export function SignInAlert({ children }: { children: ReactNode }) {
 }
 
 const STUDIO_CSS = PILL
-  + `.si-studio{position:absolute;inset:0;overflow:auto;background:#0B0C0F;color:#fff;font-family:${FONT}}`
+  + "@font-face{font-family:Michroma;src:url(/fonts/michroma-letters.woff2) format('woff2');font-display:swap}"
+  + `.si-studio{position:absolute;inset:0;overflow:auto;touch-action:pan-y;background:#0B0D10;color:#fff;font-family:${FONT}}`
   + ".si-studio .si-pic{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;object-position:center}"
-  + ".si-studio .si-shade{position:fixed;inset:50% 0 0;background:linear-gradient(rgba(11,12,15,0),#0B0C0F 62%)}"
-  + ".si-studio .si-col{position:relative;min-height:100%;box-sizing:border-box;display:flex;flex-direction:column;padding:calc(28px + env(safe-area-inset-top,0px)) 20px calc(12px + env(safe-area-inset-bottom,0px))}"
-  + ".si-studio .si-mark{display:block;width:100%;max-width:440px;height:13px;object-fit:contain}"
-  + ".si-studio .si-low{margin-top:auto;width:100%;max-width:440px;display:flex;flex-direction:column;gap:12px}"
-  + `.si-studio h1{margin:0 0 6px;text-align:center;font:800 32px/1.08 ${DISPLAY};letter-spacing:-.6px;color:#fff}`
-  + "@media (min-width:760px) and (min-aspect-ratio:1/1){.si-studio .si-pic{object-position:88% 50%}.si-studio .si-shade{inset:0;background:linear-gradient(90deg,#0B0C0F,rgba(11,12,15,.72) 38%,rgba(11,12,15,0) 62%)}.si-studio .si-col{padding:48px 64px}.si-studio h1{font-size:44px;margin-bottom:16px}.si-studio .si-low,.si-studio .si-mark{max-width:380px}.si-studio .si-low{margin-bottom:auto}}";
+  + ".si-studio .si-live{animation:si-in .5s ease both}@keyframes si-in{from{opacity:0}}"
+  + ".si-studio .si-still{transform:translateY(-5.5%) scale(1.14)}"
+  + ".si-studio .si-shade{position:fixed;inset:0;pointer-events:none;background:linear-gradient(rgba(11,13,16,.82),rgba(11,13,16,.5) 50px,rgba(11,13,16,0) 112px),linear-gradient(rgba(11,13,16,0) 50%,rgba(11,13,16,.62) 72%,rgba(11,13,16,.94))}"
+  + ".si-studio .si-col{position:relative;min-height:100%;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;padding:calc(26px + env(safe-area-inset-top,0px)) 24px calc(10px + env(safe-area-inset-bottom,0px))}"
+  + ".si-studio .si-mark{display:block;width:150px;height:13px}"
+  + ".si-studio .si-low{margin-top:auto;width:100%;max-width:400px;display:flex;flex-direction:column;gap:8px}"
+  + ".si-studio h1{margin:0 0 14px;text-align:center;white-space:nowrap;font:400 clamp(20px,6.7vw,30px)/1.2 Michroma,Inter,sans-serif;letter-spacing:-.045em;color:#fff}"
+  + "@media (min-width:760px) and (min-aspect-ratio:1/1){.si-studio .si-still{transform:translateX(-5%) scale(1.12)}.si-studio .si-shade{background:linear-gradient(90deg,rgba(11,13,16,.86),rgba(11,13,16,.55) 30%,rgba(11,13,16,0) 56%)}.si-studio .si-col{align-items:flex-start;padding:44px clamp(48px,6vw,104px)}.si-studio .si-low{max-width:360px;margin:auto 0}.si-studio h1{text-align:left;font-size:clamp(30px,2.7vw,42px);margin-bottom:22px}}";
 
-/** Customer: the car in our studio, one line and one button. */
-export function StudioSignIn({ title, action, children }: { title: string; action: ReactNode; children?: ReactNode }) {
-  useBarColour("#101216");
+/** Customer: the car in our studio (`scene`, drawn by the app), one line and one button. */
+export function StudioSignIn({ title, scene, action, children }: { title: string; scene: ReactNode; action: ReactNode; children?: ReactNode }) {
+  useBarColour("#0B0D10");
   return (
     <div className="si-scene si-studio">
       <style dangerouslySetInnerHTML={{ __html: STUDIO_CSS }} />
-      <picture>
-        <source media="(min-width: 760px) and (min-aspect-ratio: 1/1)" srcSet="/sign-in/car-wide.webp" />
-        <img className="si-pic" src="/sign-in/car.webp" alt="" />
-      </picture>
+      {scene}
       <div className="si-shade" />
       <div className="si-col">
-        <img className="si-mark" src="/sign-in/wordmark.svg" alt="AutoDeck" width={150} />
+        <img className="si-mark" src="/sign-in/wordmark.svg" alt="AutoDeck" width={150} height={13} />
         <div className="si-low"><h1>{title}</h1>{action}{children}</div>
       </div>
     </div>

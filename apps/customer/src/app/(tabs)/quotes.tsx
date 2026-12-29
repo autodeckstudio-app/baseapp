@@ -93,7 +93,7 @@ export default function Quotes() {
       : !owner ? <Notice title="Sign in to see your quotes" body="Your requests stay with your profile."/>
       : <>
         {error ? <Notice title="Quotes could not load" body="Your requests have not changed. Reconnect and try again." action={<Button kind="quiet" label="Retry" disabled={busy} onPress={()=>void load()}/>}/> : null}
-        {visible === null && !error ? <Loading/> : null}
+        {visible === null && !error ? <Loading inside label="Opening your quotes" /> : null}
         {visible?.length === 0 && waiting.length === 0 ? <StatePanel compact icon="chat" title="No quotes yet" body="Ask a price on any service and it shows here."/> : null}
         {visible?.map(q => <CustomerQuotePanel compact serviceName={services.find(s => s.id === q.scope.serviceId)?.name}
           vehicleLabel={(() => { const car = cars.find(c => c.id === q.scope.vehicleId); return car ? [[car.make, car.model].filter(Boolean).join(' '), formatPlate(car.registrationNumber)].filter(Boolean).join(', ') : undefined; })()}

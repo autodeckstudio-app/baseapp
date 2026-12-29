@@ -20,6 +20,8 @@ vi.mock("../lib/auth-return", () => ({
   consumeAuthReturn: () => h.consume(),
 }));
 vi.mock("react-native", () => ({ View: (p: any) => <div data-testid={p.testID}>{p.children}</div> }));
+vi.mock("../lib/auth-service", () => ({ mobileMissing: () => false }));
+vi.mock("./MobileStep", () => ({ MobileStep: () => null }));
 vi.mock("./kit", () => ({ Loading: (p: any) => <span>{p.label}</span> }));
 import { NavigationGuard } from "./NavigationGuard";
 import { readFileSync } from "node:fs";

@@ -4,7 +4,7 @@ import { customerErrorCopy } from "../../../lib/server-error";
 import { listenToSafeJobs } from "../../../lib/customer-job-read";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { doc, getDoc, onSnapshot } from "firebase/firestore";
-import type { ApprovalRequest, Vehicle, Booking } from "@autodeck/core";
+import { GST_ENABLED, type ApprovalRequest, type Vehicle, type Booking } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { Button, Loading, Notice, Screen, T, rupees } from "../../../ui/kit";
 import { Facts } from "../../../ui/choices";
@@ -127,7 +127,7 @@ export default function ApprovalDetailScreen() {
       {approval.jobId && approval.photos?.length ? <View style={{ flexDirection: "row", gap: 10 }}>{approval.photos.map((path) => <VisitPhoto key={path} jobId={approval.jobId} path={path} label="What we found" />)}</View> : null}
       {approval.lines?.length ? <Section name="What it covers">
         <Facts rows={approval.lines.map((l) => ({ label: l.label, value: rupees(l.amountPaise) }))} />
-        <T role="caption" tone="secondary">Before GST. The price below includes it.</T>
+        {GST_ENABLED ? <T role="caption" tone="secondary">Before GST. The price below includes it.</T> : null}
       </Section> : null}
       <Section name="Price">
         <Facts rows={[{ label: "Before", value: rupees(approval.originalAmount) }, approval.priceImpact < 0 ? { label: "Less to pay", value: rupees(-approval.priceImpact) } : { label: "Extra", value: `+${rupees(approval.priceImpact)}` }, { label: "New total", value: rupees(approval.newTotal), strong: true }]} />

@@ -5,6 +5,7 @@ vi.mock("next/link", () => ({ default: ({ children, ...p }: { children: unknown 
 vi.mock("./SidePanel", () => ({ SidePanel: ({ title, sub, foot, open, children }: Record<string, never>) => (open ? <section><h2>{title}</h2><p>{sub}</p>{children}{foot}</section> : null) }));
 import { PeopleView, PersonPanel } from "./PeopleView";
 import { JoinPanel, SamePeopleRows } from "./JoinPanel";
+import { RemovePanel } from "./RemovePanel";
 import { AddStaffPanel, TeamView } from "./TeamView";
 
 vi.stubGlobal("window", { location: { search: "" } });
@@ -42,7 +43,7 @@ describe("One person saved twice", () => {
   const asha = person("Asha", { email: "asha@example.com", addedAt: "2026-12-01T10:00:00Z" }), walkin = person("Asha P", { onApp: false, addedAt: "2026-12-02T10:00:00Z" });
   const plan = { keep: { id: "Asha", name: "Asha" }, gone: { id: "Asha P", name: "Asha P" }, counts: [{ what: "Cars", n: 2 }], stops: [] as string[], key: "k", joinId: null };
   const panel = (more: object = {}) => {
-    const p = { onLook: vi.fn(async () => plan), onJoin: vi.fn(async () => undefined), onApart: vi.fn(async () => undefined), onClose: vi.fn(), ...more };
+    const p = { onLook: vi.fn(async () => plan), onJoin: vi.fn(async () => undefined), onApart: vi.fn(async () => undefined), onRemove: vi.fn(), onClose: vi.fn(), ...more };
     return { p, el: <JoinPanel first={asha} second={walkin} people={[asha, walkin]} plates={new Map()} open {...p} /> };
   };
   it("lists each pair once and opens it", async () => {
@@ -60,10 +61,13 @@ describe("One person saved twice", () => {
     await act(async () => { button(r, "Same person").props.onClick(); });
     expect(p.onJoin).toHaveBeenCalledWith("Asha", "Asha P", "k"); expect(p.onClose).toHaveBeenCalled();
   });
-  it("says why two cannot be joined, and still lets Office say they are different", async () => {
+  it("says why two cannot be joined, and lets Office keep both or remove one", async () => {
     const { p, el } = panel({ onLook: vi.fn(async () => ({ ...plan, stops: ["Both have a Club plan."] })) }), r = await draw(el);
-    expect(text(r)).toContain("Both have a Club plan."); expect(button(r, "Same person")).toBeUndefined();
-    await act(async () => { button(r, "Different people").props.onClick(); });
+    expect(text(r)).toContain("Both have a Club plan."); expect(text(r)).not.toContain('"Same person"');
+    expect(text(r)).toContain("No email");
+    await act(async () => { r.root.findAllByType("button").find((b) => b.findAll((n) => n.children.includes("Asha P")).length && b.findAll((n) => n.children.includes("Remove")).length)!.props.onClick(); });
+    expect(p.onRemove).toHaveBeenCalledWith("Asha P");
+    await act(async () => { r.root.findAllByType("button").find((b) => b.props.children === "Keep both")!.props.onClick(); });
     expect(p.onApart).toHaveBeenCalledWith("Asha", "Asha P"); expect(p.onClose).toHaveBeenCalled();
   });
   it("finds the other record by hand, and a failed look can be tried again", async () => {
@@ -74,6 +78,27 @@ describe("One person saved twice", () => {
     expect(button(r, "Same person").props.disabled).toBe(true);
     await act(async () => { button(r, "Look once more").props.onClick(); });
     expect(text(r)).toContain("Moves to Asha");
+  });
+});
+
+describe("Removing a customer", () => {
+  const goes = { key: "k", records: 1, counts: [{ what: "Customers", n: 1 }], onlinePaise: 0, counterPaise: 0, returnedPaise: 0, stops: [] as string[], removalId: null };
+  const panel = (plan = goes) => {
+    const p = { onCheck: vi.fn(async () => plan), onRemove: vi.fn(async () => undefined), onClose: vi.fn(), onDone: vi.fn() };
+    return { p, el: <RemovePanel person={person("Asha")} open {...p} /> };
+  };
+  it("is offered on the person, shows what goes, then removes exactly that", async () => {
+    const onRemove = vi.fn(), who = await draw(<PersonPanel person={person("Asha")} jobs={[]} plan={null} open onClose={() => undefined} onRemove={onRemove} />);
+    await act(async () => { who.root.findAllByType("button").find((b) => b.findAll((n) => n.children.includes("Remove this customer")).length)!.props.onClick(); });
+    expect(onRemove).toHaveBeenCalled();
+    const { p, el } = panel(), r = await draw(el);
+    for (const w of ["Remove Asha", "What goes", "A copy is kept", "start as a new customer"]) expect(text(r)).toContain(w);
+    await act(async () => { button(r, "Remove").props.onClick(); });
+    expect(p.onRemove).toHaveBeenCalledWith("Asha", "k"); expect(p.onClose).toHaveBeenCalled(); expect(p.onDone).toHaveBeenCalled();
+  });
+  it("says why someone cannot go, with no button", async () => {
+    const r = await draw(panel({ ...goes, stops: ["They also use the Team app."] }).el);
+    expect(text(r)).toContain("They also use the Team app."); expect(button(r, "Remove")).toBeUndefined();
   });
 });
 

@@ -19,6 +19,9 @@ describe("the warranty card fills itself from the job", () => {
     expect(faces({ saved: { s1: { value: 3, unit: "years" } } })[0]).toMatchObject({ asks: false, term: { value: 3, unit: "years", by: "studio" } });
     expect(faces({ saved: { s1: { value: null, unit: null } } })[0]).toMatchObject({ asks: false, term: null });
   });
+  it("shows how long, never the extra words behind it", () => {
+    expect(faceView(only(faces({ service: { warrantyLabel: "Brand e-warranty: 8 years \u00b7 authorised installer" } }))).covered).toBe("Brand e-warranty: 8 years");
+  });
   it("another product never takes the booked one's years", () => {
     const [f] = faces({ saved: { s1: { value: 3, unit: "years" } }, fitted: { "booked-0": { name: "Other coat", kind: "ceramic", area: "full_body" } } });
     expect(f).toMatchObject({ product: "Other coat", term: null, asks: false, brand: null });

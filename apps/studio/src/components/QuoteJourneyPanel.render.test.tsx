@@ -31,9 +31,11 @@ it('staff write the lines and findings and send the quote to the office', async 
   await act(async () => input('What we found').props.onChange({ target: { value: 'Pads worn to 2 mm' } }));
   await act(async () => input('Line 1 description').props.onChange({ target: { value: 'Brake pads' } }));
   await act(async () => input('Line 1 amount in rupees').props.onChange({ target: { value: '900' } }));
-  expect(textOf(r)).toContain('Before GST');
+  expect(textOf(r)).toContain('Total');
+  expect(textOf(r)).not.toContain('GST');
+  await act(async () => r.root.findAll((n: any) => n.props.accessibilityLabel === 'We must order a part' && n.props.onPress)[0].props.onPress());
   await act(async () => button('Send to office').props.onClick());
-  expect(onCommand).toHaveBeenCalledWith({ kind: 'draft', draftRevision: 0, lines: [{ kind: 'part', label: 'Brake pads', amountPaise: 90000 }], findings: 'Pads worn to 2 mm' });
+  expect(onCommand).toHaveBeenCalledWith({ kind: 'draft', draftRevision: 0, lines: [{ kind: 'part', label: 'Brake pads', amountPaise: 90000 }], findings: 'Pads worn to 2 mm', mustOrder: true });
   await act(async () => r.unmount());
 });
 

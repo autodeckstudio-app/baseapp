@@ -5,7 +5,7 @@ import{createHash}from'node:crypto';
 import{onCall,HttpsError}from'firebase-functions/v2/https';
 import{getFirestore}from'firebase-admin/firestore';
 import{z}from'zod';
-import{pricedByRequest,customerOfferingVisible,referenceServiceFamily,REFERENCE_RANGES,customerCatalogueEligible,createQuoteJourney,transitionQuote,priceGoodTill,rulesInForce,QuoteJourneyError,type QuoteActor,type QuoteJourney,type QuoteCommand,type StudioConfig}from'@autodeck/core';
+import{pricedByRequest,customerOfferingVisible,referenceServiceFamily,REFERENCE_RANGES,customerCatalogueEligible,createQuoteJourney,transitionQuote,priceStage,priceGoodTill,rulesInForce,QuoteJourneyError,type QuoteActor,type QuoteJourney,type QuoteCommand,type StudioConfig}from'@autodeck/core';
 import{COLLECTIONS}from'@autodeck/database';
 import{extractUser,extractCustomerUser,assertRole,assertStudio}from'../../middleware/auth.js';
 import{requireCustomerDocId}from'../../lib/customer-identity.js';
@@ -26,7 +26,7 @@ const command=z.discriminatedUnion('kind',[
  z.object({kind:z.literal('confirm_inspection'),agreedVersion:z.string().min(1).max(200)}).strict(),
  z.object({kind:z.literal('arrive')}).strict(),
  z.object({kind:z.literal('findings'),text:z.string().trim().min(1).max(2000)}).strict(),
- z.object({kind:z.literal('draft'),draftRevision:z.number().int().min(0),lines:z.array(line).min(1).max(30),findings:z.string().max(2000)}).strict(),
+ z.object({kind:z.literal('draft'),draftRevision:z.number().int().min(0),lines:z.array(line).min(1).max(30),findings:z.string().max(2000),mustOrder:z.boolean().optional()}).strict(),
  z.object({kind:z.literal('return_draft'),draftRevision:z.number().int().positive(),note:z.string().max(500)}).strict(),
  z.object({kind:z.literal('reopen'),note:z.string().max(500).optional()}).strict(),
  z.object({kind:z.literal('close')}).strict(),
@@ -43,7 +43,7 @@ const STAFF_ONLY_EVENTS=new Set(['draft','return_draft']);
 function customerHistory(q:QuoteJourney){return(q.history??[]).filter(h=>!STAFF_ONLY_EVENTS.has(h.event)).map(h=>({at:h.at,by:h.by==='customer'?'customer' as const:'studio' as const,event:h.event}))}
 /** Staff and office also see the staff quote, the full timeline with notes, and how the office recorded a customer's answer. */
 // Staff need customerId: Admin "History for this customer" queries by it. Customers never see it.
-export function quoteStaffView(q:QuoteJourney){return{...quoteCustomerView(q),customerId:q.customerId,draft:q.draft?{revision:q.draft.revision,state:q.draft.state,lines:q.draft.lines.map(l=>({...l})),findings:q.draft.findings,returnNote:q.draft.returnNote,submittedAt:q.draft.submittedAt}:null,history:(q.history??[]).map(h=>({...h})),officeAnswer:q.officeAnswer??null,inspectionBookingId:q.inspectionBookingId??null}}
+export function quoteStaffView(q:QuoteJourney){return{...quoteCustomerView(q),customerId:q.customerId,draft:q.draft?{revision:q.draft.revision,state:q.draft.state,lines:q.draft.lines.map(l=>({...l})),findings:q.draft.findings,returnNote:q.draft.returnNote,submittedAt:q.draft.submittedAt,...(q.draft.mustOrder?{mustOrder:true}:{})}:null,history:(q.history??[]).map(h=>({...h})),officeAnswer:q.officeAnswer??null,inspectionBookingId:q.inspectionBookingId??null}}
 /** One audit entry per quote step, in the same transaction as the change. Alerts are built from these. */
 export function auditQuoteStep(t:Transaction,user:AuthorizedUser,before:QuoteJourney|null,after:QuoteJourney,kind:QuoteCommand['kind']|'requested',extra:Record<string,unknown>={}){
  writeAuditLog(t,{action:`serviceQuote.${kind}`,entityType:'ServiceQuote',entityId:after.id,user,studioId:after.studioId,before:before?{phase:before.phase,version:before.version,offerRevision:before.offer?.revision??null,draftRevision:before.draft?.revision??null}:null,after:{phase:after.phase,version:after.version,offerRevision:after.offer?.revision??null,draftRevision:after.draft?.revision??null,draftState:after.draft?.state??null,totalPaise:after.offer?.totalPaise??null,customerId:after.customerId},metadata:extra});
@@ -106,7 +106,9 @@ export const updateServiceQuote=onCall(options,async req=>{
  }
  let cmd:QuoteCommand=d.command as QuoteCommand;const now=Date.now();if(d.command.kind==='confirm_inspection'){const s=await t.get(db.collection(COLLECTIONS.studioConfig()).doc(q.studioId));if(!s.exists||s.data()?.['tenantId']!==q.tenantId)throw new HttpsError('failed-precondition','Studio hours unavailable.');const agreement=q.operations[d.operationId]&&q.inspection?q.inspection:hoursAgreement(s.data()as StudioConfig,now);if(d.command.agreedVersion!==agreement.version)throw new HttpsError('aborted','Opening hours changed. Review them again.');cmd={kind:'confirm_inspection',agreement}}
  let goodTill:number|undefined;if(actor.role==='admin'&&['offer','reopen','extend','office_answer'].includes(cmd.kind)){const s=await t.get(db.collection(COLLECTIONS.studioConfig()).doc(q.studioId));goodTill=priceGoodTill(now,rulesInForce((s.data()??{})as StudioConfig))}
- try{const out=transitionQuote(q,actor,d.expectedVersion,d.operationId,cmd,now,goodTill);if(!out.replayed){t.set(ref,{...out.journey,updatedAt:new Date(now).toISOString()},{merge:true});t.set(ref.collection("actions").doc(d.operationId),{actorUid:u.uid,customerId:cid,role:actor.role,kind:cmd.kind,version:out.journey.version,at:new Date(now).toISOString(),...(cmd.kind==='answer'?{decision:cmd.decision,offerRevision:cmd.offerRevision,acknowledgeReferenceMismatch:cmd.acknowledgeReferenceMismatch===true}:{}),...(cmd.kind==='offer'?{offer:{...cmd.offer},scope:{...out.journey.scope},requestedReference:q.requestedReference??null}:{})});auditQuoteStep(t,u,q,out.journey,cmd.kind,{...(cmd.kind==='answer'||cmd.kind==='office_answer'?{decision:cmd.decision}:{}),...(cmd.kind==='office_answer'?{channel:cmd.channel}:{}),...((cmd.kind==='return_draft'||cmd.kind==='office_answer'||cmd.kind==='reopen')&&cmd.note?{note:cmd.note.trim()}:{})});}return view(out.journey)}catch(e){return domainError(e)}
+ // A car here for a free check: the team's lists show who has its price now.
+ const here=q.inspectionBookingId?(await t.get(db.collection(COLLECTIONS.jobs()).where('bookingId','==',q.inspectionBookingId).limit(1))).docs[0]:undefined;
+ try{const out=transitionQuote(q,actor,d.expectedVersion,d.operationId,cmd,now,goodTill);if(!out.replayed){const stage=priceStage(out.journey);if(here&&(here.data()['priceStage']??null)!==stage)t.update(here.ref,{priceStage:stage,updatedAt:new Date(now).toISOString()});t.set(ref,{...out.journey,updatedAt:new Date(now).toISOString()},{merge:true});t.set(ref.collection("actions").doc(d.operationId),{actorUid:u.uid,customerId:cid,role:actor.role,kind:cmd.kind,version:out.journey.version,at:new Date(now).toISOString(),...(cmd.kind==='answer'?{decision:cmd.decision,offerRevision:cmd.offerRevision,acknowledgeReferenceMismatch:cmd.acknowledgeReferenceMismatch===true}:{}),...(cmd.kind==='offer'?{offer:{...cmd.offer},scope:{...out.journey.scope},requestedReference:q.requestedReference??null}:{})});auditQuoteStep(t,u,q,out.journey,cmd.kind,{...(cmd.kind==='answer'||cmd.kind==='office_answer'?{decision:cmd.decision}:{}),...(cmd.kind==='office_answer'?{channel:cmd.channel}:{}),...((cmd.kind==='return_draft'||cmd.kind==='office_answer'||cmd.kind==='reopen')&&cmd.note?{note:cmd.note.trim()}:{})});}return view(out.journey)}catch(e){return domainError(e)}
  });
 });
 export const getServiceQuotes=onCall(options,async req=>{

@@ -10,6 +10,7 @@ import { statusLabel } from "../lib/status-label";
 import { Chips } from "./floor-view";
 import { Head, Note, Row, Rows, Sec } from "./office-kit";
 import { SidePanel } from "./SidePanel";
+import { WhatGoes } from "./RemovePanel";
 import { Said, useSaving } from "./use-saving";
 
 const PAGE = 40;
@@ -86,16 +87,7 @@ export function RecordsView({ data, today, onBack, onCheck, onRemove, onBringBac
       ) : null}
       <SidePanel open={open} title="Remove test entries" sub={words} onClose={() => setOpen(false)}
         foot={plan && !plan.stops.length ? <button type="button" className="of-go" disabled={busy} onClick={() => void remove()}>{busy ? "Removing" : `Remove ${lineOf(plan.records)}`}</button> : undefined}>
-        {plan?.stops.map((s) => <Note key={s} title="This cannot go yet">{s}</Note>)}
-        {plan ? <>
-          <Sec title="What goes"><Rows>{plan.counts.map((c) => <Row key={c.what} title={c.what} end={String(c.n)} tone="plain" />)}</Rows></Sec>
-          {plan.onlinePaise || plan.counterPaise ? <Sec title="Money in these"><Rows>
-            {plan.onlinePaise ? <Row title="Paid online" sub="Razorpay keeps its own record" end={formatPaise(plan.onlinePaise)} tone="late" /> : null}
-            {plan.counterPaise ? <Row title="Paid at the counter" end={formatPaise(plan.counterPaise)} tone="plain" /> : null}
-            {plan.returnedPaise ? <Row title="Given back" end={formatPaise(plan.returnedPaise)} tone="plain" /> : null}
-          </Rows></Sec> : null}
-          <Note title="Reports stop counting these">Day closes already done keep their totals. A copy is kept, so you can bring everything back.</Note>
-        </> : null}
+        <WhatGoes plan={plan} />
         {open ? <Said said={said?.ok ? null : said} /> : null}
       </SidePanel>
     </div>

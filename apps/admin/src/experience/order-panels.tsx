@@ -131,7 +131,7 @@ export function ProductPanel({ service, desk, services, open, onClose, save, onV
         {s ? null : <p className="of-soft">How many cars you can do with what is on the shelf. Customers then see In stock, or that you order it. Never the number.</p>}
         <Fold title="Vendor and cost">
           <Named name="Vendor" {...(!seller && vendor ? { hint: `${vendor.name} supplies this brand` } : {})}><select className="of-field" disabled={busy} value={seller} onChange={(e) => setSeller(e.target.value)}><option value="">By its brand</option>{desk.vendors.filter((v) => v.active || v.id === seller).map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select></Named>
-          <div className="of-pair">
+          <div className="of-pair of-pair--dates">
             <Named name="It costs us, ₹" hint="Only you see this"><input className="of-field" inputMode="decimal" disabled={busy} value={cost} onChange={(e) => setCost(e.target.value)} placeholder="For one car" /></Named>
             <Named name="Use before" hint="If it has a last date"><input className="of-field" type="date" disabled={busy} value={last} onChange={(e) => setLast(e.target.value)} /></Named>
           </div>

@@ -40,14 +40,16 @@ export function CustomerQuotePanel({quote,onChange,vehicleCategory,category,onBo
  const head = ended ? "This price has ended" : HEAD[quote.phase] ?? "Your quote request";
  const wanted = reference?.requestedWork?.trim() === ASK_STUDIO ? undefined : reference?.requestedWork || undefined;
  const scopeLine = asked || (quote.scope.coverage && ![title, reference?.name, reference?.requestedWork].includes(quote.scope.coverage) ? quote.scope.coverage : "");
- const included = offer ? offer.included.split(/\r?\n/).filter((line) => line.trim()) : [];
+ // The part and labour lines already say what is included, so the same words are not listed twice.
+ const sameWords = !!offer?.lines?.length && offer.included.trim() === offer.lines.map((l) => l.label).join(", ");
+ const included = offer && !sameWords ? offer.included.split(/\r?\n/).filter((line) => line.trim()) : [];
  return <View style={{ gap: 14 }}>
   <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
    <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
     <Text accessibilityRole="header" style={{ fontSize: 15, lineHeight: 20, fontWeight: "600", color: stage.ink }}>{compact ? title : head}</Text>
     {compact ? <T role="caption" tone="secondary">{[head, vehicleLabel].filter(Boolean).join(", ")}</T> : null}
    </View>
-   {offer ? <View accessible accessibilityLabel={`Quote version ${offer.revision}`} style={{ flexShrink: 0, paddingTop: 2 }}><T role="caption" tone="secondary">{`Version ${offer.revision}`}</T></View> : null}
+   {offer && offer.revision > 1 ? <View accessible accessibilityLabel={`Quote version ${offer.revision}`} style={{ flexShrink: 0, paddingTop: 2 }}><T role="caption" tone="secondary">{`Version ${offer.revision}`}</T></View> : null}
   </View>
   {ended ? <><T>Prices change, so we hold one for a few days. Ask again and we send you a new one.</T><Button label="Ask again" disabled={busy} onPress={() => void answer({ kind: "reopen" })} /></> : null}
   {quote.phase === "accepted" && !ended ? (quote.scope.serviceId && SERVICE_QUOTE_JOURNEY_READY && vehicleCategory && category && onBooked
@@ -70,14 +72,14 @@ export function CustomerQuotePanel({quote,onChange,vehicleCategory,category,onBo
    {reference ? <Button kind="quiet" label={referenceConsent ? "Product difference reviewed" : "Review product difference"} onPress={() => setReferenceConsent(!referenceConsent)} /> : null}
    <View style={{ flexDirection: "row", gap: 8 }}>
     <Answer main word="Accept" label="Accept this quote" disabled={busy || (!!reference && !referenceConsent)} onPress={() => void answer({ kind: "answer", decision: "accept", offerRevision: offer.revision, ...(reference ? { acknowledgeReferenceMismatch: referenceConsent } : {}) })} />
-    <Answer word="Check my car" label="Inspect my car first" disabled={busy} onPress={() => void answer({ kind: "answer", decision: "inspect", offerRevision: offer.revision })} />
+    {quote.findings ? null : <Answer word="Check my car" label="Inspect my car first" disabled={busy} onPress={() => void answer({ kind: "answer", decision: "inspect", offerRevision: offer.revision })} />}
     <Answer word="No" label="Decline quote" disabled={busy} onPress={() => void answer({ kind: "answer", decision: "decline", offerRevision: offer.revision })} />
    </View>
   </View> : null}
   {quote.phase === "inspection_requested" ? <>
    <QuoteHighlight icon="garage" title="Free walk-in inspection" />
    {terms ? <><QuoteInspectionHours hours={terms.hoursText} /><Button label="Confirm free walk-in" disabled={busy} onPress={() => void answer({ kind: "confirm_inspection", agreedVersion: terms.version })} /></>
-    : termsErr ? <><T tone="secondary">Opening hours could not be loaded.</T><Button kind="quiet" label="Try again" disabled={busy} onPress={() => setTermsErr(false)} /></> : <Loading label="Opening hours" />}
+    : termsErr ? <><T tone="secondary">Opening hours could not be loaded.</T><Button kind="quiet" label="Try again" disabled={busy} onPress={() => setTermsErr(false)} /></> : <Loading inside label="Opening hours" />}
   </> : null}
   {quote.phase === "inspection_confirmed" ? <>
    <QuoteHighlight icon="garage" title="Free inspection" detail="The team checks your car and tells you what it found" />

@@ -22,7 +22,8 @@ test("a signed-in customer opening checkout directly cannot enter the store", as
   await page.getByPlaceholder("someone@gmail.com").fill(`zzqa-store-gate-${info.project.name}-${info.retry}@autodeck-qa.test`);
   await page.getByRole("button", { name: "Dev sign-in", exact: true }).click();
   await expect(page).toHaveURL(/\/setup$/, { timeout: 30_000 });
-  await page.getByPlaceholder("Your name").fill("ZZ-QA Store Gate");
+  await page.getByLabel("Your name").fill("ZZ-QA Store Gate");
+  await page.getByLabel("Mobile number").fill("9800000077");
   await page.getByTestId("setup-continue").click();
   await expect(page).not.toHaveURL(/\/(?:login|setup)$/, { timeout: 30_000 });
   await page.goto(`${URLS.customer}/store/checkout`, { waitUntil: "domcontentloaded" });

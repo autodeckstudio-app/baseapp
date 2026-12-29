@@ -10,16 +10,17 @@ const h = vi.hoisted(() => {
     history: { state: null, replaceState: (_s: unknown, _u: string, url: string) => { const u = new URL(url, "https://app.autodeck.in"); w.location = { pathname: u.pathname, search: u.search, hash: u.hash }; } },
   };
   (globalThis as any).window = w;
-  return { w, storage, auth: { status: "unauthenticated" } as any, segments: ["(tabs)", "gifts"] as string[], replace: vi.fn(), setup: vi.fn() };
+  return { w, storage, auth: { status: "unauthenticated" } as any, segments: ["(tabs)", "gifts"] as string[], replace: vi.fn(), setup: vi.fn(), save: vi.fn(), noMobile: new Set<string>() };
 });
 vi.mock("../hooks/useAuth", () => ({ useAuth: () => h.auth }));
 vi.mock("expo-router", () => ({ useRouter: () => ({ replace: h.replace }), useSegments: () => h.segments, useLocalSearchParams: () => ({}) }));
 vi.mock("../lib/guest-browse", () => ({ isGuestBrowsing: () => false }));
 vi.mock("react-native", () => ({ View: (p: any) => React.createElement("View", p, p.children), TextInput: (p: any) => React.createElement("TextInput", p), ScrollView: (p: any) => React.createElement("ScrollView", null, p.children), KeyboardAvoidingView: (p: any) => React.createElement("KAV", null, p.children), Platform: { OS: "web" } }));
-vi.mock("../ui/kit", () => ({ ...Object.fromEntries(["Ambient", "Button", "Kicker", "Loading", "Pane", "T"].map((k) => [k, ({ children, ...p }: any) => React.createElement(k, p, children)])) }));
+vi.mock("../ui/kit", () => ({ ...Object.fromEntries(["Ambient", "Button", "Field", "Kicker", "Loading", "Pane", "T"].map((k) => [k, ({ children, ...p }: any) => React.createElement(k, p, children)])) }));
 vi.mock("../ui/LegalLinks", () => ({ LegalLinks: () => null }));
 vi.mock("@autodeck/ui/native", () => ({ useExperienceTheme: () => ({ colors: {}, name: "light" }) }));
-vi.mock("../lib/auth-service", () => ({ setupCustomerProfile: (...a: unknown[]) => h.setup(...a), refreshAuthToken: async () => undefined, rememberMyCustomerDocId: async () => undefined, setupCustomerId: (r: any) => r?.customerId ?? null, auth: {} }));
+vi.mock("../lib/auth-service", () => ({ mobileMissing: (id: string) => h.noMobile.has(id), saveMyMobile: (...a: unknown[]) => h.save(...a), signOut: vi.fn(), setupCustomerProfile: (...a: unknown[]) => h.setup(...a), refreshAuthToken: async () => undefined, rememberMyCustomerDocId: async () => undefined, setupCustomerId: (r: any) => r?.customerId ?? null, auth: {} }));
+const fill = (r: any, label: string, v: string) => act(async () => r.root.findAllByType("Field").find((f: any) => f.props.label === label).props.onChangeText(v));
 import { NavigationGuard } from "./NavigationGuard";
 import Setup from "../app/(auth)/setup";
 import { captureGiftLinkFromLocation, peekGiftLinkCode } from "../lib/gift-link";
@@ -77,7 +78,8 @@ it("a new customer finishing setup goes to the gift, not Home", async () => {
   openLink("https://app.autodeck.in/gifts?code=GW-JW37-PVEU");
   h.setup.mockResolvedValueOnce({ customer: null, customerId: null }).mockResolvedValue({ customerId: "c1" });
   let r: any; await act(async () => { r = create(<Setup />); });
-  await act(async () => r.root.findByType("TextInput").props.onChangeText("Asha"));
+  await fill(r, "Your name", "Asha");
+  await fill(r, "Mobile number", "98000 00001");
   await act(async () => r.root.findAllByType("Button").find((b: any) => b.props.label === "Continue").props.onPress());
   expect(h.replace).toHaveBeenCalledWith("/gifts");
   await act(async () => r.unmount());
@@ -85,7 +87,8 @@ it("a new customer finishing setup goes to the gift, not Home", async () => {
 it("a new customer without a gift link finishes setup on Home", async () => {
   h.setup.mockResolvedValueOnce({ customer: null, customerId: null }).mockResolvedValue({ customerId: "c1" });
   let r: any; await act(async () => { r = create(<Setup />); });
-  await act(async () => r.root.findByType("TextInput").props.onChangeText("Asha"));
+  await fill(r, "Your name", "Asha");
+  await fill(r, "Mobile number", "98000 00001");
   await act(async () => r.root.findAllByType("Button").find((b: any) => b.props.label === "Continue").props.onPress());
   expect(h.replace).toHaveBeenCalledWith("/(tabs)");
   await act(async () => r.unmount());
@@ -98,7 +101,7 @@ it("someone the team saved at the counter is told their account exists, then goe
   expect(h.setup).toHaveBeenCalledTimes(1);
   expect(h.setup).toHaveBeenCalledWith({ onlyKnown: true });
   expect(words(r)).toContain("Welcome back, Asha");
-  expect(r.root.findAllByType("TextInput")).toHaveLength(0);
+  expect(r.root.findAllByType("Field")).toHaveLength(0);
   expect(h.replace).not.toHaveBeenCalled();
   await act(async () => r.root.findByType("Button").props.onPress());
   expect(h.replace).toHaveBeenCalledWith("/gifts");
@@ -114,4 +117,31 @@ it("a customer we already know goes straight in, and an account under another em
   expect(words(r)).toContain("another Google email");
   expect(h.replace).not.toHaveBeenCalled();
   await act(async () => r.unmount());
+});
+it("someone new cannot go on without a mobile", async () => {
+  h.setup.mockResolvedValue({ customer: null, customerId: null });
+  let r: any; await act(async () => { r = create(<Setup />); });
+  await fill(r, "Your name", "Asha"); await fill(r, "Mobile number", "12345");
+  await act(async () => r.root.findByType("Button").props.onPress());
+  expect(words(r)).toContain("10 digit mobile");
+  expect(h.setup).toHaveBeenCalledTimes(1);
+  await act(async () => r.unmount());
+});
+it("a customer without a mobile is asked once, and a failed save never locks them out", async () => {
+  h.noMobile.add("c1"); h.save.mockReset().mockRejectedValueOnce(new Error("offline"));
+  h.auth = { status: "ready", user: { email: "a@example.com" }, claims: { role: "customer" }, customerDocId: "c1" };
+  const press = (r: any, label: string) => act(async () => r.root.findAllByType("Button").find((b: any) => b.props.label === label).props.onPress());
+  const r = await mountGuard();
+  await fill(r, "Mobile number", "+91 98000 00001");
+  expect(JSON.stringify(r.toJSON())).not.toContain("Continue for now");
+  await press(r, "Save");
+  expect(h.save).toHaveBeenCalledWith("c1", "+919800000001");
+  await press(r, "Continue for now");
+  expect(r.root.findAllByType("Field")).toHaveLength(0);
+  // The team opening the customer app is not asked.
+  h.auth = { ...h.auth, claims: { role: "studio" } };
+  const team = await mountGuard();
+  expect(team.root.findAllByType("Field")).toHaveLength(0);
+  h.noMobile.clear();
+  await act(async () => { r.unmount(); team.unmount(); });
 });

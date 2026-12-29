@@ -20,6 +20,7 @@ vi.mock('../lib/quotes-service', () => ({
   listenToAskedPrices: (_t: string, cb: any) => { cb(h.asked); return () => {}; },
   listenToSentPrices: (_t: string, cb: any) => { cb(h.sent); return () => {}; },
 }));
+vi.mock('../lib/orders-service', () => ({ orderAcceptedPrice: vi.fn(), getOrdersDesk: async () => ({ orders: [], stock: [{ id: 'svc', name: 'Pads', vendorId: 'v2', costPaise: 60000 }], vendors: [{ id: 'v1', name: 'First vendor', phone: '9100000001', brands: [], active: true }, { id: 'v2', name: 'Usual vendor', phone: '9100000002', brands: ['Brembo'], active: true }, { id: 'v3', name: 'No number', phone: null, brands: [], active: true }] }) }));
 import Page from '../app/(admin)/garage-prices/page';
 
 const flat = (n: any): string => (typeof n === 'string' ? n : Array.isArray(n) ? n.map(flat).join('|') : n?.children ? flat(n.children) : '');
@@ -138,4 +139,13 @@ it('a price that ended says so and can be kept open; one asked for again can go 
   const s = await mount(); await press(s, 'With customers');
   expect(text(s)).toContain('Ended'); await press(s, 'Tata Nexon'); await press(s, 'Keep this price?');
   expect(command()).toEqual({ kind: 'extend' });
+});
+
+it('before a price goes out, a vendor can be asked on WhatsApp, and our own cost is shown', async () => {
+  h.byPhase = { inspection_completed: [quote] };
+  const r = await mount(); await press(r, 'Tata Nexon'); expect(text(r)).not.toContain('Usual vendor');
+  await press(r, 'Not sure of the cost?');
+  expect(text(r)).toContain('It costs us'); expect(text(r)).toContain('600'); expect(text(r)).not.toContain('No number');
+  const asked = r.root.findAll((n: any) => n.type === 'a' && String(n.props.href).startsWith('https://wa.me/91')).map((n: any) => decodeURIComponent(n.props.href));
+  expect(asked[0]).toContain('9100000002'); expect(asked[0]).toContain('Brake pads, for a '); expect(asked[0]).not.toContain('Sample');
 });

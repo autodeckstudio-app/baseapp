@@ -8,11 +8,12 @@ import type { Booking, Payment, ServiceJob } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { adminCancelBooking, settleCancellationFee, settleManualRefund, type CancelSummary } from "../lib/bookings-service";
 import { formatPaise } from "../lib/format";
+import { CUSTOMER_ASKED } from "../lib/office-money";
 
 const CANCELLABLE = ["PENDING_VEHICLE", "STANDBY", "VEHICLE_RECEIVED"];
 
 type Choice = "charge" | "waive";
-const REASON: Record<Choice, string> = { waive: "Cancelled by the office", charge: "Customer asked to cancel" };
+const REASON: Record<Choice, string> = { waive: "Cancelled by the office", charge: CUSTOMER_ASKED };
 
 /** Admin-only cancel: one tap shows the money, the next one cancels. Nothing to type. The fee settle buttons come after. */
 export function CancelBookingPanel({ booking, job, compact = false }: { booking: Booking; job: ServiceJob | null; compact?: boolean }) {

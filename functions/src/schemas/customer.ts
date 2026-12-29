@@ -1,7 +1,10 @@
+import { MOBILE } from "@autodeck/core";
 import { z } from "zod";
 
 export const setupCustomerProfileSchema = z.object({
   name: z.string().min(2).max(100).trim().optional(),
+  /** Their own mobile, asked once in the app (owner, 29 Dec 2026): without it nobody can call or WhatsApp them. */
+  phone: z.string().regex(MOBILE).optional(),
   /** Only look: signs in someone we already know, and makes no new record for anyone else. */
   onlyKnown: z.boolean().optional(),
 }).strict();

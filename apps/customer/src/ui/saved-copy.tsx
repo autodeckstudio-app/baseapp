@@ -19,7 +19,7 @@ function SavedLists({ copy, papers = true }: { copy: SavedCopy; papers?: boolean
   const saved = (ms: number) => <T role="caption" tone="secondary">{`Saved ${when(ms)}`}</T>;
   return <View testID="saved-copy" style={{ gap: 22 }}>
     {copy.bookings.length ? <Section name="Bookings" side={copy.bookingsAt ? saved(copy.bookingsAt) : null}>
-      <Panel>{copy.bookings.map((b) => <PanelRow key={b.id} object="bookings" title={b.service} sub={`${formatDateShort(b.date)}, ${clockTime(b.time)}. ${b.car}. Code ${b.code}`} value={STATUS[b.status]} />)}</Panel>
+      <Panel>{copy.bookings.map((b) => <PanelRow key={b.id} object="bookings" title={b.service} sub={`${b.order ? b.order.sub : `${formatDateShort(b.date)}, ${clockTime(b.time)}`}. ${b.car}. Code ${b.code}`} value={b.order ? b.order.title : STATUS[b.status]} />)}</Panel>
     </Section> : null}
     {cars.map(([id, car]) => <Section key={id} name={`Papers for ${car.car}`} side={saved(car.at)}>
       <Panel>{car.rows.map((p) => <PanelRow key={p.id} object="document" title={p.name} sub={p.expiresOn ? `Valid until ${formatDateShort(p.expiresOn)}` : "No expiry date"} />)}</Panel>
@@ -27,8 +27,8 @@ function SavedLists({ copy, papers = true }: { copy: SavedCopy; papers?: boolean
   </View>;
 }
 
-/** Inside a screen that could not load: this customer's own saved bookings, or nothing. */
-export function SavedCopyPanel({ owner }: { owner: string }) {
+/** Inside a screen that could not load: this customer's own saved bookings, or only the one they opened, or nothing. */
+export function SavedCopyPanel({ owner, only }: { owner: string; only?: string | undefined }) {
   const [copy, setCopy] = useState<SavedCopy | null>(null);
   useEffect(() => {
     let alive = true;
@@ -36,7 +36,8 @@ export function SavedCopyPanel({ owner }: { owner: string }) {
     void readSavedCopy().then((c) => { if (alive && c?.owner === owner && c.bookings.length) setCopy(c); });
     return () => { alive = false; };
   }, [owner]);
-  return copy ? <SavedLists copy={copy} papers={false} /> : null;
+  const rows = copy?.bookings.filter((b) => !only || b.id === only) ?? [];
+  return copy && rows.length ? <SavedLists copy={{ ...copy, bookings: rows }} papers={false} /> : null;
 }
 
 /**

@@ -37,7 +37,7 @@ export function isOnBoard(j: ServiceJob, day: string, today: string): boolean {
   return j.status !== "CANCELLED" && (j.status !== "PENDING_VEHICLE" || j.scheduledDate <= today || earlyToday(j, today));
 }
 
-const COLUMN: Record<string, BoardKey> = { come: "coming", price: "waiting", ok: "waiting", bay: "waiting", start: "waiting", work: "working", dry: "working", final: "working", give: "ready", done: "ready" };
+const COLUMN: Record<string, BoardKey> = { come: "coming", price: "waiting", office: "waiting", ok: "waiting", leave: "ready", bay: "waiting", start: "waiting", work: "working", dry: "working", final: "working", give: "ready", done: "ready" };
 
 export function jobCard(j: ServiceJob, quote: VisitQuoteStatus, today: string, now: number): BoardCard {
   const t = todayCar(j, quote, now);
@@ -47,8 +47,8 @@ export function jobCard(j: ServiceJob, quote: VisitQuoteStatus, today: string, n
   if (j.dropOffDay === today && j.scheduledDate > today && t.step === "come") return { ...base, note: "This evening", tone: "plain", order: "119:00" };
   if (t.step === "come") return { ...base, note: j.scheduledDate < today ? `Was due ${shortDay(j.scheduledDate)}` : t.note, tone: j.scheduledDate < today ? "late" : "plain", order: j.scheduledDate < today ? `0${j.scheduledDate}` : `1${time24(j.scheduledAt)}` };
   if (t.late) return { ...base, note: t.note, tone: "late", order: `0${j.estimatedEndAt}` };
-  const words = { price: "Price needed", ok: "Customer is deciding", bay: isKeptOutside(j) ? startsWord(j, now) : "Waiting for a bay", start: "Not started", dry: t.note, final: "Final check", give: paid ? "Ready, paid" : "Ready, to pay", work: t.note || "Working" }[t.step];
-  return { ...base, note: words, tone: t.step === "price" ? "act" : t.step === "give" && paid ? "ok" : "plain", order: `1${j.estimatedEndAt}` };
+  const words = { price: "Price needed", office: "Price to check", leave: "Check is done", ok: "Customer is deciding", bay: isKeptOutside(j) ? startsWord(j, now) : "Waiting for a bay", start: "Not started", dry: t.note, final: "Final check", give: paid ? "Ready, paid" : "Ready, to pay", work: t.note || "Working" }[t.step];
+  return { ...base, note: words, tone: t.step === "price" || t.step === "office" ? "act" : t.step === "give" && paid ? "ok" : "plain", order: `1${j.estimatedEndAt}` };
 }
 
 /** The car record gives the name and colour; the saved label (which carries the plate) stands in until it loads. */
@@ -56,7 +56,7 @@ export const visitCarName = (v: VisitRequestRead, car: VehicleSnapshot | null | 
 
 export function visitCard(v: VisitRequestRead, car?: VehicleSnapshot | null): BoardCard {
   if (visitNotStarted(v)) return { key: v.id, column: "waiting", car: visitCarName(v, car), look: carLook(car), work: v.lines.map((l) => l.name).join(", ") || "Check-up", visit: v, progress: 0, note: "Here, not started", tone: "act", order: "0" };
-  const gone = v.status === "no_show" ? "Did not come" : v.status === "withdrawn" ? "Cancelled" : null;
+  const gone = v.status === "no_show" ? "Did not come" : null;
   return {
     key: v.id, column: "coming", car: visitCarName(v, car), look: carLook(car), work: v.lines.map((l) => l.name).join(", ") || "Check-up", visit: v, progress: 0,
     note: gone ?? WINDOW_SHORT[v.window], tone: gone ? "late" : "plain", order: `${gone ? "2" : "1"}${WINDOW_AT[v.window]}`,
@@ -72,10 +72,10 @@ export function intakeCard(i: VisitIntakeRead, car: VehicleSnapshot | null | und
   };
 }
 
-/** Cards in their columns; late and overdue cars first. A visit whose car has arrived is a job already, so it is not shown twice. */
+/** Cards in their columns; late and overdue cars first. A visit whose car has arrived is a job already, so it is not shown twice; a cancelled one is not coming. */
 export function boardOf(cards: BoardCard[]): Record<BoardKey, BoardCard[]> {
   const out: Record<BoardKey, BoardCard[]> = { coming: [], waiting: [], working: [], ready: [] };
-  for (const c of cards) if (c.visit?.status !== "arrived") out[c.column].push(c);
+  for (const c of cards) if (c.visit?.status !== "arrived" && c.visit?.status !== "withdrawn") out[c.column].push(c);
   for (const list of Object.values(out)) list.sort((a, b) => a.order.localeCompare(b.order) || a.key.localeCompare(b.key));
   return out;
 }

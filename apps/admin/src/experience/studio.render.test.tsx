@@ -33,10 +33,10 @@ describe("Studio", () => {
     expect(save).toHaveBeenCalledWith(expect.arrayContaining([{ dayOfWeek: 1, open: "09:00", close: "20:00", closed: false }]));
   });
   it("adds a day off once, and takes a bay out of use without renaming it", async () => {
-    const add = vi.fn(ok); const r = await draw(<DaysOffPanel days={["2027-01-14"]} open onClose={noop} add={add} remove={ok} />);
+    const add = vi.fn(ok); const booked = async (d: string) => (d === "2027-01-26" ? 2 : 0); const r = await draw(<DaysOffPanel days={["2027-01-14"]} open onClose={noop} add={add} remove={ok} booked={booked} />);
     const date = () => r.root.findAll((n) => n.type === "input" && n.props.type === "date")[0]!;
-    await act(async () => { date().props.onChange({ target: { value: "2027-01-14" } }); }); expect(button(r, "Add this day")!.props.disabled).toBe(true);
-    await act(async () => { date().props.onChange({ target: { value: "2027-01-26" } }); }); await act(async () => { r.root.findByType("form").props.onSubmit({ preventDefault() {} }); });
+    await act(async () => { date().props.onChange({ target: { value: "2027-01-14" } }); }); expect(button(r, "Add this day")!.props.disabled).toBe(true); expect(text(r)).toContain("No cars are booked that day.");
+    await act(async () => { date().props.onChange({ target: { value: "2027-01-26" } }); }); expect(text(r)).toContain("2 cars are booked that day"); await act(async () => { r.root.findByType("form").props.onSubmit({ preventDefault() {} }); });
     expect(add).toHaveBeenCalledWith("2027-01-26");
     const save = vi.fn(ok); const b = await draw(<BayPanel bay={{ id: "b", name: "Wash 1", bayType: "wash", active: true } as never} open onClose={noop} save={save} />);
     await press(b, "Take it out of use"); expect(save).toHaveBeenCalledWith({ bayId: "b", name: "Wash 1", bayType: "wash", active: false });

@@ -61,7 +61,7 @@ export function PeopleView(p: { people: Person[] | null; notice?: ReactNode; pla
   );
 }
 
-export function PersonPanel({ person, jobs, plan, open, onClose, onTwice }: { person: Person | null; /** This person's visits, newest first; null while they load. */ jobs: ServiceJob[] | null; plan: Membership | null; open: boolean; onClose: () => void; /** Find the other record of this person. */ onTwice?: () => void }) {
+export function PersonPanel({ person, jobs, plan, open, onClose, onTwice, onRemove }: { person: Person | null; /** This person's visits, newest first; null while they load. */ jobs: ServiceJob[] | null; plan: Membership | null; open: boolean; onClose: () => void; /** Find the other record of this person. */ onTwice?: () => void; onRemove?: () => void }) {
   if (!person) return null;
   const all = `/customers/${person.id}`;
   const owed = (jobs ?? []).filter(isToCollect);
@@ -76,7 +76,7 @@ export function PersonPanel({ person, jobs, plan, open, onClose, onTwice }: { pe
       </Sec>
       <Sec title="Club"><Rows>{plan ? <Row href={all} title={clubName(plan.tier)} sub={plan.endDate ? `Ends ${formatDate(plan.endDate)}` : ""} end="Open" /> : <Row href={all} title="No plan" end="Sell a plan" />}</Rows></Sec>
       {past.length ? <Sec title="Visits"><Rows>{past.map((j) => <Row key={j.id} href={`/jobs/${j.id}`} title={workName(j) || "Visit"} sub={lastVisitLabel(j.createdAt)} end={formatPaise(j.totalAmount)} tone="plain" />)}</Rows></Sec> : null}
-      <Rows><Row href={all} title="Everything about them" sub="Details, papers, bills, gifts, changes" end="Open" />{onTwice ? <Row onPress={onTwice} title="Saved twice?" sub="Join this with their other record" end="Find" /> : null}</Rows>
+      <Rows><Row href={all} title="Everything about them" sub="Details, papers, bills, gifts, changes" end="Open" />{onTwice ? <Row onPress={onTwice} title="Saved twice?" sub="Join this with their other record" end="Find" /> : null}{onRemove ? <Row onPress={onRemove} title="Remove this customer" sub="You can bring them back" end="Remove" /> : null}</Rows>
     </SidePanel>
   );
 }

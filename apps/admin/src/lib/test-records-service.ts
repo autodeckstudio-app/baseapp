@@ -13,6 +13,9 @@ export const restoreTestRecords = async (removalId: string): Promise<number> => 
 export const joinCustomers = async (a: string, b: string, key?: string): Promise<JoinPlan> => (await httpsCallable<{ customerIds: string[]; key?: string }, JoinPlan>(functions, "joinCustomers", { timeout: 120_000 })({ customerIds: [a, b], ...(key ? { key } : {}) })).data;
 export const keepCustomersApart = async (which: { customerIds: string[] } | { joinId: string }): Promise<void> => { await httpsCallable(functions, "keepCustomersApart", { timeout: 120_000 })(which); };
 
+/** One customer with everything of theirs. Without a key it only says what would go. */
+export const removeCustomer = (id: string, key?: string): Promise<RemovalPlan> => removeTestRecords({ customerIds: [id], bookingIds: [], walkinIds: [] }, key);
+
 /** Everything old that can wait on Today: buyers, cars for sale, papers, films a customer added. */
 export const getWaitingRecords = async (): Promise<WaitingRecord[]> => (await httpsCallable<Record<string, never>, { items: WaitingRecord[] }>(functions, "getWaitingRecords")({})).data.items;
 /** Takes these out in one go. A copy is kept: Customers, All records brings them back. */

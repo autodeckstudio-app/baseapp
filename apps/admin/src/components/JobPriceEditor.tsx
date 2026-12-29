@@ -1,5 +1,5 @@
 'use client';
-// Admin edit of this job's line prices (up or down) until a payment or invoice exists.
+// The first price of work that has none yet, and the price of one service on a shared visit. Every other car uses ChangeTotal.
 // The server re-checks everything. The catalogue and Sheet are not changed.
 import { useState } from "react";
 import { httpsCallable } from "firebase/functions";
@@ -9,15 +9,14 @@ import { functions } from "../lib/firebase";
 import { formatPaise } from "../lib/format";
 
 const rupees = (p: number) => (p / 100).toFixed(2).replace(/\.00$/, "");
-type In = { jobId: string; reason: string; mainPaise?: number; addOns?: { id: string; pricePaise: number }[]; extras?: { approvalId: string; unitPaise: number }[] };
+type In = { jobId: string; mainPaise?: number; addOns?: { id: string; pricePaise: number }[]; extras?: { approvalId: string; unitPaise: number }[] };
 
 export function JobPriceEditor({ job, approvals }: { job: ServiceJob; approvals: ApprovalRequest[] }) {
   const j = job as ServiceJob & { invoiceId?: string; visitInvoiceId?: string; settlementKind?: string; offlineSettlement?: { appliedPaise: number; officeReturnDuePaise: number } };
   const partialPaid = job.paymentStatus === "partial" && (j.offlineSettlement?.appliedPaise ?? 0) > 0 && !j.offlineSettlement?.officeReturnDuePaise;
-  const locked = (job.paymentStatus !== "unpaid" && !partialPaid) || ["DELIVERED", "CANCELLED"].includes(job.status) || !!j.invoiceId || !!j.visitInvoiceId || !!j.settlementKind || Boolean(job.combinedPayment);
+  const locked = (!job.visitId && job.totalAmount > 0) || (job.paymentStatus !== "unpaid" && !partialPaid) || ["DELIVERED", "CANCELLED"].includes(job.status) || !!j.invoiceId || !!j.visitInvoiceId || !!j.settlementKind || Boolean(job.combinedPayment);
   const [open, setOpen] = useState<string | null>(null);
   const [vals, setVals] = useState<Record<string, string>>({});
-  const [why, setWhy] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   if (locked) return null;
@@ -36,7 +35,7 @@ export function JobPriceEditor({ job, approvals }: { job: ServiceJob; approvals:
     return { ...r, next: p, bad: p === null };
   });
   const changed = parsed.filter((r) => r.next !== null && r.next !== r.current);
-  const ok = changed.length > 0 && !parsed.some((r) => r.bad) && why.trim().length >= 3;
+  const ok = changed.length > 0 && !parsed.some((r) => r.bad);
 
   async function save() {
     setBusy(true); setMsg(null);
@@ -45,8 +44,8 @@ export function JobPriceEditor({ job, approvals }: { job: ServiceJob; approvals:
       const addOns = changed.filter((r) => r.key.startsWith("a:")).map((r) => ({ id: r.key.slice(2), pricePaise: r.next as number }));
       const extras = changed.filter((r) => r.key.startsWith("x:")).map((r) => ({ approvalId: r.key.slice(2), unitPaise: r.next as number }));
       const fn = httpsCallable<In, { jobId: string }>(functions, "setJobPrices");
-      await fn({ jobId: job.id, reason: why.trim(), ...(main ? { mainPaise: main.next as number } : {}), ...(addOns.length ? { addOns } : {}), ...(extras.length ? { extras } : {}) });
-      setOpen(null); setVals({}); setWhy(""); setMsg("Price updated.");
+      await fn({ jobId: job.id, ...(main ? { mainPaise: main.next as number } : {}), ...(addOns.length ? { addOns } : {}), ...(extras.length ? { extras } : {}) });
+      setOpen(null); setVals({}); setMsg("Price updated.");
     } catch (e) { setMsg(e instanceof Error && e.message ? e.message : "Not saved. Try again."); }
     finally { setBusy(false); }
   }
@@ -78,10 +77,6 @@ export function JobPriceEditor({ job, approvals }: { job: ServiceJob; approvals:
           {r.bad ? <span className="of-error" role="alert">Enter an amount in rupees.</span> : null}
         </label>
       ))}
-      <label className="of-named">
-        <span className="of-label">Why?</span>
-        <input value={why} onChange={(e) => setWhy(e.target.value)} aria-label="Reason for the price change" />
-      </label>
       <div className="of-acts">
         <button className="of-btn" disabled={!ok || busy} onClick={() => void save()}>{busy ? "Saving" : "Save prices"}</button>
         <button className="of-btn" onClick={() => { setOpen(null); setMsg(null); }}>Cancel</button>

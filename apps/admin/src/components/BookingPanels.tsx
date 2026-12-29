@@ -68,7 +68,7 @@ export function BookingPanels({ booking, job, service, bayName, onError, compact
   }
 
   // An unpaid price request is ended with "Say no", so the cancel row would only repeat it.
-  const canDrop = booking.priceOnRequest === true && !job?.visitBayPause && booking.quoteStatus !== "approved" && booking.quoteStatus !== "declined" && ["PENDING", "CONFIRMED"].includes(booking.status) && (!booking.paymentStatus || booking.paymentStatus === "unpaid") && (!job || job.status === "PENDING_VEHICLE" || job.status === "STANDBY");
+  const canDrop = booking.priceOnRequest === true && !booking.inspectionQuoteId && !job?.visitBayPause && booking.quoteStatus !== "approved" && booking.quoteStatus !== "declined" && ["PENDING", "CONFIRMED"].includes(booking.status) && (!booking.paymentStatus || booking.paymentStatus === "unpaid") && (!job || job.status === "PENDING_VEHICLE" || job.status === "STANDBY");
   // A cancellation that needs a decision comes first; the plain cancel option stays last.
   const cancelWaits = booking.status === "CANCELLED";
   const cancel = <CancelBookingPanel booking={booking} job={job} compact={compact} />;
@@ -119,6 +119,7 @@ export function BookingPanels({ booking, job, service, bayName, onError, compact
       {booking.priceOnRequest === true && (
         <section className="of-card of-block">
           <span className="of-label">Price</span>
+          {booking.inspectionQuoteId ? <div className="of-acts"><a className="of-btn" href="/garage-prices">Open in Quotes</a></div> : <>
           <div className="of-kv"><span>{service ? productName(service.name, service.brand ?? null) : "Product"}</span><span>{booking.quoteStatus === "approved" ? "They said yes" : booking.quoteStatus === "quoted" ? "Waiting for their answer" : booking.quoteStatus === "declined" ? "They said no" : "Needs a price"}</span></div>
           {booking.quoteStatus !== "approved" && (
             <div className="of-acts">
@@ -130,7 +131,7 @@ export function BookingPanels({ booking, job, service, bayName, onError, compact
           <StaffQuoteDraftPanel bookingId={booking.id} quoteStatus={booking.quoteStatus} />
           <OfficeQuoteAnswer booking={booking} />
           {booking.quoteStatus === "quoted" && <><p className="of-soft">{booking.quoteExpiresAt ? `Open until ${formatDayLong(booking.quoteExpiresAt.slice(0, 10))}.` : "Send it again to give it an end date."}</p><p><a className="of-btn" href={`https://app.autodeck.in/bookings/${encodeURIComponent(booking.id)}`} target="_blank" rel="noopener noreferrer">Their answer page</a></p></>}
-
+          </>}
         </section>
       )}
 

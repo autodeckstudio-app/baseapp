@@ -48,7 +48,7 @@ export default function PricesToWrite(){
    {!READY?<Quiet>Not switched on yet.</Quiet>:null}
    {error?<Note bad>{error}</Note>:null}
    {message?<Note>{message}</Note>:null}
-   {!shown.length&&!error?<Quiet>{busy||loadedKey!==key?"Loading":"No cars here."}</Quiet>:null}
+   {!shown.length&&!error?<Quiet>{busy||loadedKey!==key?"Loading":phase==="inspection_confirmed"?"No cars coming.":phase==="inspection_arrived"?"No cars here.":"No price to write."}</Quiet>:null}
    {shown.map(q=>(
     <Section key={q.id} title={carName(q)}>
      <Panel>

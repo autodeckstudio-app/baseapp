@@ -12,6 +12,7 @@ type NeedBooking = {
   cancelCategories?: string[];
   priceOnRequest?: boolean;
   quoteStatus?: string | null;
+  inspectionQuoteId?: string;
   missedAt?: string | null;
   missCount?: number;
   noShowResolution?: string | null;
@@ -41,6 +42,6 @@ export function bookingNeed(b: NeedBooking): string | null {
   if (b.status === "CONFIRMED" && (orderIsHere(b) || b.checkOf && noTimeYet(b))) return "Pick a time";
   if (b.scheduledAt && needsNewTime({ ...b, status: String(b.status), scheduledAt: b.scheduledAt })) return "Needs a new time";
   if (b.rescheduleRequest?.status === "pending") return "Asked for a new time";
-  if (waitsForPrice(b)) return "Set a price";
+  if (waitsForPrice(b) && !b.inspectionQuoteId) return "Set a price"; // A free check is priced in Quotes.
   return null;
 }

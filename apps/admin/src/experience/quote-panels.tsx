@@ -6,12 +6,13 @@ import { useState, type ReactNode } from "react";
 import { closedByOffice, priceEnded, QUOTE_CHANNEL_LABEL, QUOTE_EVENT_LABEL, QUOTE_LINE_KIND_LABEL, QUOTE_PHASE_LABEL, askedWork, quoteDraftSubtotal, referenceServiceFamily, type Booking, type QuoteCommand, type QuoteDraftLine, type QuoteTimelineEntry, type Service } from "@autodeck/core";
 import { formatDate, formatPaise } from "../lib/format";
 import type { GaragePriceRow } from "../lib/office-queues";
-import type { HalfPaid } from "../lib/orders-service";
+import type { HalfPaid, OrdersDesk } from "../lib/orders-service";
 import type { ServiceQuote } from "../lib/quotes-service";
 import { DropRequest } from "../components/DropRequest";
 import { AnswerCard } from "./office-answer";
 import { sentAt } from "./garage-quotes";
 import { Fold, Named, Note, Row, Rows, Sec, Tick } from "./office-kit";
+import { askVendorWords, vendorFor } from "./order-desk";
 import { TakeHalf } from "./TakeHalf";
 import { SidePanel } from "./SidePanel";
 import { Said, useSaving } from "./use-saving";
@@ -121,7 +122,7 @@ export function offerFrom(q: ServiceQuote, d: Draft, services: Service[]): { com
 
 function OfferForm({ quote: q, services, busy, onSend, label }: { quote: ServiceQuote; services: Service[]; busy: boolean; onSend: (c: QuoteCommand) => void; label: string }) {
   const lines = q.draft?.state === "with_office" ? q.draft.lines : null;
-  const [d, setD] = useState<Draft>({ price: "", minutes: "", included: lines ? lines.map((l) => l.label).join(", ") : q.offer?.included ?? "", excluded: q.offer?.excluded ?? "", serviceId: "", mustOrder: q.offer?.mustOrder === true });
+  const [d, setD] = useState<Draft>({ price: "", minutes: "", included: lines ? lines.map((l) => l.label).join(", ") : q.offer?.included ?? "", excluded: q.offer?.excluded ?? "", serviceId: "", mustOrder: lines ? q.draft?.mustOrder === true : q.offer?.mustOrder === true });
   const [problem, setProblem] = useState("");
   const family = q.requestedReference ? referenceServiceFamily(q.requestedReference) : "ceramic";
   const time = <select className="of-field" aria-label="How long the work takes" disabled={busy} value={d.minutes} onChange={(e) => setD({ ...d, minutes: e.target.value })}><option value="">How long</option>{WORK_TIMES.map(([m, w]) => <option key={m} value={m}>{w}</option>)}</select>;
@@ -139,12 +140,31 @@ function OfferForm({ quote: q, services, busy, onSend, label }: { quote: Service
   );
 }
 
+/** Before a price goes out: what this costs us, if we have written it down, and a vendor to ask. The customer never sees it. */
+export function AskVendor({ serviceId, what, car, services, load }: { serviceId: string | null; what: string; car: string; services: Service[]; load: () => Promise<OrdersDesk> }) {
+  const [desk, setDesk] = useState<OrdersDesk | null>(null);
+  const [state, setState] = useState<"shut" | "loading" | "open" | "failed">("shut");
+  const open = () => { setState("loading"); load().then((d) => { setDesk(d); setState("open"); }, () => setState("failed")); };
+  if (!desk || state !== "open") return <Rows>{state === "loading" ? <Row title="Loading vendors" /> : <Row onPress={open} title="Not sure of the cost?" sub={state === "failed" ? "Vendors could not load. Try again." : "Ask a vendor first"} end="Ask" />}</Rows>;
+  const cost = serviceId ? desk.stock.find((s) => s.id === serviceId)?.costPaise ?? null : null, usual = serviceId ? vendorFor(serviceId, desk, services) : null;
+  const list = desk.vendors.filter((v) => v.active && v.phone).sort((a, b) => Number(b.id === usual?.id) - Number(a.id === usual?.id) || a.name.localeCompare(b.name));
+  return (
+    <Sec title="Ask a vendor">
+      <Rows>
+        {cost !== null ? <Row title="It costs us" sub="From your stock list" end={formatPaise(cost)} tone="plain" /> : null}
+        {list.map((v) => <a key={v.id} className="of-row" href={`https://wa.me/${(v.phone ?? "").replace(/\D/g, "")}?text=${encodeURIComponent(askVendorWords(what, car))}`} target="_blank" rel="noreferrer"><span className="of-row-in"><b>{v.name}</b>{v.brands.length ? <small>{v.brands.join(", ")}</small> : null}</span><em data-tone="act">WhatsApp</em></a>)}
+        {list.length ? null : <Row href="/orders" title="No vendor with a number yet" sub="Add them in Orders" end="Open" />}
+      </Rows>
+    </Sec>
+  );
+}
+
 export const quoteCar = (q: ServiceQuote) => [q.vehicle?.make, q.vehicle?.model].filter(Boolean).join(" ") || "Car";
 /** What the customer asked the price for. */
 export const quoteWork = (q: ServiceQuote) => (q.requestedReference ? [q.requestedReference.brand, q.requestedReference.name].filter(Boolean).join(" ") : q.service?.name ?? askedWork(q.scope.coverage).work);
 
 /** A price a customer asked for. */
-export function ServiceQuotePanel({ quote: q, services, open, onClose, send, load, reach, order }: { quote: ServiceQuote | null; /** Said yes to work we must order: the Office takes the half. */ order?: (q: ServiceQuote, method: HalfPaid) => Promise<unknown>; services: Service[]; open: boolean; onClose: () => void; send: (q: ServiceQuote, c: QuoteCommand) => Promise<unknown>; load: (key: HistoryKey) => Promise<PastQuote[]>; reach?: ReactNode }) {
+export function ServiceQuotePanel({ quote: q, services, open, onClose, send, load, reach, order, vendors }: { /** The vendors and our costs, read only when asked for. */ vendors?: () => Promise<OrdersDesk>; quote: ServiceQuote | null; /** Said yes to work we must order: the Office takes the half. */ order?: (q: ServiceQuote, method: HalfPaid) => Promise<unknown>; services: Service[]; open: boolean; onClose: () => void; send: (q: ServiceQuote, c: QuoteCommand) => Promise<unknown>; load: (key: HistoryKey) => Promise<PastQuote[]>; reach?: ReactNode }) {
   const { busy, said, run } = useSaving();
   if (!q) return null;
   const act = (c: QuoteCommand, done: string) => void run(() => send(q, c), done);
@@ -164,6 +184,7 @@ export function ServiceQuotePanel({ quote: q, services, open, onClose, send, loa
       <Said said={said} />
       {ended || again ? <Rows><Row onPress={() => { if (!busy) act({ kind: "extend" }, "Open again. They are told."); }} title={again ? "Same price is fine?" : "Keep this price?"} sub="It opens for a fresh set of days" end={again ? "Send it again" : "Keep it"} /></Rows> : null}
       {q.phase === "accepted" && q.offer?.mustOrder && order ? <TakeHalf totalPaise={q.offer.totalPaise} take={(method) => order(q, method)} /> : null}
+      {vendors && (q.phase === "requested" || q.phase === "inspection_completed") ? <AskVendor serviceId={q.scope.serviceId} what={waiting && draft ? draft.lines.filter((l) => l.kind === "part").map((l) => l.label).join(", ") || quoteWork(q) : quoteWork(q)} car={quoteCar(q)} services={services} load={vendors} /> : null}
       {waiting && draft ? <>{form("Send to the customer")}<SendBack busy={busy} onSend={(note) => act({ kind: "return_draft", draftRevision: draft.revision, note }, "Sent back to the team.")} /></>
         : q.phase === "requested" || q.phase === "inspection_completed" ? form("Send the price")
         : q.phase === "offered" && q.offer ? <><AnswerCard amount={q.offer.totalPaise} save={(yes, channel, note) => send(q, { kind: "office_answer", decision: yes ? "accept" : "decline", offerRevision: q.offer?.revision ?? 0, channel, note })} /><Fold title="Send a new price">{form("Send the new price")}</Fold></>

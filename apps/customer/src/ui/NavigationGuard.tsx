@@ -1,12 +1,14 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import { useRouter, useSegments } from "expo-router";
 import { useAuth } from "../hooks/useAuth";
+import { mobileMissing } from "../lib/auth-service";
 import { captureAuthReturn, consumeAuthReturn } from "../lib/auth-return";
 import { withoutCar } from "../lib/car-from-site";
 import { homeOrGiftRedeem } from "../lib/gift-link";
 import { isGuestBrowsing } from "../lib/guest-browse";
 import { Loading } from "./kit";
+import { MobileStep } from "./MobileStep";
 // Any signed-in account may use the customer app. Staff access stays additive.
 export function NavigationGuard({ children }: { children: React.ReactNode }) {
   const auth = useAuth();
@@ -15,6 +17,7 @@ export function NavigationGuard({ children }: { children: React.ReactNode }) {
   // Where a fresh sign-in is going. The remembered page can be read only once, and this effect runs again while
   // the router is still on its way out of (auth): without this the second run sent everyone to Home instead.
   const going = useRef<string | null>(null);
+  const [mobileAsked, setMobileAsked] = useState<string | null>(null);
 
   useEffect(() => {
     if (auth.status === "loading") return;
@@ -79,12 +82,19 @@ export function NavigationGuard({ children }: { children: React.ReactNode }) {
   // Cover the screen meanwhile so no (auth) or (tabs) screen can flash for a frame.
   // The navigator stays mounted underneath so router.replace keeps working.
   const leavingAuth = auth.status === "ready" && (segments as string[])[0] === "(auth)";
+  const who = auth.status === "ready" && auth.claims?.role === "customer" && (segments as string[])[0] !== "report" ? auth.customerDocId : null;
+  const askMobile = who && who !== mobileAsked && !leavingAuth && mobileMissing(who) ? who : null;
   return (
     <>
       {children}
       {leavingAuth ? (
         <View testID="auth-handoff-cover" style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0, zIndex: 100 }}>
           <Loading label="Loading your session" />
+        </View>
+      ) : null}
+      {askMobile && auth.status === "ready" ? (
+        <View testID="mobile-step" style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0, zIndex: 100 }}>
+          <MobileStep customerDocId={askMobile} email={auth.user.email} onDone={() => setMobileAsked(askMobile)} />
         </View>
       ) : null}
     </>

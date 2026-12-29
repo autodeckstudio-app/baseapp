@@ -220,8 +220,8 @@ export function ListRow({ look, title, sub, end, endSub, tone = "link", onPress,
       </View>
       {end ? (
         <View style={{ alignItems: "flex-end", flexShrink: 0, maxWidth: "46%" }}>
-          <Text numberOfLines={1} style={{ fontSize: 13, lineHeight: 20, fontWeight: "600", color: tone === "late" && !endSub ? floor.late : tone === "link" ? floor.link : floor.ink }}>{end}</Text>
-          {endSub ? <Text numberOfLines={1} style={{ fontSize: 12, lineHeight: 18, fontWeight: tone === "late" ? "600" : "400", color: tone === "late" ? floor.late : floor.soft }}>{endSub}</Text> : null}
+          <Text numberOfLines={1} style={{ fontSize: 13, lineHeight: 20, fontWeight: "600", color: tone === "late" ? floor.late : tone === "link" ? floor.link : floor.ink }}>{end}</Text>
+          {endSub ? <Text numberOfLines={1} style={{ fontSize: 12, lineHeight: 18, color: floor.soft }}>{endSub}</Text> : null}
         </View>
       ) : null}
     </>

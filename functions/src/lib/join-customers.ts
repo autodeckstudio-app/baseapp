@@ -98,7 +98,7 @@ export async function findJoin(db: Firestore, tenantId: string, aId: string, bId
     ...[a, b].map((s) => any([COLLECTIONS.accountDeletionRequests()], s, (d) => ["REQUESTED", "PROCESSING"].includes(String(d.get("status"))))),
   ]);
   const stops = [
-    ...(appA && appB ? ["Both sign in to the app with their own Google account, so they stay two customers."] : []),
+    ...(appA && appB ? ["Each signs in with a different Google account. Keep both, or remove the one they do not use."] : []),
     ...(sealA && sealB ? ["Both have a visit with several services on one bill, or a price they agreed to. Those records cannot move."] : []),
     ...(clubA && clubB ? ["Both have a Club plan. End one of them first."] : []),
     ...(leaveA || leaveB ? ["One of them asked to delete the account. Wait until that is done."] : []),

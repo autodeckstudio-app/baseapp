@@ -47,12 +47,14 @@ async function askRazorpay(p: Payment, provider: PaymentProvider): Promise<{ cap
 /** Finds out whether the money came, then saves it as paid or clears it. `keepOpen` only looks, and never closes. */
 export async function settleUnfinished(
   db: Firestore, payment: Payment,
-  i: { user: AuthorizedUser; nowMs?: number; keepOpen?: boolean; provider?: PaymentProvider },
+  i: { user: AuthorizedUser; nowMs?: number; keepOpen?: boolean; linkNow?: boolean; provider?: PaymentProvider },
 ): Promise<UnfinishedResult> {
   if (!isWaiting(payment)) return "done";
   const nowMs = i.nowMs ?? Date.now();
   if (isOpenOnline(payment)) {
-    if (nowMs - Date.parse(payment.updatedAt) < STILL_PAYING_MS) return "waiting";
+    // A sent link nobody opened can be closed at once: Razorpay refuses to close one that is being paid.
+    const onlyLink = i.linkNow && !!payment.razorpayPaymentLinkId && !payment.razorpayOrderId && !payment.priorOrderIds?.length;
+    if (!onlyLink && nowMs - Date.parse(payment.updatedAt) < STILL_PAYING_MS) return "waiting";
     const provider = i.provider ?? getPaymentProvider();
     const found = await askRazorpay(payment, provider);
     if (found.captured) {
@@ -86,6 +88,26 @@ export async function settleUnfinished(
     }
     return "closed" as const;
   });
+}
+
+/** The price of a car changes, so a payment request for the old amount is closed first. Money that did arrive stops the change. */
+export async function closeOldRequests(db: Firestore, job: Pick<ServiceJob, "id" | "tenantId" | "bookingId">, user: AuthorizedUser, provider?: PaymentProvider): Promise<void> {
+  const payments = db.collection(COLLECTIONS.payments());
+  const found = await Promise.all([payments.where("jobId", "==", job.id).get(), ...(job.bookingId ? [payments.where("bookingId", "==", job.bookingId).get()] : [])]);
+  const open = [...new Map(found.flatMap((r) => r.docs).map((d) => [d.id, d.data() as Payment])).values()].filter((p) => p.tenantId === job.tenantId && isWaiting(p));
+  const stop = (m: string): never => { throw new HttpsError("failed-precondition", m); };
+  for (const p of open) {
+    if (!isOpenOnline(p) && p.manualReference) stop("They told us they paid this already. Confirm or clear that payment first.");
+    let result: UnfinishedResult;
+    try { result = await settleUnfinished(db, p, { user, linkNow: true, ...(provider ? { provider } : {}) }); } catch (e) {
+      if (e instanceof HttpsError) throw e;
+      logger.error("The old payment link could not be closed", { paymentId: p.id, error: e instanceof Error ? e.message : String(e) });
+      return stop("The old payment link could not be closed. Nothing is changed. Try again in a minute.");
+    }
+    if (result === "waiting") stop("They may be paying the old price right now. Try again in 15 minutes.");
+    if (result === "paid") stop("They paid the old price just now, so it is saved as paid. Look at the payment again.");
+    if (result === "review") stop("Money came for this car that does not match. Look at it in Payments first.");
+  }
 }
 
 /** A visit that is still on may have been sent this link, so only a visit that ended is cleared without a tap. */

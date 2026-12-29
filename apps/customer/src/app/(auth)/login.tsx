@@ -24,6 +24,7 @@ import {
 import { Button, Kicker, T } from "../../ui/kit";
 import { useRouter } from "expo-router";
 import { consumeAuthReturn } from "../../lib/auth-return";
+import { signalHall } from "../../lib/studio-hall";
 import { startGuestBrowsing } from "../../lib/guest-browse";
 
 // Lets the auth browser session hand its result back to the app.
@@ -85,6 +86,7 @@ function WebGoogleButton({ onError }: { onError: (m: string | null) => void }) {
           onError(friendly(e));
           inFlight.current = false;
           setBusy(false);
+          signalHall("rest");
         };
         const ua = currentUserAgent();
         const touchPoints = typeof navigator === "undefined" ? 0 : ((navigator as Navigator & { maxTouchPoints?: number }).maxTouchPoints ?? 0);
@@ -98,6 +100,7 @@ function WebGoogleButton({ onError }: { onError: (m: string | null) => void }) {
           setBusy(false);
           return;
         }
+        signalHall("flash");
         if (isIosBrowser(ua, touchPoints)) {
           // Popups can never report back here; full-page redirect instead.
           // The page unloads on success and the guard routes in on return.
@@ -108,7 +111,7 @@ function WebGoogleButton({ onError }: { onError: (m: string | null) => void }) {
         // screen once the session is ready, so the login screen does not
         // flash back. The timer releases the button if that never happens.
         signInWithGooglePopup()
-          .then(() => { setTimeout(() => { inFlight.current = false; setBusy(false); }, 10000); })
+          .then(() => { setTimeout(() => { inFlight.current = false; setBusy(false); signalHall("rest"); }, 10000); })
           .catch((e: unknown) => {
             const code = (e as { code?: string } | null)?.code;
             if (shouldFallBackToRedirect(code)) {

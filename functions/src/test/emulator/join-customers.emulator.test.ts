@@ -5,6 +5,7 @@ import { getFirestore, type DocumentData } from "firebase-admin/firestore";
 import { FIRST_TENANT_ID as T } from "@autodeck/core";
 import { createWalkinCustomer } from "../../functions/auth/createWalkinCustomer.js";
 import { setupCustomerProfile } from "../../functions/auth/setupCustomerProfile.js";
+import { updateCustomerContact } from "../../functions/auth/updateCustomerContact.js";
 import { joinCustomers, keepCustomersApart } from "../../functions/customer/joinCustomers.js";
 import { getCustomerRecords } from "../../functions/office/test-records.js";
 import { createCheckoutOrder } from "../../functions/payment/createCheckoutOrder.js";
@@ -68,6 +69,34 @@ it("never links by an email Google has not verified, by mobile, or to someone wh
   expect(await w.google("b", {}, { onlyKnown: true })).toMatchObject({ customer: null, customerId: null });
   expect((await db.doc(`customers/${w.id("b")}`).get()).exists).toBe(false);
   expect(await w.google("b")).toMatchObject({ customerId: w.id("b"), isNew: true });
+});
+
+it("keeps the mobile a customer gives in the app, once, and shows Office which Google account each one is", async () => {
+  const w = world(), first = "+919800000011";
+  expect(await w.google("a", {}, { name: "Asha", phone: first })).toMatchObject({ isNew: true, customer: { phone: first } });
+  await w.google("a", {}, { phone: "+919800000012" });
+  expect(await read(`customers/${w.id("a")}`)).toMatchObject({ phone: first });
+  await expect(w.google("a", {}, { phone: "12345" })).rejects.toThrow();
+  // An older record without a mobile gets it the next time they open the app.
+  await w.app("b", { email: "", authUid: w.id("b") });
+  await w.google("b", {}, { phone: "+919800000013" });
+  expect(await read(`customers/${w.id("b")}`)).toMatchObject({ phone: "+919800000013", email: w.mail("b") });
+  const logs = await db.collection("auditLog").where("entityId", "==", w.id("b")).get();
+  expect(logs.docs.map((d) => d.get("action"))).toContain("customer.profile_updated");
+  // Two people who both sign in: Office sees the missing email, and that they stay two.
+  await getAuth().createUser({ uid: w.id("c"), email: w.mail("c"), emailVerified: true });
+  await w.app("c", { email: "" });
+  expect((await join(w.id("b"), w.id("c"))).stops).toEqual([expect.stringContaining("different Google account")]);
+  expect(await read(`customers/${w.id("c")}`)).toMatchObject({ email: w.mail("c") });
+});
+
+it("lets only the office correct a saved mobile", async () => {
+  const w = world(), save = (who: object, phone: string) => as(updateCustomerContact, who, { customerId: w.id("p"), phone });
+  await w.person("p");
+  await save(staff, "9800000021");
+  await expect(save(staff, "9800000022")).rejects.toThrow("Only the office");
+  await save(admin, "9800000022");
+  expect(await read(`customers/${w.id("p")}`)).toMatchObject({ phone: "+919800000022" });
 });
 
 it("joins every unused record with the same email at sign-in", async () => {
@@ -155,7 +184,7 @@ it("says plainly why two records cannot become one", async () => {
   const w = world(), why = async (a: string, b: string) => (await join(w.id(a), w.id(b))).stops.join(" ");
   await Promise.all([w.app("a"), w.app("b"), w.person("c"), w.person("d", { deletedAt: at }), w.put(`memberships/${w.id("m1")}`, { customerId: w.id("a"), status: "active" }), w.put(`memberships/${w.id("m2")}`, { customerId: w.id("c"), status: "pending" }),
     w.put(`visitBills/${w.id("b1")}`, { customerId: w.id("b") }), w.put(`carVisits/${w.id("b2")}`, { customerId: w.id("c") })]);
-  expect(await why("a", "b")).toContain("own Google account");
+  expect(await why("a", "b")).toContain("different Google account");
   expect(await why("a", "c")).toContain("Club plan");
   expect(await why("b", "c")).toContain("one bill");
   expect(await why("a", "d")).toContain("no longer in the list");

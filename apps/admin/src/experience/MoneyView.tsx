@@ -4,7 +4,7 @@
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import type { Payment, ServiceJob, ToCollectEntry } from "@autodeck/core";
-import { collectMessage, isWaiting, MONEY_FILTERS, needsConfirm, paidFor, waitingWords, wasReturned, type MoneyFilter, type MoneyRow } from "../lib/office-money";
+import { collectMessage, isWaiting, MONEY_FILTERS, needsConfirm, paidFor, waitingWords, wasReturned, type HeldForOrders, type MoneyFilter, type MoneyRow } from "../lib/office-money";
 import { workName } from "../lib/office-board";
 import { formatDate, formatDateTime, formatPaise } from "../lib/format";
 import { methodLabel, statusLabel } from "../lib/status-label";
@@ -26,7 +26,7 @@ export function MoneySwitch({ at }: { at: "today" | "month" | "bills" }) {
   return <nav className="of-seg" aria-label="Money">{go("today", "/payments", "Today")}{go("month", "/reports", "Month")}{go("bills", "/invoices", "Bills")}</nav>;
 }
 
-export function MoneyView(p: { rows: MoneyRow[] | null; error: boolean; filter: MoneyFilter; onFilter: (f: MoneyFilter) => void; search: string; onSearch: (q: string) => void; notices?: ReactNode; refunds?: ReactNode; taken: number; due: number | null; spent: number; onOpen: (o: MoneyRow["open"]) => void; onAdd: () => void; onClose: () => void; onMore?: (() => void) | undefined }) {
+export function MoneyView(p: { rows: MoneyRow[] | null; error: boolean; filter: MoneyFilter; onFilter: (f: MoneyFilter) => void; search: string; onSearch: (q: string) => void; notices?: ReactNode; refunds?: ReactNode; taken: number; due: number | null; spent: number; held?: HeldForOrders | null; onOpen: (o: MoneyRow["open"]) => void; onAdd: () => void; onClose: () => void; onMore?: (() => void) | undefined }) {
   const most = Math.max(p.taken, p.due ?? 0, p.spent, 1);
   const [head, line] = p.search.trim() ? ["Nothing found", "Try fewer letters."] : EMPTY[p.filter];
   return (
@@ -53,10 +53,16 @@ export function MoneyView(p: { rows: MoneyRow[] | null; error: boolean; filter: 
             <Way name="Spent" end={formatPaise(p.spent)} part={p.spent / most} />
           </div>
           <div className="of-pair"><button type="button" className="of-btn" onClick={p.onAdd}>Money out</button><button type="button" className="of-go" onClick={p.onClose}>Close the day</button></div>
+          <HeldRow held={p.held} />
         </div>
       </div>
     </div>
   );
+}
+
+/** Paid ahead for a product we still have to order or fit: ours only once the work is done. */
+export function HeldRow({ held }: { held: HeldForOrders | null | undefined }) {
+  return held?.paise ? <Rows><Row href="/orders" title="Held for orders" sub={`Paid ahead on ${held.orders} ${held.orders === 1 ? "order" : "orders"}`} end={formatPaise(held.paise)} /></Rows> : null;
 }
 
 /** A car that went home before it was paid for. */

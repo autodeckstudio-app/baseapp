@@ -11,6 +11,11 @@ describe("a customer's visits", () => {
     expect(ids(r.here)).toEqual(["open"]);
     expect(ids(r.past)).toEqual(["new", "old", "off"]);
   });
+  it("never says a car is here before it came; a car left the evening before is here", () => {
+    const r = visitRows([job("booked", { status: "PENDING_VEHICLE" }), job("order", { status: "PENDING_VEHICLE", waitingSince: "x", onOrder: true }), job("left", { status: "PENDING_VEHICLE", droppedOffAt: "x" })]);
+    expect(ids(r.here)).toEqual(["left"]);
+    expect(ids(r.coming).sort()).toEqual(["booked", "order"]);
+  });
   it("lists only a car that went home with money left to pay", () => {
     const r = visitRows([job("due", { paymentStatus: "unpaid" }), job("paid"), job("free", { paymentStatus: "unpaid", totalAmount: 0 }), job("part", { paymentStatus: "unpaid", visitId: "v1" }), job("here", { paymentStatus: "unpaid", status: "IN_PROGRESS" })]);
     expect(ids(r.unpaid)).toEqual(["due"]);

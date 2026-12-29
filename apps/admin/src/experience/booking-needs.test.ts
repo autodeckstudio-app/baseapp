@@ -14,6 +14,8 @@ describe("bookingNeed", () => {
   it("names an unpriced quote on an open booking", () => {
     expect(bookingNeed({ status: "REQUESTED", priceOnRequest: true })).toBe("Set a price");
     expect(bookingNeed({ status: "REQUESTED", priceOnRequest: true, quoteStatus: "quoted" })).toBeNull();
+    // The car is here for a free check: Quotes already lists it, so it is not asked for twice.
+    expect(bookingNeed({ status: "CONFIRMED", priceOnRequest: true, inspectionQuoteId: "q" })).toBeNull();
     expect(bookingNeed({ status: "CANCELLED", priceOnRequest: true })).toBeNull();
   });
   it("leaves ordinary bookings alone", () => {

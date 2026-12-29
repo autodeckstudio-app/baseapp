@@ -125,6 +125,8 @@ export interface ServiceJob {
   estimatedEndDate: string; // "YYYY-MM-DD" in studio TZ — == scheduledDate unless the job spans multiple days
   estimatedDurationMinutes: number; // snapshotted from service at job creation
   studioNotes: string | null;
+  /** A car here for a free check: who has the price now. Absent while the team still has to write it. Staff only. */
+  priceStage?: "office" | "customer" | "over" | null;
   additionalWorkDelta: number; // paise — sum of approved ApprovalRequests
   // Server-authoritative price snapshot, resolved at job creation from
   // (service, vehicleCategory) via the shared pricing engine. For a

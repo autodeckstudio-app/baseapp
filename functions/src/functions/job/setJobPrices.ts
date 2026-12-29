@@ -19,13 +19,14 @@ import { writeAuditLog } from "../../middleware/audit.js";
 import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import { setJobPricesSchema } from "../../schemas/job-price.js";
 import { applyPriceEdit, type PriceEditInput } from "../../lib/job-price-override.js";
+import { closeOldRequests } from "../../lib/unfinished-payment.js";
 import { assertWritesPrices } from "../../lib/roster.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 
 const fail = (m: string): never => { throw new HttpsError("failed-precondition", m); };
 const set = (o: Record<string, unknown> | undefined, ...keys: string[]) => keys.some((k) => o?.[k] !== undefined && o[k] !== null && o[k] !== false);
 
-export const setJobPrices = onCall({ region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
+export const setJobPrices = onCall({ region: "asia-south1", secrets: ["RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET"], enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
   assertRole(user, "studio", "admin");
   const data = validate(setJobPricesSchema, request.data);
@@ -34,6 +35,10 @@ export const setJobPrices = onCall({ region: "asia-south1", enforceAppCheck: sho
 
   const db = getFirestore();
   const jobRef = db.collection(COLLECTIONS.jobs()).doc(data.jobId);
+  if (user.claims.role === "admin") {
+    const seen = (await jobRef.get()).data() as ServiceJob | undefined;
+    if (seen && seen.tenantId === user.claims.tenantId && !seen.visitId && !["DELIVERED", "CANCELLED"].includes(seen.status) && seen.paymentStatus === "unpaid" && !seen.combinedPayment) await closeOldRequests(db, seen, user);
+  }
   await db.runTransaction(async (tx) => {
     const snap = await tx.get(jobRef);
     if (!snap.exists) throw new HttpsError("not-found", "Job not found.");
@@ -74,8 +79,8 @@ export const setJobPrices = onCall({ region: "asia-south1", enforceAppCheck: sho
     // incident: Save prices failed, job total stayed 0, payment impossible).
     const quoteStatus = booking?.["quoteStatus"];
     const staffPriced = booking?.["staffPricedQuote"] !== undefined && booking?.["staffPricedQuote"] !== null && booking?.["consultQuoteApproval"] === undefined;
-    if (quoteStatus === "quoted" || (quoteStatus === "approved" && !staffPriced)) fail("This booking has a customer-approved quote, advance, gift, membership or transport charge. Ask the office to review before changing the price.");
-    if (set(booking, "requiresPriceApproval", "consultQuoteApproval", "giftId", "membershipDiscountApplied", "settlementKind", "advancePaymentId", "combinedPayment", "transportSnapshot", "visitCancellationChargeId")) fail("This booking has a customer-approved quote, advance, gift, membership or transport charge. Ask the office to review before changing the price.");
+    if (quoteStatus === "quoted" || (quoteStatus === "approved" && !staffPriced)) fail("The customer agreed to this price, or it includes a gift, Club or pickup. Office can lower the total, or ask them for more.");
+    if (set(booking, "requiresPriceApproval", "consultQuoteApproval", "giftId", "membershipDiscountApplied", "settlementKind", "advancePaymentId", "combinedPayment", "transportSnapshot", "visitCancellationChargeId")) fail("The customer agreed to this price, or it includes a gift, Club or pickup. Office can lower the total, or ask them for more.");
     if ([...paysJob.docs, ...(paysBooking?.docs ?? [])].some((d) => !["failed", "cancelled"].includes(String(d.data()["status"])))) fail("A payment already exists for this job. Prices can only change before payment.");
     if (!invoices.empty) fail("This job already has an invoice. Prices can only change before that.");
     if (partialPaid) {
@@ -129,7 +134,7 @@ export const setJobPrices = onCall({ region: "asia-south1", enforceAppCheck: sho
       studioId: job.studioId,
       before: { totalAmount: job.totalAmount },
       after: { totalAmount: result.totalAmount },
-      metadata: { reason: data.reason, changes: result.changes, mode: partialPaid ? "raise_after_partial_payment" : "before_payment", ...(paidPaise !== null ? { paidPaise, balanceDuePaise: result.totalAmount - paidPaise } : {}) },
+      metadata: { ...(data.reason ? { reason: data.reason } : {}), changes: result.changes, mode: partialPaid ? "raise_after_partial_payment" : "before_payment", ...(paidPaise !== null ? { paidPaise, balanceDuePaise: result.totalAmount - paidPaise } : {}) },
     });
   });
   return { jobId: data.jobId };
