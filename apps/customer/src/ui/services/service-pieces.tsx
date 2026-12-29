@@ -20,10 +20,10 @@ const css = (o: object): ViewStyle => (web ? (o as ViewStyle) : {});
 
 /** The scene's picture. A new one fades in over the last, once it has arrived. */
 function ScenePictures({ src }: { src: string }) {
-  const [stack, setStack] = useState([src]), [here, setHere] = useState<string | null>(null);
+  const [stack, setStack] = useState([src]), [shown, setShown] = useState<string | null>(null);
   useEffect(() => setStack((old) => (old[old.length - 1] === src ? old : [...old.slice(-1), src])), [src]);
   if (!web) return null;
-  return <>{stack.map((s, i) => createElement("img", { key: s, src: s, alt: "", "aria-hidden": true, decoding: "async", draggable: false, onLoad: () => setHere(s), className: i === stack.length - 1 ? (here === s ? "st-rise" : "st-off") : undefined, style: { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: "50% 0" } }))}</>;
+  return <>{stack.map((s, i) => createElement("img", { key: s, src: s, alt: "", "aria-hidden": true, decoding: "async", draggable: false, onLoad: () => setShown(s), className: i === stack.length - 1 ? (shown === s ? "st-rise" : "st-off") : undefined, style: { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: "50% 0" } }))}</>;
 }
 
 export function WorkScene({ picture, look, waiting = false, title, sub, gutter, bar, children, testID, onSide }: { onSide?: ((step: 1 | -1) => void) | undefined; picture: ScenePicture; look: CarLook; /** The car is not known yet: the empty studio, never another car. */ waiting?: boolean; title: string; sub?: string | null; gutter: number; bar: ReactNode; children?: ReactNode; testID?: string }) {
