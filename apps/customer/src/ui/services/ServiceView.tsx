@@ -36,6 +36,7 @@ export interface ServiceViewProps {
   guest: boolean;
   /** The customer's own car, see carLook. */
   look: CarLook;
+  waiting?: boolean;
   car: { model: string; sized: boolean; colour: string | null } | null;
   reviews: ServiceReviews | null;
   /** Set only when the way back is not the last page. */
@@ -109,7 +110,7 @@ export function ServiceView(p: ServiceViewProps) {
   const specs = keramikSpecs(s.id), sourced = serviceManufacturerFacts(s), demo = protectsPaint(kind);
   const extra = (x: Service) => { if (!cart.has(x.id) && !cart.has(s.id) && !cart.toggle(s)) return; cart.toggle(x); };
   const swap = cart.swap;
-  return <Screen bottomClearance={DOCK_ROOM} onBack={p.onBack} scene={({ bar, gutter }) => <WorkScene testID="service-scene" picture={words.picture} look={p.look} title={headlineOf(s)} sub={own ? `${name}, ${s.brand} ${product}` : level && brand ? `${name}, ${brand} ${level.name}` : name} gutter={gutter} bar={bar} />}
+  return <Screen bottomClearance={DOCK_ROOM} onBack={p.onBack} scene={({ bar, gutter }) => <WorkScene testID="service-scene" picture={words.picture} look={p.look} waiting={!!p.waiting} title={headlineOf(s)} sub={own ? `${name}, ${s.brand} ${product}` : level && brand ? `${name}, ${brand} ${level.name}` : name} gutter={gutter} bar={bar} />}
     dock={<Dock testID="service-dock" price={price} sub={dock.sub} main={dock.main} other={dock.other} note={cart.note ? <SayLine text={swap ? `${cart.note} ${p.price(swap.better) ?? ""}`.trim() : cart.note} onClose={cart.hush} action={swap ? { label: "Swap", onPress: cart.takeSwap } : null} /> : null} />}>
     <Section name="What you get"><Ticks items={what.top} /></Section>
     {p.supply ? <Panel testID="service-supply"><PanelRow object="layers" title={p.supply === "stock" ? "In stock" : "We order this for your car"} sub={p.supply === "stock" ? "Ready for your car" : "You pick a time once it is here"} /></Panel> : null}

@@ -14,11 +14,13 @@ export const VEHICLE_SIZES: { value: VehicleCategory; label: string }[] = CAR_SE
 export function usePricingVehicle() {
  const auth=useAuth();const [source,setSource]=useState<{owner:string;vehicles:Vehicle[]}>({owner:"",vehicles:[]});
  const uid=listOwnerKey(auth)?.key??null;const tenant=auth.status==="ready"?auth.claims.tenantId:null;const owner=`${tenant}:${uid}`;const preferred=useVehiclePreference(uid,tenant);
- useEffect(()=>{setSource({owner,vehicles:[]});if(!uid||!tenant)return;let active=true;const stop=listenToMyVehicles(uid,tenant,vs=>{if(active)setSource({owner,vehicles:vs.filter(v=>!v.deletedAt)})},()=>{if(active)setSource({owner,vehicles:[]})});return()=>{active=false;stop()}},[uid,tenant]);
+ useEffect(()=>{setSource({owner:"",vehicles:[]});if(!uid||!tenant)return;let active=true;const stop=listenToMyVehicles(uid,tenant,vs=>{if(active)setSource({owner,vehicles:vs.filter(v=>!v.deletedAt)})},()=>{if(active)setSource({owner,vehicles:[]})});return()=>{active=false;stop()}},[uid,tenant]);
  const vehicles=source.owner===owner?source.vehicles:[];const vehicle=vehicles.find(v=>v.id===preferred)??vehicles[0]??null;
  /** Picks the car for every page. Only a car on this account can be chosen. */
  const choose=(id:string)=>{const scope=vehiclePreferenceOwner(uid,tenant);if(scope&&vehicles.some(v=>v.id===id))void setVehiclePreference(scope,id).catch(()=>undefined)};
- return {vehicle,vehicles,choose,category:normalizeSegment(vehicle?.category),label:segmentLabel(vehicle?.category)};
+ /** The cars of a signed-in customer are still on their way, so no other car stands in for theirs. */
+ const waiting=auth.status==="loading"||!!uid&&!!tenant&&source.owner!==owner;
+ return {vehicle,vehicles,waiting,choose,category:normalizeSegment(vehicle?.category),label:segmentLabel(vehicle?.category)};
 }
 
 export function useVehiclePrices(services: Service[], category: VehicleCategory | null) {
