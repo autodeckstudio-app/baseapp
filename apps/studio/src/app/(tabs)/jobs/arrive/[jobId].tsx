@@ -116,7 +116,7 @@ export default function CarArrivalScreen() {
           {marks === "some" ? <TextInput label="Where are they?" value={damage} onChangeText={(v) => { setDamage(v); setError(null); }} maxLength={500} multiline placeholder="Scratch on the left door" /> : null}
         </Section>
       </FloorPage>
-      {wide ? null : <Dock>{buttons}</Dock>}
+      {wide ? null : <Dock step>{buttons}</Dock>}
     </View>
   );
 }

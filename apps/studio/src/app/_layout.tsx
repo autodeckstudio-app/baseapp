@@ -13,13 +13,14 @@ import { colors, floor, isNightPalette, watchMode, RouteErrorBoundary } from "@a
 import { installWebFonts, AutoExperienceThemeProvider } from "@autodeck/ui/native";
 
 installWebFonts();
+installTouch();
 connectCarList(async () => (await httpsCallable<unknown, { added: CarAddition[] }>(functions, "getCarList", { timeout: 15000 })({})).data.added);
 import { useAuth } from "../hooks/useAuth";
 import { connectCarList, loadCarList } from "@autodeck/ui/car-list";
 import { CheckUpSender } from "../components/CheckUpsOnPhone";
 import { ContractUpdateBanner } from "../components/ContractUpdateBanner";
 import { OfflineBanner } from "@autodeck/ui/native";
-import { registerOfflineShell } from "@autodeck/ui/web";
+import { installTouch, registerOfflineShell } from "@autodeck/ui/web";
 import { staffPush } from "../lib/alerts-service";
 
 function NavigationGuard({ children }: { children: React.ReactNode }) {

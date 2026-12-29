@@ -16,7 +16,7 @@ import { httpsCallable } from "firebase/functions";
 import type { CarAddition } from "@autodeck/core";
 import { connectCarList } from "@autodeck/ui/car-list";
 import { functions } from "../lib/firebase";
-import { registerOfflineShell } from "@autodeck/ui/web";
+import { installTouch, registerOfflineShell } from "@autodeck/ui/web";
 import { AutoExperienceThemeProvider, useExperienceTheme, installWebFonts } from "@autodeck/ui/native";
 import { CustomerAuthProvider, useAuth } from "../hooks/useAuth";
 import { NavigationGuard } from "../ui/NavigationGuard";
@@ -31,6 +31,7 @@ import { CustomerSessionBoundary } from "../ui/CustomerSessionBoundary";
 import { ErrorBoundary } from "../ui/ErrorBoundary";
 
 installWebFonts();
+installTouch();
 connectCarList(async () => (await httpsCallable<unknown, { added: CarAddition[] }>(functions, "getCarList", { timeout: 15000 })({})).data.added);
 
 // Direct process.env reads only: Expo's web export inlines each access, so a

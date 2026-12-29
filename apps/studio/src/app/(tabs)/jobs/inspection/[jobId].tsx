@@ -123,7 +123,7 @@ export default function InspectionScreen() {
         </Section>
         {wide ? finish : null}
       </DeskPage>
-      {!wide && finish ? <Dock>{finish}</Dock> : null}
+      {!wide && finish ? <Dock step>{finish}</Dock> : null}
       <Sheet open={confirming} title="Finish this check?" onClose={() => setConfirming(false)}>
         <Quiet>You cannot change it after this.</Quiet>
         {error ? <Note bad>{error}</Note> : null}

@@ -1,20 +1,24 @@
 // The bar at the bottom of a page that ends in one action: the price on the left, one black button on the right.
-import { useEffect, type ReactNode } from "react";
+// It sits over the navigation, which stays in reach. Only a step (booking, paying, adding a car) takes the whole edge.
+import { useCallback, type ReactNode } from "react";
 import { Platform, Pressable, Text, View, type ViewStyle } from "react-native";
 import { stage, stageHeading } from "@autodeck/ui/tokens";
-import { coverNav } from "../lib/nav-scroll";
+import { useFocusEffect } from "expo-router";
+import { NAV_ROOM, coverNav } from "../lib/nav-scroll";
 import { Ring, Rolling, SwapWords, mv } from "./touches";
 
 const web = Platform.OS === "web";
 const css = (o: object): ViewStyle => (web ? (o as ViewStyle) : {});
 
 export interface DockAction { label: string; onPress: () => void; disabled?: boolean; /** Working on it: the button stays, a second tap does nothing. */ busy?: boolean; /** What it says meanwhile: "Booking". */ doing?: string; /** The step before this one just worked: a ring closes into a tick beside the words. */ done?: boolean }
-export const DOCK_ROOM = 92;
+export const STEP_ROOM = 92;
+export const DOCK_ROOM = STEP_ROOM + NAV_ROOM;
 
 /** The bar itself, for a page whose last step is not a price and a button: the message box. */
-export function DockBar({ children, testID = "dock" }: { children: ReactNode; testID?: string | undefined }) {
-  useEffect(coverNav, []);
-  return <View testID={testID} style={{ position: "absolute", left: 0, right: 0, bottom: 0, zIndex: 5, alignItems: "center", backgroundColor: `${stage.panel}F7`, ...css({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" }), borderTopWidth: 1, borderTopColor: stage.line, paddingBottom: (web ? "env(safe-area-inset-bottom)" : 0) as unknown as number }}>
+export function DockBar({ children, testID = "dock", step = false }: { children: ReactNode; testID?: string | undefined; step?: boolean | undefined }) {
+  // Pages stay in the app while another is open, so this follows the open page, not the bar's life.
+  useFocusEffect(useCallback(() => (step ? coverNav() : undefined), [step]));
+  return <View testID={testID} style={{ position: "absolute", left: 0, right: 0, bottom: 0, zIndex: 5, alignItems: "center", backgroundColor: `${stage.panel}F7`, ...css({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" }), borderTopWidth: 1, borderTopColor: stage.line, paddingBottom: (web ? `calc(${step ? 0 : NAV_ROOM}px + env(safe-area-inset-bottom))` : step ? 0 : NAV_ROOM) as unknown as number }}>
     <View style={{ width: "100%", maxWidth: 600, paddingHorizontal: 20, paddingVertical: 10, gap: 8 }}>{children}</View>
   </View>;
 }
@@ -26,9 +30,9 @@ export function DockButton({ label, onPress, disabled, busy, doing = "One moment
   </Pressable>;
 }
 
-/** It takes the navigation's place while the page is open. `note` is what has to be read before the button. */
-export function Dock({ price, sub, note, main, other, testID }: { price: string | null; sub?: string | null; note?: ReactNode; main: DockAction; other?: DockAction | null; testID?: string | undefined }) {
-  return <DockBar testID={testID}>
+/** `step`: one step of booking, paying or adding, so the navigation makes way. `note` is what has to be read before the button. */
+export function Dock({ price, sub, note, main, other, testID, step }: { price: string | null; sub?: string | null; note?: ReactNode; main: DockAction; other?: DockAction | null; testID?: string | undefined; step?: boolean | undefined }) {
+  return <DockBar testID={testID} step={step}>
     {note}
     <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
       <View style={{ flex: 1, minWidth: 0 }}>

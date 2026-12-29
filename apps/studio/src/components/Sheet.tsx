@@ -1,9 +1,10 @@
-// One sheet that rises from the bottom, for a short choice or a few details. Closes on Close, on the dark area and on Escape.
+// One sheet that rises from the bottom, for a short choice or a few details. Closes on Close, on the dark area, on Escape and when it is dragged down.
 import { createElement, useEffect, useRef, useState, type ReactNode } from "react";
 import { Modal, Platform, Pressable, ScrollView, Text, View } from "react-native";
 import { floor } from "@autodeck/ui/tokens";
 import { installFloorMotion } from "./floor-motion";
-import { heading } from "./floor-kit";
+import { dragDown } from "@autodeck/ui/web";
+import { heading, mark } from "./floor-kit";
 
 installFloorMotion();
 const OFF_MS = 200;
@@ -20,7 +21,7 @@ export function Sheet({ open, title, onClose, children }: { open: boolean; title
   }, [open]);
   if (!open && !shown) return null;
   const off = open ? "" : "-off";
-  const layer = (name: string, style: object, inside: ReactNode) => Platform.OS === "web" ? createElement("div", { className: `${name}${off}`, style }, inside) : <View style={style}>{inside}</View>;
+  const layer = (name: string, style: object, inside: ReactNode) => Platform.OS === "web" ? createElement("div", { className: `${name}${off}`, style, ...(name === "ad-sheet" ? { ref: dragDown } : {}) }, inside) : <View style={style}>{inside}</View>;
   return (
     <Modal transparent visible animationType="none" onRequestClose={onClose}>
       {/* While it slides away nothing on it can be tapped. */}
@@ -31,7 +32,7 @@ export function Sheet({ open, title, onClose, children }: { open: boolean; title
             <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 14, paddingBottom: 28, gap: 14 }}>
               <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
                 <Text accessibilityRole="header" numberOfLines={2} style={{ ...heading(18), flex: 1 }}>{kept.current.title}</Text>
-                <Pressable accessibilityRole="button" onPress={onClose} style={{ minHeight: 44, minWidth: 44, justifyContent: "center", alignItems: "flex-end" }}><Text style={{ fontSize: 13, fontWeight: "600", color: floor.soft }}>Close</Text></Pressable>
+                <Pressable {...mark("close")} accessibilityRole="button" onPress={onClose} style={{ minHeight: 44, minWidth: 44, justifyContent: "center", alignItems: "flex-end" }}><Text style={{ fontSize: 13, fontWeight: "600", color: floor.soft }}>Close</Text></Pressable>
               </View>
               {kept.current.children}
             </ScrollView>

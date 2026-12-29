@@ -3,6 +3,8 @@
 import { Modal, Pressable, ScrollView, Text, View } from "react-native";
 import type { Vehicle } from "@autodeck/core";
 import { useExperienceTheme } from "@autodeck/ui/native";
+import { dragDown } from "@autodeck/ui/web";
+import { mark } from "./touches";
 import { L } from "../lib/i18n";
 import { CarMark } from "./CarMark";
 import { formatPlate } from "./kit";
@@ -13,10 +15,10 @@ export function CarPicker({ visible, cars, selectedId, onPick, onAdd, onClose }:
   return <Modal visible transparent animationType="fade" onRequestClose={onClose}>
     <View style={{ flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(10,10,12,.5)" }}>
       <Pressable accessibilityRole="button" accessibilityLabel="Close car list" onPress={onClose} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
-      <View testID="car-picker" accessibilityViewIsModal style={{ width: "100%", maxWidth: 560, maxHeight: "80%", alignSelf: "center", borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: colors.canvas, padding: 20, paddingBottom: 32, gap: 16 }}>
+      <View ref={dragDown} testID="car-picker" accessibilityViewIsModal style={{ width: "100%", maxWidth: 560, maxHeight: "80%", alignSelf: "center", borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: colors.canvas, padding: 20, paddingBottom: 32, gap: 16 }}>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
           <Text accessibilityRole="header" style={{ fontSize: 15, lineHeight: 20, fontWeight: "700", letterSpacing: -0.4, color: colors.textPrimary }}><L>Which car?</L></Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={{ minWidth: 44, minHeight: 44, alignItems: "flex-end", justifyContent: "center" }}><Text style={{ fontSize: 13, fontWeight: "500", color: colors.textSecondary }}><L>Close</L></Text></Pressable>
+          <Pressable {...mark("close")} accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={{ minWidth: 44, minHeight: 44, alignItems: "flex-end", justifyContent: "center" }}><Text style={{ fontSize: 13, fontWeight: "500", color: colors.textSecondary }}><L>Close</L></Text></Pressable>
         </View>
         <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 10 }}>
           {cars.map((v) => {

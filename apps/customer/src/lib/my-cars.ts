@@ -44,6 +44,12 @@ export function paperRows(papers: Array<{ id: string; kind: string; title?: stri
   }).sort((a, b) => a.at - b.at).map(({ at: _at, ...r }) => r);
 }
 
+/** The car after (1) or before (-1) this one, round and round. Undefined with one car: its picture has nothing to swipe to. */
+export function besideCar(cars: ReadonlyArray<{ id: string }>, id: string | null | undefined, open: (id: string) => void): ((step: 1 | -1) => void) | undefined {
+  if (cars.length < 2) return undefined;
+  return (step) => { const next = cars[(Math.max(0, cars.findIndex((c) => c.id === id)) + step + cars.length) % cars.length]; if (next) open(next.id); };
+}
+
 /** Car page tabs, in design order. */
 export const CAR_TABS = ["overview", "protection", "papers", "history"] as const;
 export type CarTab = (typeof CAR_TABS)[number];

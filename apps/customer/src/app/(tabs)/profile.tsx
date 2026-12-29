@@ -40,7 +40,7 @@ export default function YouScreen() {
     return () => { active = false; stop(); };
   }, [ownerId, tenantId, key]);
 
-  if (auth.status !== "ready") return <Loading />;
+  if (auth.status !== "ready") return <Loading tab />;
   const mine = plan?.key === key ? plan.plan : null;
   const washes = mine ? cardState(mine, todayInIndia()) : null;
   const go = (path: string) => () => router.navigate(path as never);

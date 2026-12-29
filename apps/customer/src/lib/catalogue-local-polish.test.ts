@@ -1,12 +1,5 @@
 import { describe,it,expect } from 'vitest';
 import fs from 'node:fs';
-import {swipeTarget} from './segment-swipe-core';
-const source=fs.readFileSync(new URL('../app/(tabs)/catalogue/index.tsx',import.meta.url),'utf8');
-const imagery=fs.readFileSync(new URL('./imagery.ts',import.meta.url),'utf8');
-describe('Services local polish',()=>{
- it('swipes categories without wrapping or vertical capture',()=>{const keys=['all','wash','coatings','ppf','garage','mods','pickup'];expect(swipeTarget(keys,'all',-120,5)).toBe('wash');expect(swipeTarget(keys,'wash',120,5)).toBe('all');expect(swipeTarget(keys,'all',120,0)).toBeNull();expect(swipeTarget(keys,'wash',60,140)).toBeNull();});
-});
-
 describe('unified local navigation spacing',()=>{
  const read=(p:string)=>fs.readFileSync(new URL(p,import.meta.url),'utf8');
  it('one shared safe-area bottom reserve replaces nested100px fillers',()=>{expect(read('../ui/floor.tsx')).toContain('env(safe-area-inset-bottom)');expect(read('../ui/kit.tsx')).toContain('bottom={bottomClearance}');expect(read('../ui/HomeScene.tsx')).not.toContain('paddingBottom: 100');expect(read('../app/(tabs)/garage/index.tsx')).not.toContain('paddingBottom: 100');});

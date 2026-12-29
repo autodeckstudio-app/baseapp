@@ -10,7 +10,7 @@ vi.mock('../../../lib/store-service', () => ({
   getStoreCatalogue: () => h.catalogue(), placeStoreOrder: (i: any) => h.place(i), listMyStoreOrders: () => h.orders(), cancelStoreOrder: (id: string) => h.cancel(id),
   storeErrorText: (e: any) => e.message,
 }));
-vi.mock('../../../ui/Dock', () => ({ DOCK_ROOM: 92, Dock: (p: any) => React.createElement('Dock', { price: p.price, sub: p.sub, ...p.main }) }));
+vi.mock('../../../ui/Dock', () => ({ DOCK_ROOM:152,STEP_ROOM:92, Dock: (p: any) => React.createElement('Dock', { price: p.price, sub: p.sub, ...p.main }) }));
 vi.mock('../../../ui/kit', () => ({
   ...Object.fromEntries(['Button', 'Field', 'Kicker', 'Loading', 'Notice', 'PageHeader', 'Pane', 'Row', 'Screen', 'SectionTitle', 'T', 'LinkAction'].map((n) => [n, (p: any) => React.createElement(n, p, p.children, n === 'Screen' ? p.dock : null)])),
   rupees: (p: number) => `₹${(p / 100).toLocaleString('en-IN')}`,

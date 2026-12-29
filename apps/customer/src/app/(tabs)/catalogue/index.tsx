@@ -19,6 +19,7 @@ import { needsFreeCheck } from "../../../lib/service-cart";
 import { areaPath, areaView, asksForPrice, type AreaKey, type Level } from "../../../lib/services-area";
 import { currentServices, pathParams, referenceChoices, referencePlacement, routePath, type ServicesPath } from "../../../lib/services-navigation";
 import { usePricingVehicle, useVehiclePrices, servicePriceText } from "../../../lib/vehicle-size";
+import { besideCar } from "../../../lib/my-cars";
 import { CarPicker } from "../../../ui/CarPicker";
 import { NavIcon } from "../../../ui/NavIcon";
 import { Ghost, Panel, PanelRow } from "../../../ui/floor";
@@ -99,7 +100,7 @@ export default function ServicesScreen() {
   const now = { ...view, level: level ?? view.level };
   const search = <Pressable accessibilityRole="button" accessibilityLabel="Search services" onPress={() => router.navigate("/(tabs)/search")} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center", ...(guest ? { marginRight: 8 } : {}) }}><NavIcon name="search" size={22} color={stage.onNight} cut={stage.night} /></Pressable>;
   return <Screen appBar="Services" tab scrollIdentity={now.area} barTrailing={search} bottomClearance={bar ? 150 : 96} dock={bar}
-    scene={({ bar: top, gutter }) => <ServicesAreaScene view={now} look={look} waiting={cars.waiting} tried={tried} gutter={gutter} bar={top} onArea={toArea} onTry={setTried} />}>
+    scene={({ bar: top, gutter }) => <ServicesAreaScene view={now} look={look} waiting={cars.waiting} tried={tried} gutter={gutter} bar={top} onArea={toArea} onTry={setTried} onSide={besideCar(cars.vehicles, car?.id, cars.choose)} />}>
     {trouble}
     {guest ? <Panel testID="guest-bar"><PanelRow object="club" title="Starting prices" sub="Sign in for your car’s price" word="Sign in" onPress={() => requireSignIn(router)} /></Panel> : null}
     {waiting ?? <ServicesArea p={p} view={now} car={guest ? null : car?.model || null} paint={paint} colour={car?.color ?? null}

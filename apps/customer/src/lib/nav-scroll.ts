@@ -1,5 +1,7 @@
-// Whether a page shows its own bar at the bottom.
-/** A page with its own bar at the bottom (price and one button) takes the navigation's place while it is open. */
+// When the navigation makes way, and how much of the bottom edge it takes.
+/** The navigation and the space round it. */
+export const NAV_ROOM = 60;
+/** A step (booking, paying, adding a car) takes the navigation's place while its page is the open one. */
 const coverSubs = new Set<() => void>();
 let covers = 0;
 export const navCovered = (): boolean => covers > 0;

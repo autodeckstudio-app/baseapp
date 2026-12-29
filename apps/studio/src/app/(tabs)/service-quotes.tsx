@@ -44,7 +44,7 @@ export default function PricesToWrite(){
  const shown=loadedKey===key?rows:[],mayPrice=!me||writesPrices(me);
  return (
   <DeskPage title="Prices" sub="Cars here for a free check first" right={READY?<TextLink label="Refresh" disabled={busy} onPress={()=>void load()}/>:null} top={<PricesSwitch page="/(tabs)/service-quotes"/>}>
-   <Segment label="Which cars to show" disabled={busy} value={phase} options={STAGES} onChange={p=>{setPhase(p);setRows([]);setCursor(null);}}/>
+   <Segment tabs label="Which cars to show" disabled={busy} value={phase} options={STAGES} onChange={p=>{setPhase(p);setRows([]);setCursor(null);}}/>
    {!READY?<Quiet>Not switched on yet.</Quiet>:null}
    {error?<Note bad>{error}</Note>:null}
    {message?<Note>{message}</Note>:null}

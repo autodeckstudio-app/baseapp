@@ -28,7 +28,7 @@ import {customerErrorCopy} from '../../../lib/server-error';
 import { MyCarsScene, MyCarsView, carSub } from "../../../ui/MyCarsView";
 import { CarPicker } from "../../../ui/CarPicker";
 import { ShowOff } from "../../../ui/ShowOff";
-import { comingUp, paperRows } from "../../../lib/my-cars";
+import { besideCar, comingUp, paperRows } from "../../../lib/my-cars";
 import { carLine } from "../../../lib/car-line";
 import { careRings } from "../../../lib/home-care";
 import { buildCarePlan } from "../../../lib/care-plan";
@@ -127,7 +127,7 @@ export default function GarageScreen() {
     return () => clearTimeout(t);
   }, [auth.status, retryTick, vehicles]);
 
-  if (!vehicles && !error && !ownerMissing) return <Loading label="Opening your cars" />;
+  if (!vehicles && !error && !ownerMissing) return <Loading tab label="Opening your cars" />;
   async function confirmDeletePermanently() {
     if (!deleting||archiveLock.current) return;
     const scopeOwner=ownerKey,gen=archiveGeneration.current;const current=()=>ownerRef.current===scopeOwner&&archiveGeneration.current===gen;archiveLock.current=true;
@@ -166,6 +166,7 @@ export default function GarageScreen() {
   const dates = car ? comingUp({ cars: [{ id: car.id, name }], papers: carPapers, club: plan ? { name: plan.tier ?? "Club", endDate: plan.endDate } : null }) : [];
   return (
     <Screen tab appBar="My cars" {...(car ? { scene: (frame: { bar: ReactNode; gutter: number }) => <MyCarsScene look={carLook(car)} name={name} plate={formatPlate(car.registrationNumber)} gutter={frame.gutter} bar={frame.bar}
+      onSide={besideCar(list, carId, (next) => void setActiveVehicle(next, uid, tenantId))}
       main={live ? { label: "Follow the visit", icon: "watch", onPress: follow, testID: "car-follow" } : { label: "Show it off", icon: "share", onPress: () => setShowing(true), testID: "car-show-off" }}
       other={list.length > 1 ? { label: "Change car", icon: "swap", onPress: () => setPicking(true), testID: "car-change" } : { label: "Add a car", icon: "plus", onPress: addCar, testID: "garage-add" }} /> } : { header: <ObjectHeader object="garage" title="My cars" /> })}>
       <View style={{ gap: metrics.tabGap }}>

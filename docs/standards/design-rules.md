@@ -152,6 +152,12 @@ Ready, Handed over.
 - No live driver map. No photos at every job stage. Never show the number of
   bays. Show the studio photo whole, never cropped. Use the real AutoDeck logo.
 
+- **Navigation and fingers.** The navigation is on every page; a page's own button bar sits above it. It makes
+  way only for a step: booking, paying, adding a car, taking a car in. A side swipe does what tapping the next tab
+  does, a swipe on a car's picture shows the customer's next car, a pop-up from the bottom drags closed, and
+  pulling down on a main page loads it again. All of it lives in `packages/ui/src/web/touch.ts`: mark the part,
+  write no gesture code in a page. Payment pop-ups never close by dragging.
+
 ## Not copying
 
 - Magnetic buttons, cards that tilt under the finger, liquid effects: heavy on

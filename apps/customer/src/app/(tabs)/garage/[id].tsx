@@ -4,7 +4,6 @@ import { Dock, DOCK_ROOM } from "../../../ui/Dock";
 import { Panel, PanelRow, Section } from "../../../ui/floor";
 import { PickBox } from "../../../ui/choices";
 import {formatGarageDate as formatDate} from "../../../lib/garage-date";
-import{useSegmentSwipe}from"../../../lib/segment-swipe";
 import { validAppliedDate, todayStudioDate } from "../../../lib/applied-date";
 import { listOwnerKey } from "../../../lib/owner-key";
 import { visitAlso, visitServices, visitTitle } from "../../../lib/visit-services";
@@ -15,7 +14,7 @@ import { RecordDetails } from "../../../ui/RecordDetails";
 import { shareStoryHtml, shareStoryReady } from "../../../lib/share-story";
 import { buildCarePlan } from "../../../lib/care-plan";
 import { FileUploader, DateField, SelectField } from "../../../ui/inputs"; // DateField: calendar-valid date choice, no free-text dates // DateField: calendar-valid date choice, no free-text dates
-import { VEHICLE_SIZES } from "../../../lib/vehicle-size";
+import { VEHICLE_SIZES, usePricingVehicle } from "../../../lib/vehicle-size";
 import { validateDocument, documentReference } from "../../../lib/document-validation";
 import { useState, useEffect, useRef, createElement } from "react";
 import { Alert, Image, Linking, Platform, View } from "react-native";
@@ -33,7 +32,7 @@ import { TabPills } from "../../../ui/TabPills";
 import { db } from "../../../lib/firebase";
 import { updateVehicle, archiveVehicle, uploadVehiclePhoto, uploadVehicleRc, removeVehicleImage, type VehiclePhotoBody } from "../../../lib/vehicle-service";
 import { metrics } from "../../../lib/metrics";
-import { HeadRow } from "../../../ui/stage";
+import { HeadRow, useSideSwipe } from "../../../ui/stage";
 import { CarThumb } from "../../../ui/CarThumb";
 import { listenToJobsForVehicle } from "../../../lib/job-service";
 import { listenToVehicleProtections, updateMyProtection } from "../../../lib/protection-service";
@@ -53,7 +52,7 @@ import { listenToInvoicesForVehicle } from "../../../lib/invoice-service";
 import { getServiceCatalogue } from "../../../lib/catalogue-service";
 import { getMyBookings } from "../../../lib/booking-service";
 import { useAuth } from "../../../hooks/useAuth";
-import { CAR_TABS, carTabFromParam, type CarTab } from "../../../lib/my-cars";
+import { besideCar, carTabFromParam, type CarTab } from "../../../lib/my-cars";
 import { HistoryVisitRow } from "../../../ui/HistoryVisitRow";
 import { buildUpcoming, buildHistory, hasArrived, countLabel } from "../../../lib/car-timeline";
 import { eWarrantyCards, protectionMilestones, type DeclaredInput, type WarrantyInput } from "../../../lib/protection-plan";
@@ -181,8 +180,9 @@ export default function VehicleDetailScreen() {
   // Garage is split into three flat tabs (Gauri basket item 10, per the liked mockup):
   // Overview (default), Protection, Papers, History. Nothing renders in two places.
   const [tab, setTab] = useState<CarTab>(() => carTabFromParam(tabQ));
-  const tabRef=useRef(tab);tabRef.current=tab;
-  const detailSwipe=useSegmentSwipe(CAR_TABS,()=>tabRef.current,setTab);
+  // The other cars of this customer: a swipe on this one's name opens the next, unless something here is being filled in.
+  const cars = usePricingVehicle();
+  const side = useSideSwipe("car-page", editing || docOpen || docEditing || protEdit ? undefined : besideCar(cars.vehicles, id, (next) => { cars.choose(next); router.setParams({ id: next }); }));
 
   useEffect(() => {
     if (mockDetail) {
@@ -574,10 +574,11 @@ export default function VehicleDetailScreen() {
   const carActions = !editing && !docOpen && !docEditing && !protEdit && !confirmingArchive
     ? <GarageDetailActions onEdit={() => { setTab("overview"); setEditing(true); }} onRemove={() => setConfirmingArchive(true)} /> : null;
   const showBookBar = !editing && !docOpen && !docEditing && !protEdit && !confirmingArchive;
+  const dock = showBookBar ? tab === "papers" ? <Dock price={null} sub={papers.length ? null : "RC, insurance, PUC"} main={{ label: "Add a paper", onPress: () => { setDocNotice(null); setDocOpen(true); } }} />
+    : <Dock price={null} main={{ label: tab === "protection" ? "See film and ceramic" : `Book for this ${vehicle.model}`, onPress: () => router.navigate("/(tabs)/catalogue") }} /> : null;
   return (
-    <View style={{ flex: 1 }}>
-    <Screen onBack={originBack} bottomClearance={showBookBar ? DOCK_ROOM : 96}
-      header={<View style={{ gap: space.line }}>
+    <Screen onBack={originBack} bottomClearance={showBookBar ? DOCK_ROOM : 96} dock={dock}
+      header={<View {...side} style={{ gap: space.line }}>
         <HeadRow title={editing ? `Edit ${vehicle.make} ${vehicle.model}` : `${vehicle.make} ${vehicle.model}`} sub={heroFacts.filter((f) => f.value && f.value !== "-").map((f) => f.value).join(", ")} trailing={carActions} />
         {mockDetail ? null : <Plate value={vehicle.registrationNumber} />}
       </View>      }
@@ -586,9 +587,9 @@ export default function VehicleDetailScreen() {
       {!editing && (newPhoto || vehicle.photoUrl) ? <View testID="car-photo" style={{ height: 190, borderRadius: metrics.cardRadius, overflow: "hidden" }}>
         {newPhoto ? (Platform.OS === "web" ? createElement("img", { src: newPhoto.previewUrl, alt: "New car photo", style: { width: "100%", height: 190, objectFit: "cover", display: "block" } }) : <Image source={{uri:newPhoto.previewUrl}} accessibilityLabel="New car photo" style={{width:"100%",height:190}} resizeMode="cover" />) : <CarThumb car={vehicle} height={190} radius={0} />}
       </View> : null}
-      <View testID="garage-detail-swipe-area" {...(!editing&&!docOpen&&!docEditing&&!protEdit?detailSwipe.handlers:{})} style={[{gap:20},!editing&&!docOpen&&!docEditing&&!protEdit?detailSwipe.style:null]}>
+      <View style={{ gap: 20 }}>
       {!editing&&confirmingArchive?<Notice title="Remove from your garage?" body="Service history stays on record." action={<View style={{gap:12}}><Button label="Hold to remove car" hold kind="danger" onPress={()=>void handleArchiveConfirmed()}/><Button label="Keep it" kind="quiet" onPress={()=>setConfirmingArchive(false)}/></View>}/>:null}
-      {!editing ? <TabPills tabs={[{ key: "overview", label: "Overview" }, { key: "protection", label: "Protection" }, { key: "papers", label: "Papers" }, { key: "history", label: "History" }]} value={tab} onChange={setTab} /> : null}
+      {!editing ? <TabPills still={docOpen || !!docEditing || !!protEdit} tabs={[{ key: "overview", label: "Overview" }, { key: "protection", label: "Protection" }, { key: "papers", label: "Papers" }, { key: "history", label: "History" }]} value={tab} onChange={setTab} /> : null}
       {tab === "overview" ? (
       <>
       {!editing && expiredDocs.length > 0 ? (
@@ -861,8 +862,5 @@ export default function VehicleDetailScreen() {
 
       </View>
     </Screen>
-    {showBookBar ? tab === "papers" ? <Dock price={null} sub={papers.length ? null : "RC, insurance, PUC"} main={{ label: "Add a paper", onPress: () => { setDocNotice(null); setDocOpen(true); } }} />
-      : <Dock price={null} main={{ label: tab === "protection" ? "See film and ceramic" : `Book for this ${vehicle.model}`, onPress: () => router.navigate("/(tabs)/catalogue") }} /> : null}
-    </View>
   );
 }

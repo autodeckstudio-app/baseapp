@@ -1,6 +1,6 @@
 import { ObjectHeader } from "../../../ui/ObjectHeader";
 import { useCarsEntry } from "../../../hooks/useCarsEntry";
-import { Dock, DOCK_ROOM } from "../../../ui/Dock";
+import { Dock, STEP_ROOM } from "../../../ui/Dock";
 import { Choice, Choices, Facts } from "../../../ui/choices";
 import { Section } from "../../../ui/floor";
 import { readPendingListing, writePendingListing, clearPendingListing } from "../../../lib/cars-pending";
@@ -156,10 +156,10 @@ export default function SellScreen() {
   );
   const back = step > 0 && !uncertain ? { label: "Back", onPress: () => { setError(null); setFieldErrors({}); setStep(step - 1); }, disabled: busy } : null;
   const dock = uncertain
-    ? <Dock price={null} sub={`${uncertain.photoPaths.length} photos sent, not confirmed`} main={uncertain.operationId ? { label: "Send it again", busy: busy && busyAction === "retry", disabled: busy, onPress: () => void retrySaved() } : { label: "Check saved listings", busy: busy && busyAction === "check", disabled: busy, onPress: () => void checkSaved() }} />
-    : <Dock price={null} sub={phase ?? `Step ${step + 1} of 3`} other={back} main={step === 2 ? { label: "Send to the studio", busy, disabled: restoring, onPress: () => void submit() } : { label: "Continue", onPress: next }} />;
+    ? <Dock step price={null} sub={`${uncertain.photoPaths.length} photos sent, not confirmed`} main={uncertain.operationId ? { label: "Send it again", busy: busy && busyAction === "retry", disabled: busy, onPress: () => void retrySaved() } : { label: "Check saved listings", busy: busy && busyAction === "check", disabled: busy, onPress: () => void checkSaved() }} />
+    : <Dock step price={null} sub={phase ?? `Step ${step + 1} of 3`} other={back} main={step === 2 ? { label: "Send to the studio", busy, disabled: restoring, onPress: () => void submit() } : { label: "Continue", onPress: next }} />;
   return (
-    <Screen onBack={originBack} header={header} bottomClearance={DOCK_ROOM} scrollIdentity={`step-${step}`} dock={dock}>
+    <Screen onBack={originBack} header={header} bottomClearance={STEP_ROOM} scrollIdentity={`step-${step}`} dock={dock}>
       {step===0 && garage.length > 0 && <Section name="Which car?">
         <Choices label="Which car?">
           {garage.map((v) => <Choice key={v.id} title={sellCarLabel(v)} sub={v.registrationNumber ? formatPlate(v.registrationNumber) : null} on={picked === v.id} onPress={() => { setPicked(v.id); setF((p) => ({ ...p, ...sellPrefillFromVehicle(v) })); setFieldErrors({}); }} />)}

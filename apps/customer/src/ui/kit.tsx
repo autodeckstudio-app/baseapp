@@ -1,7 +1,7 @@
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { metrics, cardBox } from "../lib/metrics";
 import { NavIcon, type NavIconName } from "./NavIcon";
-import { FreshPage, Ring, mv } from "./touches";
+import { FreshPage, Ring, mark, mv } from "./touches";
 import { useReduceMotion } from "../lib/reduce-motion";
 // Customer app building blocks on the AutoDeck experience theme: the dark
 // studio ground, one warm amber light, glass panes for the raised layer.
@@ -205,9 +205,9 @@ export function Screen({
   if (!focused) return null;
   return (
     <FreshPage.Provider value={fresh}><Ambient>
-      <View testID="screen-safe-area" style={{flex:1,paddingTop:safeTop}}>
+      <View testID="screen-safe-area" {...mark("page")} style={{flex:1,paddingTop:safeTop}}>
       {top ? <NightBand><StageHead gutter={gutter} bar={appBarRow} pinned><View style={{ gap: space.line }}>{header}{top}</View></StageHead></NightBand> : null}
-      {scroll ? <ScrollView style={{...(Platform.OS==="web"?{backgroundImage:stageArt.page} as object:{backgroundColor:stage.silver}),...(viewportBottomInset?{marginBottom:viewportBottomInset}:{})}} showsVerticalScrollIndicator={false} testID="screen-scroll" ref={scrollRef} scrollEventThrottle={16} onLayout={restoreOffset} onContentSizeChange={restoreOffset} onScrollBeginDrag={cancelRestore} onTouchStart={cancelRestore} {...(Platform.OS==='web'?{onWheel:cancelRestore}:{})} onScroll={(e) => {if(!scrollActive.current)return;const y=e.nativeEvent.contentOffset.y;const target=offsets.current.get(scrollIdentity)??0;if(restorePending.current){if(Math.abs(y-target)>1)return;restorePending.current=false;}offsets.current.set(scrollIdentity,y)}} contentContainerStyle={{ flexGrow: 1 }}><ScreenScrollCheckpointContext.Provider value={checkpoint}><ScreenScrollContext.Provider value={()=>{restorePending.current=false;offsets.current.set(scrollIdentity,0);scrollRef.current?.scrollTo({y:0,animated:true})}}>{content}</ScreenScrollContext.Provider></ScreenScrollCheckpointContext.Provider></ScrollView> : content}
+      {scroll ? <ScrollView {...(tab ? mark("pull") : {})} style={{...(Platform.OS==="web"?{backgroundImage:stageArt.page} as object:{backgroundColor:stage.silver}),...(viewportBottomInset?{marginBottom:viewportBottomInset}:{})}} showsVerticalScrollIndicator={false} testID="screen-scroll" ref={scrollRef} scrollEventThrottle={16} onLayout={restoreOffset} onContentSizeChange={restoreOffset} onScrollBeginDrag={cancelRestore} onTouchStart={cancelRestore} {...(Platform.OS==='web'?{onWheel:cancelRestore}:{})} onScroll={(e) => {if(!scrollActive.current)return;const y=e.nativeEvent.contentOffset.y;const target=offsets.current.get(scrollIdentity)??0;if(restorePending.current){if(Math.abs(y-target)>1)return;restorePending.current=false;}offsets.current.set(scrollIdentity,y)}} contentContainerStyle={{ flexGrow: 1 }}><ScreenScrollCheckpointContext.Provider value={checkpoint}><ScreenScrollContext.Provider value={()=>{restorePending.current=false;offsets.current.set(scrollIdentity,0);scrollRef.current?.scrollTo({y:0,animated:true})}}>{content}</ScreenScrollContext.Provider></ScreenScrollCheckpointContext.Provider></ScrollView> : content}
       {focused ? dock : null}
       </View>
     </Ambient></FreshPage.Provider>
@@ -451,12 +451,12 @@ export function Chip({ label, tone = "neutral", onDark, small }: { label: string
   );
 }
 
-export function Loading({ label = "Loading", inside }: { label?: string; /** Part of a page that already has its own header. */ inside?: boolean }) {
+export function Loading({ label = "Loading", inside, tab }: { label?: string; /** A main page: it can be pulled down to load again while it is still waiting. */ tab?: boolean; /** Part of a page that already has its own header. */ inside?: boolean }) {
   const { width } = useWindowDimensions(), gutter = width < 360 ? layout.screenInsetCompact : layout.screenInset;
   const safeTop = (Platform.OS === "web" ? "env(safe-area-inset-top, 0px)" : 0) as unknown as number;
   if (inside) return <View accessibilityLiveRegion="polite" style={{ gap: 14 }}><T tone="secondary">{label}</T><Ghost height={72} /><Ghost height={132} /></View>;
   // The shape of the page it is about to become: the dark band with one line of words, then rows on the floor.
-  return <Ambient><View accessibilityLiveRegion="polite" style={{ flex: 1, paddingTop: safeTop }}>
+  return <Ambient><View {...(tab && Platform.OS === "web" ? { dataSet: { page: "1", pull: "1" } } : {})} accessibilityLiveRegion="polite" style={{ flex: 1, paddingTop: safeTop }}>
     <NightBand><StageHead gutter={gutter}><View style={{ height: 116, justifyContent: "flex-end" }}><T tone="secondary">{label}</T></View></StageHead></NightBand>
     <Floor gutter={gutter} bottom={96} gap={metrics.sectionGap}><Ghost height={72} /><Ghost height={132} /><Ghost height={132} /></Floor>
   </View></Ambient>;

@@ -18,6 +18,7 @@ import { asksForPrice } from "../../../lib/services-area";
 import { pathParams, type ServicesPath } from "../../../lib/services-navigation";
 import { STUDIO_INFO } from "../../../lib/studio-info";
 import { servicePriceText, usePricingVehicle, useVehiclePrices } from "../../../lib/vehicle-size";
+import { besideCar } from "../../../lib/my-cars";
 import { CarPicker } from "../../../ui/CarPicker";
 import { Button, Loading, Notice, Screen } from "../../../ui/kit";
 import { ServiceView } from "../../../ui/services/ServiceView";
@@ -93,7 +94,7 @@ export default function ServiceDetailScreen() {
       onVisit={(ids) => router.push({ pathname: "/(tabs)/visit", params: { services: ids.join(",") } })}
       onAsk={() => (guest ? requireSignIn(router, `/quote-request?serviceId=${service.id}`) : ask())}
       onAskStudio={() => help(service.name)} onCall={() => void Linking.openURL(`tel:${STUDIO_INFO.phone}`)}
-      onSignIn={() => requireSignIn(router, `/book/${service.id}`)} onCar={toCar}
+      onSignIn={() => requireSignIn(router, `/book/${service.id}`)} onCar={toCar} onSide={besideCar(cars.vehicles, car?.id, cars.choose)}
       onReview={() => router.push({ pathname: "/(tabs)/catalogue", params: { review: "1" } })} />
   </>;
 }

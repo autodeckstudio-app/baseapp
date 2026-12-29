@@ -4,6 +4,7 @@
 // It stays in the page and only slides, so opening and closing never rebuilds what is behind it.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { dragDown } from "@autodeck/ui/web";
 
 const SLIDE_MS = 300;
 
@@ -23,6 +24,7 @@ export function SidePanel({ open, title, sub, onClose, foot, children }: { open:
   useEffect(() => {
     if (!open || !kept) return undefined;
     const back = document.activeElement as HTMLElement | null;
+    dragDown(box.current);
     const frame = window.requestAnimationFrame(() => { setOn(true); (box.current?.querySelector<HTMLElement>("[data-first]") ?? box.current)?.focus({ preventScroll: true }); });
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") { close.current(); return; }
@@ -42,7 +44,7 @@ export function SidePanel({ open, title, sub, onClose, foot, children }: { open:
       <section ref={box} className="of-panel" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}>
         <header className="of-panel-top">
           <div><h2>{title}</h2>{sub ? <p>{sub}</p> : null}</div>
-          <button type="button" className="of-text" onClick={() => close.current()}>Close</button>
+          <button type="button" data-close className="of-text" onClick={() => close.current()}>Close</button>
         </header>
         <div className="of-panel-in">{children}</div>
         {foot ? <footer className="of-panel-foot">{foot}</footer> : null}

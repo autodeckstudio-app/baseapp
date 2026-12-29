@@ -14,7 +14,7 @@ import { space } from "@autodeck/ui/theme";
 import { COLLECTIONS } from "@autodeck/database";
 import type { Vehicle, VehicleCategory } from "@autodeck/core";
 import { Button, Field, Notice, Screen, T, formatPlate } from "../../../ui/kit";
-import { Dock, DOCK_ROOM } from "../../../ui/Dock";
+import { Dock, DOCK_ROOM, STEP_ROOM } from "../../../ui/Dock";
 import { Panel, PanelRow, Section } from "../../../ui/floor";
 import { ModalCard } from "../../../ui/ModalCard";
 import { Toggle } from "../../../ui/Toggle";
@@ -527,11 +527,11 @@ export default function AddVehicleScreen() {
   }
 
   const last = step === STEPS.length - 1;
-  const dock = savedId ? null : <Dock price={null} sub={`Step ${step + 1} of ${STEPS.length}`} main={last ? { label: "Add car", busy: loading, disabled: auth.status !== "ready" || !!archivedMatch, onPress: addCar } : { label: "Next", disabled: editsFrozen(), onPress: nextStep }} />;
+  const dock = savedId ? null : <Dock step price={null} sub={`Step ${step + 1} of ${STEPS.length}`} main={last ? { label: "Add car", busy: loading, disabled: auth.status !== "ready" || !!archivedMatch, onPress: addCar } : { label: "Next", disabled: editsFrozen(), onPress: nextStep }} />;
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
-      <Screen onBack={step > 0 && !editsFrozen() ? () => setStep((s) => s - 1) : undefined} header={<HeadRow title={STEPS[step]!.title} sub={STEPS[step]!.sub} object="garage" />} dock={dock} {...(dock ? { bottomClearance: DOCK_ROOM } : {})}>
+      <Screen onBack={step > 0 && !editsFrozen() ? () => setStep((s) => s - 1) : undefined} header={<HeadRow title={STEPS[step]!.title} sub={STEPS[step]!.sub} object="garage" />} dock={dock} {...(dock ? { bottomClearance: STEP_ROOM } : {})}>
         {/* Frozen while a save is in flight or a journal has pending stages:
             pointer events blocked for EVERY input path (fields, selects,
             date, photo) and the handlers no-op too, so no path can bypass

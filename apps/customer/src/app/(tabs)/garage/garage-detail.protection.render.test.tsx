@@ -43,7 +43,7 @@ vi.mock("expo/fetch", () => ({ fetch: vi.fn() }));
 vi.mock("expo-image-picker", () => ({ launchImageLibraryAsync: vi.fn(), requestMediaLibraryPermissionsAsync: vi.fn(), MediaTypeOptions: { Images: "Images" } }));
 vi.mock("../../../lib/firebase", () => ({ db: {}, functions: {}, emulatorBackend: false }));
 vi.mock("../../../hooks/useAuth", () => ({ useAuth: () => h.auth }));
-vi.mock("../../../lib/vehicle-service", () => ({
+vi.mock("../../../lib/vehicle-service", () => ({listenToMyVehicles:()=>()=>undefined,
   updateVehicle: vi.fn(), archiveVehicle: vi.fn(), uploadVehiclePhoto: vi.fn(), uploadVehicleRc: vi.fn(), removeVehicleImage: vi.fn(),
   resolveVehiclePhotoUrl: vi.fn(async () => { throw new Error("no photo"); }),
 }));

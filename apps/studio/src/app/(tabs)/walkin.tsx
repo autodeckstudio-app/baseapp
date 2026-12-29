@@ -354,7 +354,7 @@ export default function NewCarScreen() {
         {vehicle && !savedSize && first ? <Section title="How big is it?"><SizeChoices value={size} chipKey={chipKey} onPick={(value, key) => { setSize(value); setChipKey(key); }} /></Section> : null}
         {vehicle && savedSize && first && price ? <Quiet>{`Price for ${segmentLabel(savedSize)}`}</Quiet> : null}
       </FloorPage>
-      {wide ? null : <Dock>{alert ? <View style={{ paddingBottom: 10 }}>{alert}</View> : null}{button}</Dock>}
+      {wide ? null : <Dock step>{alert ? <View style={{ paddingBottom: 10 }}>{alert}</View> : null}{button}</Dock>}
       <Sheet open={bayOpen && needsBay} title="Which bay?" onClose={() => setBayOpen(false)}>
         {free.length ? <Panel>{free.map((b) => <ListRow key={b.id} title={b.name} end={b.id === bayId ? "Picked" : "This one"} tone={b.id === bayId ? "ink" : "link"} onPress={() => { setBayId(b.id); setBayOpen(false); }} />)}</Panel> : <Quiet>No bay is free for this work right now.</Quiet>}
       </Sheet>
