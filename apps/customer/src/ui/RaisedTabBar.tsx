@@ -1,13 +1,13 @@
 import { useLang } from "../lib/i18n";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 // Customer tab bar: icons only on dark glass, the AD mark in the centre, a small light over the open tab.
-// It shrinks while the page scrolls down and returns on scroll up.
-import { useEffect, useRef, useSyncExternalStore } from "react";
-import { Animated, Platform, Pressable, View } from "react-native";
+// The open tab's icon fills in as the light slides over it.
+import { useSyncExternalStore } from "react";
+import { Platform, Pressable, View } from "react-native";
 import { NavIcon, type NavIconName } from "./NavIcon";
 import { Monogram, NAV_BAR, NavLamp, emitTabPressed, navGlass } from "@autodeck/ui/native";
-import { navCovered, onNavCompact, onNavCovered } from "../lib/nav-scroll";
-import { useReduceMotion } from "../lib/reduce-motion";
+import { navCovered, onNavCovered } from "../lib/nav-scroll";
+import { mv } from "./touches";
 
 type Route = { key: string; name: string };
 type Props = {
@@ -22,30 +22,14 @@ export function RaisedTabBar({ state, descriptors, navigation, icons }: Props) {
   const insets = useSafeAreaInsets();
   const visible = state.routes.filter((r2) => descriptors[r2.key]?.options.href !== null && icons[r2.name]);
   const activeKey = state.routes[state.index]?.key;
-  const t = useRef(new Animated.Value(0)).current;
-  const reduce = useReduceMotion();
-  const compact = useRef(false);
-  useEffect(() => {
-    t.stopAnimation();
-    if (reduce) t.setValue(compact.current ? 1 : 0);
-    const unsubscribe = onNavCompact((c) => {
-      compact.current = c;
-      t.stopAnimation();
-      if (reduce) { t.setValue(c ? 1 : 0); return; }
-      Animated.timing(t, { toValue: c ? 1 : 0, duration: 250, useNativeDriver: Platform.OS !== "web" }).start();
-    });
-    return () => { unsubscribe(); t.stopAnimation(); };
-  }, [t, reduce]);
   const covered = useSyncExternalStore(onNavCovered, navCovered, navCovered);
   if (covered) return null;
-  const scale = t.interpolate({ inputRange: [0, 1], outputRange: [1, 1] });
-  const lift = t.interpolate({ inputRange: [0, 1], outputRange: [0, 0] });
   return (
     <View
       pointerEvents="box-none"
       style={{ position: "absolute", left: 0, right: 0, bottom: (Platform.OS === "web" ? "calc(8px + env(safe-area-inset-bottom))" : 8 + insets.bottom) as unknown as number, alignItems: "center", paddingHorizontal: 28 }}
     >
-      <Animated.View style={{ width: "100%", maxWidth: 360, transform: [{ translateY: lift }, { scale }] }}>
+      <View style={{ width: "100%", maxWidth: 360 }}>
       <View style={{ flexDirection: "row", alignItems: "center", width: "100%", paddingHorizontal: NAV_BAR.side, ...navGlass(true) }}>
         <NavLamp index={visible.findIndex((r) => r.key === activeKey)} count={visible.length} dark />
         {visible.map((route) => {
@@ -72,14 +56,15 @@ export function RaisedTabBar({ state, descriptors, navigation, icons }: Props) {
                 </View>
               ) : (
               <View style={{ width: 48, height: 32, borderRadius: 9999, alignItems: "center", justifyContent: "center" }}>
-                <NavIcon name={icons[route.name] ?? "services"} color={focused ? "#FFFFFF" : "rgba(255,255,255,0.55)"} size={21} filled={focused} cut="#16181C" />
+                <View {...mv("fade")} style={{ opacity: focused ? 0 : 1 }}><NavIcon name={icons[route.name] ?? "services"} color="rgba(255,255,255,0.55)" size={21} cut="#16181C" /></View>
+                <View {...mv("fade")} style={{ position: "absolute", opacity: focused ? 1 : 0, transform: [{ scale: focused ? 1 : 0.7 }] }}><NavIcon name={icons[route.name] ?? "services"} color="#FFFFFF" size={21} filled cut="#16181C" /></View>
               </View>
               )}
             </Pressable>
           );
         })}
       </View>
-      </Animated.View>
+      </View>
     </View>
   );
 }

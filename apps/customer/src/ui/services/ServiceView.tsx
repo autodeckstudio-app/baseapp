@@ -1,5 +1,6 @@
 // One service: the result first, then what you get, who it is for, what fits next to it, how the visit goes, and one
 // button. Everything longer waits behind a word. The bay time of a service is never shown (owner, 12 Nov).
+import { useState } from "react";
 import { View } from "react-native";
 import { SERVICE_GUIDES, goesWith, levelOfService, sameBrand, serviceBrand, paintOfLook, pricedByRequest, serviceKind, visitAfterCare, visitClash, visitQuestions, type CarLook, type Service, type Supply } from "@autodeck/core";
 import type { VisitCart } from "../../hooks/useVisitCart";
@@ -93,6 +94,10 @@ export function ServiceView(p: ServiceViewProps) {
   const { service: s, cart, menu } = p, kind = serviceKind(s), words = kindWords(kind);
   const name = plainName(s), product = productName(s), own = !!s.brand && product !== name;
   const what = included(s), fits = fitsOf(s), dock = serviceDock(p);
+  // While a new total is on its way the last one stays up (its button is off), so the price goes straight from old to new.
+  const [last, setLast] = useState<{ id: string; price: string | null }>({ id: s.id, price: null });
+  if (!p.visit.loading && (last.id !== s.id || last.price !== dock.price)) setLast({ id: s.id, price: dock.price });
+  const price = p.visit.loading && last.id === s.id && last.price ? last.price : dock.price;
   const extras = cart.can(s) ? goesWith([s], menu.filter((x) => x.id !== s.id && cart.can(x) && !needsFreeCheck(x)), visitClash) : [];
   const same = ofKinds(menu, [kind]).filter((x) => x.id !== s.id);
   const level = levelOfService(s), brand = serviceBrand(s), family = level && brand ? same.filter((x) => sameBrand(serviceBrand(x), brand)) : [];
@@ -105,7 +110,7 @@ export function ServiceView(p: ServiceViewProps) {
   const extra = (x: Service) => { if (!cart.has(x.id) && !cart.has(s.id) && !cart.toggle(s)) return; cart.toggle(x); };
   const swap = cart.swap;
   return <Screen bottomClearance={DOCK_ROOM} onBack={p.onBack} scene={({ bar, gutter }) => <WorkScene testID="service-scene" picture={words.picture} look={p.look} title={headlineOf(s)} sub={own ? `${name}, ${s.brand} ${product}` : level && brand ? `${name}, ${brand} ${level.name}` : name} gutter={gutter} bar={bar} />}
-    dock={<Dock testID="service-dock" price={dock.price} sub={dock.sub} main={dock.main} other={dock.other} note={cart.note ? <SayLine text={swap ? `${cart.note} ${p.price(swap.better) ?? ""}`.trim() : cart.note} onClose={cart.hush} action={swap ? { label: "Swap", onPress: cart.takeSwap } : null} /> : null} />}>
+    dock={<Dock testID="service-dock" price={price} sub={dock.sub} main={dock.main} other={dock.other} note={cart.note ? <SayLine text={swap ? `${cart.note} ${p.price(swap.better) ?? ""}`.trim() : cart.note} onClose={cart.hush} action={swap ? { label: "Swap", onPress: cart.takeSwap } : null} /> : null} />}>
     <Section name="What you get"><Ticks items={what.top} /></Section>
     {p.supply ? <Panel testID="service-supply"><PanelRow object="layers" title={p.supply === "stock" ? "In stock" : "We order this for your car"} sub={p.supply === "stock" ? "Ready for your car" : "You pick a time once it is here"} /></Panel> : null}
     <FitBoxes yes={fits.yes} no={fits.no} />

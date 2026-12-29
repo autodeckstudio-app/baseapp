@@ -4,7 +4,6 @@ import {create,act} from 'react-test-renderer';
 import {Platform,View,ScrollView} from 'react-native';
 import {SafeAreaInsetsContext} from 'react-native-safe-area-context';
 vi.mock('expo-router',()=>({useRouter:()=>({canGoBack:()=>false,replace:vi.fn()}),useSegments:()=>['(tabs)','catalogue'],useFocusEffect:()=>{}}));
-vi.mock('./SceneMotion',()=>({SceneMotion:({children}:any)=>children}));
 import {Screen,T} from './kit';
 for(const os of ['web','ios','android'])for(const pinned of [false,true])for(const inset of [0,59])it(`${os} ${pinned?'pinned':'scrolling'} header reserves top ${inset} once outside scrolling`,async()=>{
  const original=Platform.OS;Object.defineProperty(Platform,'OS',{value:os,configurable:true});let r:any;

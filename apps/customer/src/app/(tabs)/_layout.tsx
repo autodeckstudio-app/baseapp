@@ -20,8 +20,8 @@ export default function TabsLayout() {
       screenOptions={() => ({
         headerShown: false,
         sceneStyle: { backgroundColor: "transparent" },
-        animation: "fade",
-        transitionSpec: { animation: "timing", config: { duration: 250 } },
+        // Every page opens on the same dark band, so it stays put and only the page under it comes up (touches.tsx). A fade would flash pale.
+        animation: "none",
         // Keep visited tabs mounted: the default detaches them, which throws away
         // scroll position, so Back would land on the top of the page again.
         detachInactiveScreens: false,

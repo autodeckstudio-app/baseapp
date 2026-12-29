@@ -4,5 +4,5 @@ import { join } from "node:path";
 const kit=readFileSync(join(__dirname,"..","ui","kit.tsx"),"utf8");
 describe("compact glass action contract",()=>{
  it("keeps labelled primary intent and compact hairline controls with 44px hit areas",()=>{expect(kit).toContain('minHeight: 44');expect(kit).toContain('alignSelf: "flex-start"');expect(kit).toContain('{label}');expect(kit).toContain('accessibilityState={{ disabled: !!off, busy: !!busy }}');});
- it("retains destructive meaning, disabled and loading states",()=>{expect(kit).toContain('kind === "danger" ? "danger" : "primary"');expect(kit).toContain('disabled={off}');expect(kit).toContain('{busy ? <ActivityIndicator color={primary?');expect(kit).not.toContain('tone={primary ? "onAccent"');});
+ it("retains destructive meaning, disabled and loading states",()=>{expect(kit).toContain('kind === "danger" ? "danger" : "primary"');expect(kit).toContain('disabled={off}');expect(kit).toContain('{busy ? <Ring color={primary?');expect(kit).not.toContain('tone={primary ? "onAccent"');});
 });

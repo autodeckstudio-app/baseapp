@@ -109,7 +109,6 @@ describe("one design system and one place for everything",()=>{
     expect(bar).toContain("<NavIcon name={icons[route.name]");
     expect(bar).toContain("size={21}");
     expect(bar).not.toContain("FloatingObject");
-    expect(bar).toContain("onNavCompact");
     // Dark island bar with no per-tab labels and no circle behind the AD monogram (19 Nov user nav choice).
     expect(bar).toContain('"#16181C"');
     expect(bar).not.toContain("fontSize:9");
@@ -237,7 +236,7 @@ describe("one confirm button", () => {
     expect(c).not.toMatch(/& confirm/);
     expect(c).toMatch(/Pay \$\{rupees\(combinedReview\.payment\.payNowPaise\)\} now/);
     expect(c).toMatch(/Confirm booking/);
-    expect(c).toContain("busy: booking, disabled: booking||combinedMode&&(!combinedReview||!combinedNoPayment&&!combinedChoice)");
+    expect(c).toContain("busy: booking, doing: service?.priceOnRequest === true ? \"Sending\" : \"Booking\", disabled: booking||combinedMode&&(!combinedReview||!combinedNoPayment&&!combinedChoice)");
     expect(c.match(/<Dock /g)).toHaveLength(1);
     expect(c).not.toContain('label="Go back"');
     expect(c).toMatch(/payMode:/);

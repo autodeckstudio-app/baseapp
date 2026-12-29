@@ -8,10 +8,10 @@ import { getStoreCatalogue, type StoreItemView } from "../../lib/store-service";
 import { APP_PAGES, forgivingSearch, type SearchItem } from "../../lib/app-search";
 import { kindOf, kindWords } from "../../lib/services-area";
 import type { FloatingObjectName } from "../../ui/FloatingObject";
-import { ObjectHeader } from "../../ui/ObjectHeader";
+import { SearchBar } from "../../ui/SearchBar";
 import { Panel, PanelRow, Section } from "../../ui/floor";
 import { SHELF_OBJECT } from "../../ui/store-bits";
-import { Field, Screen, T, rupees } from "../../ui/kit";
+import { Screen, T, rupees } from "../../ui/kit";
 
 const KIND_TITLE = { service: "Services", store: "Store", page: "In the app" } as const;
 const PAGE_OBJECT: Record<string, FloatingObjectName> = { bookings: "bookings", quotes: "document", club: "club", gifts: "gift", store: "gift", "store-orders": "bookings", cars: "garage", garage: "tools", messages: "bell", help: "tools", settings: "bell", studio: "garage" };
@@ -51,8 +51,7 @@ export default function SearchScreen() {
   const groups = (["service", "store", "page"] as const).map((k) => ({ k, items: results.filter((r) => r.kind === k) })).filter((g) => g.items.length);
 
   return (
-    <Screen header={<ObjectHeader object="services" title="Search" />}>
-      <Field label="What do you need?" value={q} onChangeText={setQ} maxLength={60} autoCapitalize="none" placeholder={STORE_RELEASE_ENABLED ? "Try ceramic, wash, scent or bill" : "Try ceramic, wash or bill"} />
+    <Screen header={<SearchBar label="What do you need?" value={q} onChange={setQ} onClose={() => (router.canGoBack() ? router.back() : router.replace("/(tabs)"))} placeholder={STORE_RELEASE_ENABLED ? "Try ceramic, wash, scent or bill" : "Try ceramic, wash or bill"} />}>
       {offline ? <T role="caption" tone="secondary">Services could not load. Showing app pages only.</T> : null}
       {q.trim().length >= 2 && !results.length ? <T tone="secondary">{`Nothing found for "${q.trim()}". Try another word.`}</T> : null}
       {showing ? <T tone="secondary">{`Showing results for ${showing}`}</T> : null}

@@ -1,12 +1,19 @@
-// Movement for the studio scenes. The browser runs all of it (transform and opacity only), so it stays smooth on slow phones.
+// Movement for the studio scenes (st-) and for what answers a touch (mv, used by touches.tsx). The browser runs all of it (transform and opacity; the search bar also opens by clip-path), so it stays smooth on slow phones.
 // A phone set to less motion gets the same scenes standing still, with the lights on.
 import { Platform } from "react-native";
+import { stage } from "@autodeck/ui/tokens";
 
 const CSS = `
 .st-off{opacity:0}
 .st-tags>*{opacity:1;transition:opacity .3s}
 .st-tags.st-wait>*{opacity:0}
 .st-fill{transform-origin:0 50%}
+.mv-reel{display:inline-block;overflow:hidden;vertical-align:top}
+.mv-reel>i{display:block;font-style:normal;white-space:pre;text-align:center}
+.mv-reel>i:before,.mv-sign:before{content:attr(data-c)}
+.mv-across,.mv-down{position:fixed;left:0;top:0;pointer-events:none;z-index:9}.mv-down{position:absolute}
+.mv-down:before{content:"";display:block;width:14px;height:14px;margin:-7px;border-radius:50%;background:${stage.ember}}
+.mv-busy>circle{stroke-dasharray:15 42}
 @media (prefers-reduced-motion:no-preference){
 .st-drive{animation:st-drive 1.25s cubic-bezier(.16,.84,.3,1) both}
 .st-strike{animation:st-strike 1s linear both}
@@ -19,8 +26,28 @@ const CSS = `
 .st-ghost{animation:st-ghost 1.3s ease-in-out infinite alternate}
 .st-press{transition:transform .14s}
 .st-press:active{transform:scale(.97)}
+.mv-reel>i{transition:transform .32s cubic-bezier(.22,1,.36,1)}
+.mv-new{display:inline-block;animation:mv-up .28s cubic-bezier(.22,1,.36,1) backwards}
+.mv-busy{animation:mv-turn .7s linear infinite}
+.mv-done>circle{stroke-dasharray:57;transform:rotate(-90deg);transform-origin:50% 50%;animation:mv-ring .28s ease-out backwards}
+.mv-done>path{stroke-dasharray:14 18;animation:mv-tick .18s .22s ease-out backwards}
+[data-mv="fade"]{transition:opacity .18s,transform .2s cubic-bezier(.22,1,.36,1)}
+[data-mv="page"]{animation:mv-up .28s cubic-bezier(.22,1,.36,1) backwards}
+[data-mv="row"]{animation:mv-up .28s cubic-bezier(.22,1,.36,1) backwards}
+[data-mv="swap"]{animation:mv-up .24s cubic-bezier(.22,1,.36,1) backwards}
+[data-mv="bag"]{transform-origin:50% 100%;animation:mv-land .24s .34s ease-out}
+[data-mv="mark"]{animation:mv-up .18s .34s ease-out backwards}
+[data-mv="open"]{animation:mv-open .28s .06s cubic-bezier(.22,1,.36,1) backwards}
+[data-mv="open"][data-close]{animation:mv-shut .22s ease-in forwards}
 @supports (animation-timeline:scroll()){.st-far{animation:st-far linear both;animation-timeline:scroll(nearest);animation-range:0 560px}}
 }
+@keyframes mv-turn{to{transform:rotate(360deg)}}
+@keyframes mv-ring{from{stroke-dashoffset:42}to{stroke-dashoffset:0}}
+@keyframes mv-tick{from{stroke-dashoffset:16}to{stroke-dashoffset:0}}
+@keyframes mv-up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes mv-land{40%{transform:scale(1.14,.84)}100%{transform:none}}
+@keyframes mv-open{from{clip-path:inset(0 0 0 calc(100% - 46px) round 23px)}to{clip-path:inset(0 0 0 0 round 23px)}}
+@keyframes mv-shut{to{clip-path:inset(0 0 0 calc(100% - 46px) round 23px);opacity:.4}}
 @keyframes st-drive{from{transform:translateX(-78%)}to{transform:none}}
 @keyframes st-strike{0%{opacity:0}12%{opacity:.55}20%{opacity:.12}34%{opacity:.7}44%{opacity:.35}100%{opacity:1}}
 @keyframes st-lift{from{opacity:1}to{opacity:0}}

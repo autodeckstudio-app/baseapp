@@ -1,14 +1,13 @@
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { metrics, cardBox } from "../lib/metrics";
 import { NavIcon, type NavIconName } from "./NavIcon";
-import { SceneMotion } from "./SceneMotion";
+import { FreshPage, Ring, mv } from "./touches";
 import { useReduceMotion } from "../lib/reduce-motion";
 // Customer app building blocks on the AutoDeck experience theme: the dark
 // studio ground, one warm amber light, glass panes for the raised layer.
 // Screens compose these instead of styling raw views.
 import { backFallback } from "../lib/back-nav";
 import { AppBar } from "./AppBar";
-import { reportScroll, resetNavScroll } from "../lib/nav-scroll";
 import { createContext, isValidElement, useContext, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
@@ -184,16 +183,15 @@ export function Screen({
   if(scrollCheckpointRef)scrollCheckpointRef.current=checkpoint;
   const {width}=useWindowDimensions();
   const gutter=width<360?layout.screenInsetCompact:layout.screenInset;
-  const [focused, setFocused] = useState(true);
+  const [focused, setFocused] = useState(true), [fresh, setFresh] = useState(true);
   useFocusEffect(useCallback(() => {
     scrollActive.current=true;setFocused(true);
-    resetNavScroll();
     restorePending.current=true;
     return () => {
       // A browser focus/click may scroll just before blur, ahead of throttled onScroll.
       // Sample its actual node before teardown so the last visible origin wins.
       if(Platform.OS==='web'&&!restorePending.current){const node=scrollRef.current?.getScrollableNode?.() as {scrollTop?:number}|undefined;if(typeof node?.scrollTop==='number')offsets.current.set(scrollIdentity,node.scrollTop);}
-      scrollActive.current=false;restorePending.current=false;setFocused(false)
+      scrollActive.current=false;restorePending.current=false;setFocused(false);setFresh(false)
     };
   }, [scrollIdentity]));
   useEffect(()=>{if(focused)restoreOffset()},[focused,restoreOffset]);
@@ -201,19 +199,18 @@ export function Screen({
   const myTab = segs[0] === "(tabs)" ? (segs[1] ?? "index") : "";
   useEffect(() => onTabPressed((t) => { if (t === myTab) {restorePending.current=false;offsets.current.set(activeScrollIdentity.current,0);scrollRef.current?.scrollTo({ y: 0, animated: true });} }), [myTab]);
   const appBarRow = bar ? <AppBar onBack={bar.back} trailing={barTrailing} /> : null;
-  const quiet = segs.some(s => s === "garage" || s === "catalogue" || s === "quote-request");
-  const floor = <Floor gutter={gutter} bottom={bottomClearance} gap={tab ? metrics.tabGap : metrics.sectionGap} flat={!!top}>{quiet ? <SceneMotion identity={segs.join("/")}><View style={{ gap: tab ? metrics.tabGap : metrics.sectionGap }}>{children}</View></SceneMotion> : children}</Floor>;
+  const floor = <Floor gutter={gutter} bottom={bottomClearance} gap={tab ? metrics.tabGap : metrics.sectionGap} flat={!!top}>{children}</Floor>;
   // The dark studio scrolls away with the page; the silver floor slides over it.
   const content = <>{top ? null : scene ? scene({ bar: appBarRow, gutter }) : <NightBand><StageHead gutter={gutter} bar={appBarRow}>{header}</StageHead></NightBand>}{floor}</>;
   if (!focused) return null;
   return (
-    <Ambient>
+    <FreshPage.Provider value={fresh}><Ambient>
       <View testID="screen-safe-area" style={{flex:1,paddingTop:safeTop}}>
       {top ? <NightBand><StageHead gutter={gutter} bar={appBarRow} pinned><View style={{ gap: space.line }}>{header}{top}</View></StageHead></NightBand> : null}
-      {scroll ? <ScrollView style={{...(Platform.OS==="web"?{backgroundImage:stageArt.page} as object:{backgroundColor:stage.silver}),...(viewportBottomInset?{marginBottom:viewportBottomInset}:{})}} showsVerticalScrollIndicator={false} testID="screen-scroll" ref={scrollRef} scrollEventThrottle={16} onLayout={restoreOffset} onContentSizeChange={restoreOffset} onScrollBeginDrag={cancelRestore} onTouchStart={cancelRestore} {...(Platform.OS==='web'?{onWheel:cancelRestore}:{})} onScroll={(e) => {if(!scrollActive.current)return;const y=e.nativeEvent.contentOffset.y;const target=offsets.current.get(scrollIdentity)??0;if(restorePending.current){if(Math.abs(y-target)>1)return;restorePending.current=false;}offsets.current.set(scrollIdentity,y);reportScroll(y)}} contentContainerStyle={{ flexGrow: 1 }}><ScreenScrollCheckpointContext.Provider value={checkpoint}><ScreenScrollContext.Provider value={()=>{restorePending.current=false;offsets.current.set(scrollIdentity,0);scrollRef.current?.scrollTo({y:0,animated:true})}}>{content}</ScreenScrollContext.Provider></ScreenScrollCheckpointContext.Provider></ScrollView> : content}
+      {scroll ? <ScrollView style={{...(Platform.OS==="web"?{backgroundImage:stageArt.page} as object:{backgroundColor:stage.silver}),...(viewportBottomInset?{marginBottom:viewportBottomInset}:{})}} showsVerticalScrollIndicator={false} testID="screen-scroll" ref={scrollRef} scrollEventThrottle={16} onLayout={restoreOffset} onContentSizeChange={restoreOffset} onScrollBeginDrag={cancelRestore} onTouchStart={cancelRestore} {...(Platform.OS==='web'?{onWheel:cancelRestore}:{})} onScroll={(e) => {if(!scrollActive.current)return;const y=e.nativeEvent.contentOffset.y;const target=offsets.current.get(scrollIdentity)??0;if(restorePending.current){if(Math.abs(y-target)>1)return;restorePending.current=false;}offsets.current.set(scrollIdentity,y)}} contentContainerStyle={{ flexGrow: 1 }}><ScreenScrollCheckpointContext.Provider value={checkpoint}><ScreenScrollContext.Provider value={()=>{restorePending.current=false;offsets.current.set(scrollIdentity,0);scrollRef.current?.scrollTo({y:0,animated:true})}}>{content}</ScreenScrollContext.Provider></ScreenScrollCheckpointContext.Provider></ScrollView> : content}
       {focused ? dock : null}
       </View>
-    </Ambient>
+    </Ambient></FreshPage.Provider>
   );
 }
 
@@ -372,7 +369,7 @@ export function Button({
         style,
       ]}
     >
-      {busy ? <ActivityIndicator color={primary?(name==="light"?"#ffffff":"#202831"):colors.textPrimary} /> : null}
+      {busy ? <Ring color={primary?(name==="light"?"#ffffff":"#202831"):colors.textPrimary} /> : null}
       {icon && !iconOnly && !busy ? <NavIcon name={icon} size={18} color={kind === "danger" ? colors.danger : primary ? (name==="light"?"#ffffff":"#202831") : colors.textPrimary} cut={name === "light" ? "#FFFFFF" : "#252C35"}/> : null}
       {iconOnly ? (!busy ? <NavIcon name={icon} size={24} color={kind === "danger" ? colors.danger : colors.textPrimary} cut={name === "light" ? "#FFFFFF" : "#252C35"}/> : null) : <T numberOfLines={1} role="bodyStrong" tone={kind === "danger" ? "danger" : "primary"} style={[{textAlign:"center",flexShrink:1},{fontWeight:"600",fontSize:14,color:kind === "danger" ? undefined : primary ? (name==="light"?"#ffffff":"#202831") : colors.textPrimary}]}>
         {label}
