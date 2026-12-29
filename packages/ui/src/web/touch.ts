@@ -12,6 +12,7 @@ interface El {
   matches(q: string): boolean; closest(q: string): El | null; querySelector(q: string): El | null; querySelectorAll(q: string): ArrayLike<El>;
   getAttribute(n: string): string | null; click(): void; remove(): void; appendChild(e: El): void;
   addEventListener(n: string, f: (e: Touches) => void, o: { passive: boolean }): void;
+  removeEventListener(n: string, f: (e: Touches) => void): void;
 }
 interface Touches { target: El; touches: ArrayLike<{ clientX: number; clientY: number }>; timeStamp: number; cancelable: boolean; preventDefault(): void }
 interface Doc { body: El; head: El; activeElement: El | null; createElement(t: string): El; addEventListener: El["addEventListener"] }
@@ -51,6 +52,19 @@ function openNext(root: El, step: 1 | -1): void {
   }
 }
 
+type Hear = (e: Touches) => void;
+/**
+ * The rest of a touch is heard on the part it began on. When a list arrives and replaces that part under the
+ * finger, the browser still tells the old part, and nobody above it.
+ */
+function follow(from: El, move: Hear, end: Hear, cancel: Hear, passive: boolean): void {
+  const off = (): void => { from.removeEventListener("touchmove", move); from.removeEventListener("touchend", last); from.removeEventListener("touchcancel", gone); };
+  const last: Hear = (e) => { off(); end(e); }, gone: Hear = (e) => { off(); cancel(e); };
+  from.addEventListener("touchmove", move, { passive });
+  from.addEventListener("touchend", last, { passive: true });
+  from.addEventListener("touchcancel", gone, { passive: true });
+}
+
 const RING = "position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 10px);z-index:70;width:36px;height:36px;margin-left:-18px;border-radius:50%;background:#fff;box-shadow:0 6px 18px rgba(0,0,0,.24);display:grid;place-items:center;pointer-events:none;will-change:transform;transform:translateY(-60px)";
 const RULES = "[data-page]{touch-action:pan-y pinch-zoom}@keyframes ad-pull{to{transform:rotate(1turn)}}.ad-pull i{display:block;width:16px;height:16px;box-sizing:border-box;border-radius:50%;border:2px solid rgba(20,22,26,.18);border-top-color:rgb(20,22,26)}.ad-pull--on i{animation:ad-pull .7s linear infinite}";
 
@@ -63,18 +77,10 @@ export function installTouch(): void {
   const css = doc.createElement("style");
   css.textContent = RULES;
   doc.head.appendChild(css);
-  let at: { x: number; y: number; from: El; root: El; pull: boolean } | null = null, ring: El | null = null, far = 0;
+  let at: { x: number; y: number; root: El; pull: boolean; scrolls: boolean; own: string | null } | null = null, ring: El | null = null, far = 0;
   const drop = (): void => { const r = ring; ring = null; far = 0; if (r) { r.style.transition = "transform .2s ease-out"; r.style.transform = "translateY(-60px)"; setTimeout(() => r.remove(), 220); } };
 
-  doc.addEventListener("touchstart", (e) => {
-    drop(); at = null;
-    const p = e.touches[0], from = e.target, root = from.closest?.("[data-page]");
-    if (!p || !root || e.touches.length > 1 || from.closest(TYPING)) return;
-    const page = root.matches("[data-pull]") ? root : root.querySelector("[data-pull]");
-    at = { x: p.clientX, y: p.clientY, from, root, pull: !!page && page.scrollTop <= 0 && !scrolls(from, page, false) && !doc.activeElement?.matches(TYPING) && !typed(root) };
-  }, { passive: true });
-
-  doc.addEventListener("touchmove", (e) => {
+  const move: Hear = (e) => {
     const p = e.touches[0];
     if (!at?.pull || !p || e.touches.length > 1) return;
     const dx = Math.abs(p.clientX - at.x), dy = p.clientY - at.y;
@@ -87,9 +93,9 @@ export function installTouch(): void {
     const down = Math.min(far, PULL + (far - PULL) * 0.2);
     ring.style.transform = `translateY(${Math.round(down * 0.8 - 46)}px) rotate(${Math.round(far * 2)}deg)`;
     ring.style.opacity = far >= PULL ? "1" : ".7";
-  }, { passive: true });
+  };
 
-  doc.addEventListener("touchend", (e) => {
+  const end: Hear = (e) => {
     const s = at, p = (e as unknown as { changedTouches: Touches["touches"] }).changedTouches[0];
     at = null;
     if (!s || !p) return;
@@ -98,11 +104,20 @@ export function installTouch(): void {
       return;
     }
     const step = swipeStep(p.clientX - s.x, p.clientY - s.y);
-    if (!step || s.x < EDGE || s.x > win.innerWidth - EDGE || scrolls(s.from, s.root, true)) return;
-    const part = s.from.closest("[data-swipe]"), go = part ? own.get(part.getAttribute("data-swipe") ?? "") : undefined;
+    if (!step || s.x < EDGE || s.x > win.innerWidth - EDGE || s.scrolls) return;
+    const go = s.own ? own.get(s.own) : undefined;
     if (go) go(step); else if (!typed(s.root)) openNext(s.root, step);
+  };
+  const cancel: Hear = () => { at = null; drop(); };
+
+  doc.addEventListener("touchstart", (e) => {
+    drop(); at = null;
+    const p = e.touches[0], from = e.target, root = from.closest?.("[data-page]");
+    if (!p || !root || e.touches.length > 1 || from.closest(TYPING)) return;
+    const page = root.matches("[data-pull]") ? root : root.querySelector("[data-pull]");
+    at = { x: p.clientX, y: p.clientY, root, scrolls: scrolls(from, root, true), own: from.closest("[data-swipe]")?.getAttribute("data-swipe") ?? null, pull: !!page && page.scrollTop <= 0 && !scrolls(from, page, false) && !doc.activeElement?.matches(TYPING) && !typed(root) };
+    follow(from, move, end, cancel, true);
   }, { passive: true });
-  doc.addEventListener("touchcancel", () => { at = null; drop(); }, { passive: true });
 }
 
 const held = new WeakSet<object>();
@@ -113,12 +128,7 @@ export function dragDown(node: unknown): void {
   held.add(el);
   let at: { x: number; y: number; t: number } | null = null, far: number | null = null;
   const rest = (): void => { el.style.transition = ""; el.style.transform = ""; el.style.animation = ""; };
-  el.addEventListener("touchstart", (e) => {
-    const p = e.touches[0];
-    far = null;
-    at = p && e.touches.length === 1 && win.innerWidth < 860 && el.scrollTop <= 0 && !scrolls(e.target, el, false) && !e.target.closest(TYPING) ? { x: p.clientX, y: p.clientY, t: e.timeStamp } : null;
-  }, { passive: true });
-  el.addEventListener("touchmove", (e) => {
+  const move: Hear = (e) => {
     const p = e.touches[0];
     if (!at || !p) return;
     const dy = p.clientY - at.y;
@@ -131,8 +141,8 @@ export function dragDown(node: unknown): void {
     far = Math.max(0, dy);
     if (e.cancelable) e.preventDefault();
     el.style.transform = `translateY(${far}px)`;
-  }, { passive: false });
-  const end = (e: Touches): void => {
+  };
+  const end: Hear = (e) => {
     const s = at, d = far;
     at = null; far = null;
     if (!s || d === null) return;
@@ -144,6 +154,13 @@ export function dragDown(node: unknown): void {
       setTimeout(() => { if (el.isConnected) rest(); }, 450);
     } else { el.style.transform = "translateY(0)"; setTimeout(() => { if (!at) rest(); }, 220); }
   };
-  el.addEventListener("touchend", end, { passive: true });
-  el.addEventListener("touchcancel", end, { passive: true });
+  // Also here from the start: the browser must know before the touch that this panel may hold the scroll.
+  el.addEventListener("touchmove", move, { passive: false });
+  el.addEventListener("touchstart", (e) => {
+    const p = e.touches[0];
+    if (far !== null) rest();
+    far = null;
+    at = p && e.touches.length === 1 && win.innerWidth < 860 && el.scrollTop <= 0 && !scrolls(e.target, el, false) && !e.target.closest(TYPING) ? { x: p.clientX, y: p.clientY, t: e.timeStamp } : null;
+    if (at) follow(e.target, move, end, end, false);
+  }, { passive: true });
 }
