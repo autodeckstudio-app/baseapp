@@ -6,6 +6,7 @@ import { Logo, useExperienceTheme } from "@autodeck/ui/native";
 import { SignInAlert, StudioSignIn } from "@autodeck/ui/web";
 import { sceneImagery } from "../lib/imagery";
 import { NavIcon } from "./NavIcon";
+import { StudioHall } from "./StudioHall";
 import { useReduceMotion } from "../lib/reduce-motion";
 import { Ambient, Pane, T } from "./kit";
 import { LegalLinks, LINK_ON_DARK } from "./LegalLinks";
@@ -27,7 +28,7 @@ export function LoginStage({ title, copy, error, action, children }: { title: st
   const compact = height < 700;
   const router = useRouter();
   if (Platform.OS === "web") {
-    return <StudioSignIn title={title} action={<>{error ? <SignInAlert>{error}</SignInAlert> : null}{action}</>}>{children}<View style={{ flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 20 }}><Pressable accessibilityRole="link" accessibilityLabel="Help" onPress={() => router.push("/(tabs)/help" as never)} style={{ minHeight: 44, justifyContent: "center" }}><Text style={{ color: LINK_ON_DARK, fontSize: 13, textDecorationLine: "underline" }}><L>Help</L></Text></Pressable><LegalLinks onDark credit={false} /></View></StudioSignIn>;
+    return <StudioSignIn title={title} scene={<StudioHall />} action={<>{error ? <SignInAlert>{error}</SignInAlert> : null}{action}</>}>{children}<View style={{ flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 20 }}><Pressable accessibilityRole="link" accessibilityLabel="Help" onPress={() => router.push("/(tabs)/help" as never)} style={{ minHeight: 44, justifyContent: "center" }}><Text style={{ color: LINK_ON_DARK, fontSize: 13, textDecorationLine: "underline" }}><L>Help</L></Text></Pressable><LegalLinks onDark credit={false} /></View></StudioSignIn>;
   }
   return <Ambient><ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, justifyContent: "center", alignItems: "center", padding: 20, paddingVertical: 24 }}><View style={{ width: "100%", maxWidth: 440, gap: 24 }}>
     <View style={{ alignItems: "center", paddingVertical: 10 }}><Logo onDark={name !== "light"} variant="stacked" height={compact ? 56 : 72} /></View>
