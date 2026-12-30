@@ -17,7 +17,7 @@ import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 import { requireCustomerDocId } from "../../lib/customer-identity.js";
 
-import { sharedPicturePath } from "../../lib/car-picture-ticket.js";
+import { askForPicture, sharedPicturePath } from "../../lib/car-picture-ticket.js";
 import { assertPhotoProvenance } from "../../lib/photo-provenance.js";
 
 const schema = z.object({
@@ -171,6 +171,7 @@ export const getPrivateFileUrl = onCall({ region: "asia-south1", invoker: "publi
       throw new HttpsError("permission-denied", "Vehicle ownership or photo changed. Try again.");
     }
   }
+  if (data.kind === "vehiclePhoto") await askForPicture(db, data.id, path);
   if (assertPaperRead) await assertPaperRead();
   if (data.kind === "inspectionPhoto" || data.kind === "carPhoto") await assertInspectionRead();
   // Known limit, by design: a signed read URL stays usable for up to READ_WINDOW_MS after it

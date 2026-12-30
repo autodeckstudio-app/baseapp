@@ -126,3 +126,9 @@ it('paper read follows the same studio scope as metadata and review',async()=>{
  await expect(getPrivateFileUrl.run(request)).rejects.toMatchObject({code:'permission-denied'});expect(h.fileCalls).toHaveLength(0);
  request.auth.token.studioId='s1';expect(await getPrivateFileUrl.run(request)).toMatchObject({url:expect.any(String)});
 });
+
+it("a car's plain photo still opens when the picture maker cannot be asked", async () => {
+  const path = `${T}/vehicles/${V}/cover.a.jpg`;
+  seed({}, { photoUrl: path });
+  await expect(getPrivateFileUrl.run(req("boss", { kind: "vehiclePhoto", id: V, path }, "admin"))).resolves.toMatchObject({ url: `https://signed.example/read/${path}` });
+});
