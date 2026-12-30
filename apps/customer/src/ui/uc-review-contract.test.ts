@@ -5,4 +5,4 @@ it('review keeps real facts first and puts change/cancellation terms behind one 
 
 it('confirm caption follows quote and mandatory advance before fallback studio copy',()=>{const s=readFileSync('src/app/(tabs)/book/confirm.tsx','utf8');expect(s).toContain('service?.priceOnRequest === true ? "Request quote"'); expect(s).toContain('combinedNoPayment?"Confirm booking"'); expect(s).toContain('advanceDue && advancePreview ? `Pay ${rupees(advancePreview.advancePaise)} now`');});
 
-it('quote requests do not present payment selection before approval',()=>{const s=readFileSync('src/app/(tabs)/book/confirm.tsx','utf8');expect(s).toContain('{combinedMode||service?.priceOnRequest === true || washOn || giftCode ? null : <Section');});
+it('quote requests do not present payment selection before approval',()=>{const s=readFileSync('src/app/(tabs)/book/confirm.tsx','utf8');expect(s).toContain('{combinedMode||service?.priceOnRequest === true || washAsk || washOn || giftCode ? null : <Section');});

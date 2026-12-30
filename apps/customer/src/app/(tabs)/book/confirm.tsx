@@ -40,6 +40,7 @@ import { memberSaving } from "../../../lib/member-save";
 import { Button, Field, Loading, Notice, Screen, T, formatPlate, rupees } from "../../../ui/kit";
 import { describePickupQuote, getDeviceLocation, getPickupQuote, requestPickupDrop } from "../../../lib/pickup-service";
 import {PickupTimeField} from "../../../ui/PickupTimeField";
+import { formatDateShort } from "@autodeck/ui";
 import { clockTime } from "../../../lib/clock";
 import { pickupDayHoursFor, pickupSlotOptions, validPickupSlot, type PickupDayHours } from "../../../lib/pickup-slots";
 import { PickupOptions } from "../../../ui/PickupOptions";
@@ -80,7 +81,8 @@ export default function BookingConfirmScreen() {
   const [bookError, setBookError] = useState<string | null>(null);
   const [washId, setWashId] = useState<string | null>(null);
   const [wash, setWash] = useState<WashDecision | null>(null);
-  const [useWash, setUseWash] = useState(false);
+  // The member says each time: a wash from the plan, or pay and keep it. Nothing is picked for them.
+  const [useWash, setUseWash] = useState<boolean | null>(null);
   const [payAtStudio, setPayAtStudio] = useState(false);
   const [combinedChoice,setCombinedChoice]=useState<CombinedPaymentChoice|null>(null);
   // Optional pickup/drop chosen here and sent with "Confirm booking" (round 8):
@@ -114,7 +116,7 @@ export default function BookingConfirmScreen() {
   const idempotencyKey=useRef(generateIdempotencyKey());
   const [pickupPlans,setPickupPlans]=useState<{scope:string;status:'ready'|'error';list:Membership[]}|null>(null);
   useEffect(()=>{if(!COMBINED_CHECKOUT_ENABLED||!COMBINED_PICKUP_BENEFIT_ENABLED)return;let alive=true;setPickupPlans(null);void getMyMemberships().then(list=>{if(alive)setPickupPlans({scope:scopeKey,status:'ready',list})}).catch(()=>{if(alive)setPickupPlans({scope:scopeKey,status:'error',list:[]})});return()=>{alive=false}},[scopeKey]);
-  useEffect(()=>{actionGeneration.current++;confirmBusy.current=false;payBusy.current=false;idempotencyKey.current=generateIdempotencyKey();setBooking(false);setHeld(null);setUseWash(false);setWash(null);setPayAtStudio(false);setCombinedChoice(null);setPickupSlot('');setPickupQuoteError(null);setLocating(false);setAdvanceSheet(false);return()=>{actionGeneration.current++}},[scopeKey]);
+  useEffect(()=>{actionGeneration.current++;confirmBusy.current=false;payBusy.current=false;idempotencyKey.current=generateIdempotencyKey();setBooking(false);setHeld(null);setUseWash(null);setWash(null);setPayAtStudio(false);setCombinedChoice(null);setPickupSlot('');setPickupQuoteError(null);setLocating(false);setAdvanceSheet(false);return()=>{actionGeneration.current++}},[scopeKey]);
 
   useEffect(() => {
     let alive=true;setService(null);setVehicle(null);setBreakdown(null);setBookError(null);setHeld(null);if (!extraIds || giftCode&&extraIds.length || !params.serviceId || !params.vehicleId || !params.vehicleCategory) {setLoading(false);setLoadError(true);return;}
@@ -172,7 +174,8 @@ export default function BookingConfirmScreen() {
   }, []);
   const washOffer = MEMBERSHIP_WASH_LIVE && !giftCode && wash && wash.ok ? wash : null;
   const saving = !giftCode && wash && !wash.ok && wash.reason === "no_membership" ? memberSaving({ service, total: breakdown?.total, plans }) : null;
-  const washOn = useWash && washOffer !== null;
+  const washOn = useWash === true && washOffer !== null;
+  const washAsk = washOffer !== null && useWash === null && !held && !booking;
   // The plan pays for the wash alone. Everything else in the visit keeps its price.
   const washMixed = washOn && extraServices.length > 0;
   const washPaise = !breakdown ? 0 : washId === service?.id || !extraServices.length ? breakdown.basePrice + breakdown.scopeAdjustment : (breakdown.addOns ?? []).find((x) => x.id === washId)?.price ?? 0;
@@ -229,7 +232,7 @@ export default function BookingConfirmScreen() {
   if(combinedMode&&breakdown){try{combinedAdvance=reviewedCombined("advance20")}catch{ /* selection/action remains unavailable until the quote is complete */ }}
 
   const combinedNoPayment=combinedMode&&combinedReview?.payment.totalPaise===0;
-  const combinedReviewKey=combinedMode&&combinedChoice&&combinedReview?JSON.stringify([scopeKey,giftCode,washOn?washOffer?.membershipId:null,freePickupMembership,combinedReview.review,combinedReview.payment]):null;
+  const combinedReviewKey=!washAsk&&combinedMode&&combinedChoice&&combinedReview?JSON.stringify([scopeKey,giftCode,washOn?washOffer?.membershipId:null,freePickupMembership,combinedReview.review,combinedReview.payment]):null;
   useEffect(()=>{setCombinedSheetKey(null)},[combinedReviewKey]);
   const combinedKeyRef=useRef(combinedReviewKey);combinedKeyRef.current=combinedReviewKey;
   const combinedSheetRef=useRef(combinedSheetKey);combinedSheetRef.current=combinedSheetKey;
@@ -364,7 +367,7 @@ export default function BookingConfirmScreen() {
 
   async function handleConfirm() {
     if(booking || !extraIds || !service || !vehicle || !breakdown || serviceOnlineBookingIssue(service)) return;
-    if(confirmBusy.current)return;
+    if(confirmBusy.current||washAsk)return;
     // A selected pickup/drop needs its real address on EVERY path (booking create,
     // review sheet, payment open) - never a silent skip after the fact.
     if (pickupKind && pickupAddress.trim().length < 8) { setBookError("Enter the full pickup/drop address before continuing."); return; }
@@ -501,7 +504,7 @@ export default function BookingConfirmScreen() {
   const money = [...lines, ...totals].filter((x): x is Fact => x !== null);
   const mainLabel = combinedNoPayment?"Confirm booking":combinedMode?combinedChoice&&combinedReview?`Pay ${rupees(combinedReview.payment.payNowPaise)} now`:"Pay now":service?.priceOnRequest === true ? "Request quote" : (payNow || held) && breakdown ? `Pay ${rupees(held?.advance && typeof held.expectedAdvancePaise === "number" ? held.expectedAdvancePaise : breakdown.total)} now` : advanceDue && advancePreview ? `Pay ${rupees(advancePreview.advancePaise)} now` : "Confirm booking";
   const dockPrice = service?.priceOnRequest === true ? "Price first" : covered && !combinedMode ? "Included" : breakdown ? rupees(visitTotal ?? breakdown.total) : null;
-  const dockSub = held && !heldOver ? `Slot held for ${Math.floor(holdLeft / 60)}:${String(holdLeft % 60).padStart(2, "0")}` : service?.priceOnRequest === true ? "You approve it before work starts" : giftCode && !combinedMode ? "Covered by your gift" : washOn && !combinedMode ? "Wash from your plan" : combinedMode && combinedReviewError ? "Without pickup/drop" : combinedMode && combinedReview && combinedReview.payment.balancePaise > 0 && combinedChoice === "advance20" ? `${rupees(combinedReview.payment.balancePaise)} at the studio` : "For the whole visit";
+  const dockSub = held && !heldOver ? `Slot held for ${Math.floor(holdLeft / 60)}:${String(holdLeft % 60).padStart(2, "0")}` : service?.priceOnRequest === true ? "You approve it before work starts" : washAsk ? "Choose for your wash first" : giftCode && !combinedMode ? "Covered by your gift" : washOn && !combinedMode ? "Wash from your plan" : combinedMode && combinedReviewError ? "Without pickup/drop" : combinedMode && combinedReview && combinedReview.payment.balancePaise > 0 && combinedChoice === "advance20" ? `${rupees(combinedReview.payment.balancePaise)} at the studio` : "For the whole visit";
 
   return (
     <Screen bottomClearance={STEP_ROOM} header={<ObjectHeader object="bookings" title="Check and book" />}
@@ -510,7 +513,7 @@ export default function BookingConfirmScreen() {
           {bookError ? <Notice title={held ? "Payment pending" : "Could not confirm the request"} body={bookError} /> : null}
           {heldOver ? <Notice title="Time ran out" body="Payment was not completed in 15 minutes, so the slot was released. Pick a time again." /> : held && !bookError ? <T role="caption" tone="tertiary">Your booking is pending until the payment goes through.</T> : null}
         </> : null}
-        main={heldOver ? { label: "Pick a time", onPress: () => router.back() } : { label: mainLabel, busy: booking, doing: service?.priceOnRequest === true ? "Sending" : "Booking", disabled: booking||combinedMode&&(!combinedReview||!combinedNoPayment&&!combinedChoice), onPress: () => { if(combinedMode){openCombinedReview();return;} if (!combinedMode&&advanceDue && !held) { setAdvanceSheet(true); return; } void handleConfirm(); } }} />}>
+        main={heldOver ? { label: "Pick a time", onPress: () => router.back() } : { label: mainLabel, busy: booking, doing: service?.priceOnRequest === true ? "Sending" : "Booking", disabled: booking||washAsk||combinedMode&&(!combinedReview||!combinedNoPayment&&!combinedChoice), onPress: () => { if(combinedMode){openCombinedReview();return;} if (!combinedMode&&advanceDue && !held) { setAdvanceSheet(true); return; } void handleConfirm(); } }} />}>
       <Facts testID="visit-facts" rows={[
         { label: extraNames.length ? "Services" : "Service", value: [service?.name ?? "-", ...extraNames] },
         { label: "Car", value: vehicle ? [`${vehicle.make} ${vehicle.model}`, formatPlate(vehicle.registrationNumber)] : "-" },
@@ -521,7 +524,12 @@ export default function BookingConfirmScreen() {
 
       {giftCode ? <Notice title="Covered by your gift" body="You will not pay for this service. The studio confirms the price is covered." /> : null}
 
-      {washOffer ? <Panel testID="plan-wash"><PanelRow object="club" title="Use a membership wash" sub={`${washOffer.washesLeft} left in your plan`} word={washOn ? "Using it" : "Use"} label={washOn ? "Using it" : "Use"} onPress={() => {if(!booking&&!held)setUseWash(!useWash)}} /></Panel> : null}
+      {washOffer ? <Section name="Your Club wash" testID="plan-wash">
+        <Choices label="Your Club wash">
+          <Choice title="Use a Club wash" sub={`${washOffer.washesLeft} left in your plan`} value="Free" on={washOn} disabled={booking || !!held} onPress={() => setUseWash(true)} />
+          <Choice title="Pay and save it" sub={washOffer.expiresOn ? `Your wash stays till ${formatDateShort(washOffer.expiresOn)}` : "Your wash stays for another day"} value={washPaise > 0 ? rupees(washPaise) : null} on={useWash === false} disabled={booking || !!held} onPress={() => setUseWash(false)} />
+        </Choices>
+      </Section> : null}
 
       <Section name="How does the car come?" testID="car-travel">
         <PickupOptions value={pickupKind} price={pickupFeePaise === null ? null : freePickupMembership || pickupFeePaise === 0 ? "Free" : rupees(pickupFeePaise)} onChange={(k) => { if (k !== pickupKind) choosePickupKind(k ?? pickupKind!); }} />
@@ -558,12 +566,12 @@ export default function BookingConfirmScreen() {
         {freePickupMembership ? <T role="caption" tone="secondary">One free pickup/drop request will be reserved with this booking.</T> : null}
       </Section>
 
-      {combinedMode && (combinedReviewError || combinedAdvance) ? <Section name={combinedNoPayment ? undefined : "Pay"}>
+      {!washAsk && combinedMode && (combinedReviewError || combinedAdvance) ? <Section name={combinedNoPayment ? undefined : "Pay"}>
         {combinedReviewError ? <T role="caption" tone="secondary">{combinedReviewError}</T> : null}
         <CombinedPaymentOptions terms={terms} advanceAllowed={advanceOk} transportIncluded={freePickupMembership!==null} coveredService={giftCode?"gift":washOn&&!washMixed?"membership":undefined} choice={combinedChoice} total={combinedReviewError ? null : combinedAdvance?.payment ?? null} disabled={!!combinedReviewError||booking||held!==null} onChange={setCombinedChoice}/>
       </Section> : null}
 
-      {combinedMode||service?.priceOnRequest === true || washOn || giftCode ? null : <Section name="Pay">
+      {combinedMode||service?.priceOnRequest === true || washAsk || washOn || giftCode ? null : <Section name="Pay">
         <Choices label="Pay">
           {payHow.online ? <Choice title="Pay online" sub="UPI or card. The slot is held for 15 minutes while you pay." on={!payAtStudio} onPress={() => { if (!held) setPayAtStudio(false); }} /> : null}
           <Choice title="Pay at studio" sub={studioAdvanceAvailable ? "Pay 20% advance online to confirm. Slot held for 15 minutes; the rest at the studio." : "Confirm your slot below. Pay when you collect your car."} on={payAtStudio || !payHow.online} onPress={() => { if (!held) { setPayAtStudio(true); if (studioAdvanceAvailable) setAdvanceSheet(true); } }} />

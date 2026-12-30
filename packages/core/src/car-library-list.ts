@@ -10,6 +10,7 @@ export const library: ReadonlyArray<readonly [id: string, make: string, models: 
   ["hyundai-i20", "Hyundai", "i20", 2020, 2022, "white grey black red blue"],
   ["hyundai-tucson", "Hyundai", "Tucson", 2022, 0, "white silver grey black red blue"],
   ["hyundai-verna", "Hyundai", "Verna", 2020, 2022, "white"],
+  ["kia-carens", "Kia", "Carens", 2022, 2025, "white silver grey black red blue"],
   ["kia-carnival", "Kia", "Carnival", 2024, 0, "black"],
   ["kia-seltos", "Kia", "Seltos", 2023, 0, "white silver grey black red blue"],
   ["kia-sonet", "Kia", "Sonet", 2020, 2023, "silver"],

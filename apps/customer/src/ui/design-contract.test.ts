@@ -236,7 +236,7 @@ describe("one confirm button", () => {
     expect(c).not.toMatch(/& confirm/);
     expect(c).toMatch(/Pay \$\{rupees\(combinedReview\.payment\.payNowPaise\)\} now/);
     expect(c).toMatch(/Confirm booking/);
-    expect(c).toContain("busy: booking, doing: service?.priceOnRequest === true ? \"Sending\" : \"Booking\", disabled: booking||combinedMode&&(!combinedReview||!combinedNoPayment&&!combinedChoice)");
+    expect(c).toContain("busy: booking, doing: service?.priceOnRequest === true ? \"Sending\" : \"Booking\", disabled: booking||washAsk||combinedMode&&(!combinedReview||!combinedNoPayment&&!combinedChoice)");
     expect(c.match(/<Dock /g)).toHaveLength(1);
     expect(c).not.toContain('label="Go back"');
     expect(c).toMatch(/payMode:/);

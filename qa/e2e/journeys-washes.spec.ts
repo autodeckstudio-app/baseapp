@@ -109,7 +109,7 @@ test("Club: joined in the app, a free wash booked, one used", async ({ browser }
   await open(c.page, `${URLS.customer}/book/${WASH}?vehicleId=${c.car.id}`);
   await pickTime(c.page);
   await tap(c.page, "Continue");
-  await tap(c.page, /^Use$|membership wash/i);
+  await tap(c.page, "Use a Club wash");
   await tap(c.page, "Confirm booking");
   await expect(c.page).toHaveURL(/\/bookings\/[^/?]+/, { timeout: 30_000 });
   await says(c.page, "Covered by your membership");
