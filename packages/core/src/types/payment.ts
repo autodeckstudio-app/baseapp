@@ -105,7 +105,7 @@ export interface Invoice {
   id: string;
   tenantId: string;
   studioId: string;
-  /** A bill is for one visit (jobId and vehicleId set) or one store sale (storeOrderId set, those null). */
+  /** A bill is for one visit (jobId and vehicleId set), one store sale (storeOrderId set, those null) or one Club plan (membershipId set, those null). */
   jobId: string | null;
   bookingId: string | null;
   customerId: string | null; // null only for a counter sale to someone without an account

@@ -6,8 +6,12 @@
 # every user at ingress (HTTP 403 before any code runs) while deploy output
 # still says "success". Every callable checks sign-in and role inside. Triggers,
 # schedules and private onRequest services are not listed, and IAM is never modified.
-# It reads policies only: never probe by calling every function, which wakes them
+# It reads policies first: never probe by calling every function, which wakes them
 # all at once and makes live answer "Rate exceeded" (29 Dec 2026).
+# A service can also be open without that binding. attachVisitPhoto and getMonthBills
+# were reported closed for a day while the apps reached them (30 Dec 2026). So only a
+# service without the binding is asked one question a browser asks first (OPTIONS):
+# 204 means open, 403 means closed. It runs none of our code and changes nothing.
 #
 # Incident 2026-11-01: 5 newly created callables (createMyProtection,
 # updateMyProtection, removeMyVehicleImage, removeMyListingPhoto,
@@ -30,19 +34,36 @@ TOKEN="${ACCESS_TOKEN:-$(gcloud auth print-access-token 2>/dev/null)}"
 [ -n "$TOKEN" ] || { echo "FAIL: no access token (gcloud auth or ACCESS_TOKEN)"; exit 1; }
 [ -n "$NAMES" ] || { echo "FAIL: the list of callables could not be read"; exit 1; }
 
+API="https://run.googleapis.com/v2/projects/$PROJECT/locations/$REGION/services"
+# The answer of the service itself to a browser's first question, or 000 when its address could not be read.
+answers() {
+  local uri
+  uri=$(curl -s --max-time 20 -H "Authorization: Bearer $TOKEN" "$API/$1" | python3 -c "
+import json,sys
+try: print(json.load(sys.stdin).get('uri',''))
+except Exception: pass")
+  case "$uri" in https://*) ;; *) echo 000; return ;; esac
+  curl -s -o /dev/null -w '%{http_code}' --max-time 60 -X OPTIONS -H 'Origin: https://app.autodeck.in' -H 'Access-Control-Request-Method: POST' "$uri"
+}
+
 BAD=0; TOTAL=0
 while IFS= read -r NAME; do
   TOTAL=$((TOTAL+1))
   POL=$(curl -s --max-time 20 -H "Authorization: Bearer $TOKEN" \
-    "https://run.googleapis.com/v2/projects/$PROJECT/locations/$REGION/services/$NAME:getIamPolicy")
+    "$API/$NAME:getIamPolicy")
   if ! printf '%s' "$POL" | python3 -c "
 import json,sys
 try: p=json.load(sys.stdin)
 except Exception: sys.exit(1)
 ok=any(b.get('role')=='roles/run.invoker' and 'allUsers' in b.get('members',[]) for b in p.get('bindings',[]))
 sys.exit(0 if ok else 1)"; then
-    echo "FAIL: $NAME - roles/run.invoker allUsers binding missing or policy unreadable"
-    BAD=$((BAD+1))
+    CODE=$(answers "$NAME")
+    if [ "$CODE" = 204 ]; then
+      echo "OK:   $NAME - open, though its policy does not show allUsers"
+    else
+      echo "FAIL: $NAME - roles/run.invoker allUsers binding missing or policy unreadable, and it answers $CODE"
+      BAD=$((BAD+1))
+    fi
   else
     [ -z "${VERBOSE:-}" ] || echo "OK:   $NAME"
   fi

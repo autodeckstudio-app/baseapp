@@ -305,6 +305,8 @@ const ENFORCED = [
 // all (unlike onCall/onRequest) — they cannot become publicly callable
 // regardless of App Check.
 const EXCLUDED_NON_CALLABLE = [
+  // Firestore trigger: a paid Club plan makes its bill.
+  "membership/onClubPaymentBill.ts",
   "invoice/onVisitInvoiceCreatedPdf.ts",
   "employee/cleanExpiredStaffDocumentUploads.ts",
   "invoice/onInvoiceCreatedPdf.ts",

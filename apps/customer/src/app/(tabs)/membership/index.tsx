@@ -2,7 +2,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Share } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { clubStandingLine, referralCodeFor, washThatCounts, type Membership, type MembershipPlan, type ServiceJob } from "@autodeck/core";
+import { clubStandingLine, isClubSale, referralCodeFor, washThatCounts, type Invoice, type Membership, type MembershipPlan, type ServiceJob } from "@autodeck/core";
 import { friendShareMessage, useRegisterFriendCode } from "../../../lib/friend-code";
 import { ObjectHeader } from "../../../ui/ObjectHeader";
 import { ObjectScene } from "../../../ui/ObjectScene";
@@ -18,6 +18,8 @@ import { cardState, compareCols, daysLabel, reconcileRedeemed, valueRedeemed } f
 import { MEMBERSHIP_WASH_LIVE, todayInIndia } from "../../../lib/membership-wash";
 import { getServiceCatalogue } from "../../../lib/catalogue-service";
 import { listenToMyJobs, listenToMyMemberships } from "../../../lib/home-service";
+import { listenToMyInvoices } from "../../../lib/invoice-service";
+import { invoiceHref } from "../../../lib/invoice-display";
 import { useAuth } from "../../../hooks/useAuth";
 
 export default function MembershipScreen() {
@@ -80,6 +82,13 @@ export default function MembershipScreen() {
     setJobs([]);if (!uid || !tenantId) return;let alive=true;
     const stop=listenToMyJobs(tenantId, uid, (rows) => { if (alive) setJobs(rows); }, () => undefined);return()=>{alive=false;stop()};
   }, [uid, tenantId]);
+  // Buying a plan makes a bill a moment after the money arrives.
+  const [bills, setBills] = useState<Invoice[]>([]);
+  useEffect(() => {
+    setBills([]);if (!uid || !tenantId) return;let alive=true;
+    const stop=listenToMyInvoices(tenantId, uid, (rows) => { if (alive) setBills(rows.filter(isClubSale)); }, () => undefined);return()=>{alive=false;stop()};
+  }, [uid, tenantId]);
+  const bill = current ? bills.find((i) => i.membershipId === current.id) ?? null : null;
   // Only someone who has been here can send a friend: the server says the same.
   const canInvite = auth.status === "ready" && jobs.some((j) => j.status === "DELIVERED");
   useRegisterFriendCode(canInvite ? auth.user.uid : null);
@@ -145,6 +154,7 @@ export default function MembershipScreen() {
     >
       {current ? <MembershipCard membership={current} today={today} /> : null}
       {active && current && clubStandingLine(current) ? <T role="caption" tone="secondary">{clubStandingLine(current)}</T> : null}
+      {bill ? <Panel><PanelRow testID="club-bill" object="document" title="Bill" sub={`${bill.invoiceNumber}, ${rupees(bill.total)}`} word="Open" onPress={() => router.push(invoiceHref(bill.id))} /></Panel> : null}
       {active && redeemed && redeemed.total > 0 ? <Panel><PanelRow object="document" title="Value used so far" sub={[`${redeemed.washes} ${redeemed.washes === 1 ? "wash" : "washes"}`, redeemed.discountValue > 0 ? `${rupees(redeemed.discountValue)} off other services` : null].filter(Boolean).join(", ")} value={rupees(redeemed.total)} /></Panel> : null}
       {cols.length === 0 ? (
         <StatePanel compact icon="wash" title="No plans right now" body="Plans show here when the studio offers them." />

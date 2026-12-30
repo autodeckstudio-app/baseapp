@@ -58,6 +58,13 @@ describe("refunds in reports", () => {
     expect(r["report"]).toMatchObject({ totalReceiptsPaise: 2_140_000, refundsPaidPaise: 155_000, cashRefundsPaidPaise: 65_000 });
     expect(r["payments"]).toHaveLength(3);
   });
+  it("Club plans and gifts carry no studio, but their money is in the drawer and the month", async () => {
+    await pay("rr-club", { studioId: null, targetType: "membership", amount: 99_900, createdAt: "2026-08-05T05:00:00.000Z", completedAt: "2026-08-05T06:00:00.000Z" });
+    await pay("rr-gift", { studioId: null, targetType: "gift", amount: 50_000, status: "refunded", refundAmount: 50_000, refundedAt: "2026-08-05T08:00:00.000Z", createdAt: "2026-08-05T05:00:00.000Z", completedAt: "2026-08-05T07:00:00.000Z" });
+    await pay("rr-club-else", { tenantId: "rr-other-tenant", studioId: null, amount: 70_000, createdAt: "2026-08-05T05:00:00.000Z", completedAt: "2026-08-05T06:00:00.000Z" });
+    expect(await dayAggregates(T, S, "2026-08-05")).toMatchObject({ totalRevenuePaise: 149_900, cashPaise: 149_900, paymentCount: 2, cashRefundsPaidPaise: 50_000, expectedCashPaise: 99_900 });
+    expect(await call(getOfficeReport, "admin", { studioId: S, month: "2026-08" })).toMatchObject({ totalRevenuePaise: 149_900, refundsPaidPaise: 50_000, netPaise: 99_900 });
+  });
   it("floor staff cannot read the studio's sales report", async () => {
     await expect(call(getOfficeReport, "studio", { studioId: S, month: "2026-10" })).rejects.toMatchObject({ code: "permission-denied" });
   });

@@ -30,8 +30,8 @@ export async function renderHouseInvoicePdf(inv:Snapshot):Promise<Buffer>{return
  text('Status',mx,my+2,110,9,'body',soft);const stamp='PAID';doc.font('bold').fontSize(7.5);const sw=doc.widthOfString(stamp,{characterSpacing:1})+14;doc.roundedRect(R-sw,my,sw,15,2).lineWidth(.8).strokeColor(ink).stroke();text(stamp,R-sw,my+4,sw,7.5,'bold',ink,'center',1);my+=19;
  y=Math.max(fy,my)+20;
  // Bill to and vehicle.
- label('Bill to',L,y,200);label('Vehicle',mx,y,200);const ny=text(inv.customerSnapshot!.name,L,y+12,240,9.5,'bold');
- const vehicle=inv.vehicleSnapshot!,vname=[vehicle.make,vehicle.model].filter((x):x is string=>typeof x==='string'&&x.trim()!=='').join(' ');let vy=y+12;if(vname)vy=text(vname,mx,vy,230,9.5);if(vehicle.registrationNumber)vy=text(vehicle.registrationNumber,mx,vy+1,230,9.5,'bold',ink,'left',.8);
+ const vehicle=inv.vehicleSnapshot;label('Bill to',L,y,200);if(vehicle)label('Vehicle',mx,y,200);const ny=text(inv.customerSnapshot!.name,L,y+12,240,9.5,'bold');
+ const vname=[vehicle?.make,vehicle?.model].filter((x):x is string=>typeof x==='string'&&x.trim()!=='').join(' ');let vy=y+12;if(vname)vy=text(vname,mx,vy,230,9.5);if(vehicle?.registrationNumber)vy=text(vehicle.registrationNumber,mx,vy+1,230,9.5,'bold',ink,'left',.8);
  y=Math.max(ny,vy)+26;tableHead();
  // Wrap text explicitly so even a single oversized immutable line can continue safely.
  const nameWidth=cols.q-cols.s-10;

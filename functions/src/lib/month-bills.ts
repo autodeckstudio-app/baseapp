@@ -1,12 +1,12 @@
 import type { Firestore } from "firebase-admin/firestore";
 import { HttpsError } from "firebase-functions/v2/https";
-import { parseVisitInvoiceRead, type Invoice, type Service, type ServiceCategory, type ServiceJob } from "@autodeck/core";
+import { isClubSale, parseVisitInvoiceRead, type Invoice, type Service, type ServiceCategory, type ServiceJob } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { istPeriod } from "./payment-money.js";
 
 export type VisitBill = ReturnType<typeof parseVisitInvoiceRead>;
-/** What a bill was for: a kind of service, goods from the store, or work we can no longer place. */
-export type BillKind = ServiceCategory | "store";
+/** What a bill was for: a kind of service, goods from the store, a Club plan, or work we can no longer place. */
+export type BillKind = ServiceCategory | "store" | "club";
 const CAP = 1000;
 
 /**
@@ -52,7 +52,7 @@ export async function billedByKind(db: Firestore, bills: { invoices: Invoice[]; 
   const out: Partial<Record<BillKind, number>> = {};
   const add = (part: Partial<Record<BillKind, number>>) => { for (const [k, v] of Object.entries(part) as [BillKind, number][]) out[k] = (out[k] ?? 0) + v; };
   for (const i of live) {
-    add(splitBill(i.total - (i.refundedPaise ?? 0), i.lineItems.map((l) => ({ kind: i.storeOrderId ? "store" as const : kindOf(l.serviceId, i.jobId), paise: l.total }))));
+    add(splitBill(i.total - (i.refundedPaise ?? 0), i.lineItems.map((l) => ({ kind: i.storeOrderId ? "store" as const : isClubSale(i) ? "club" as const : kindOf(l.serviceId, i.jobId), paise: l.total }))));
   }
   for (const v of bills.visits) for (const c of v.components) add({ [kindOf(null, c.jobId)]: c.amountPaise });
   return out;
