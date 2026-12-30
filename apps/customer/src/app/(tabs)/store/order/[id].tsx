@@ -9,6 +9,7 @@ import { addToBag, buyAgainLines, updateBag } from "../../../../lib/store-bag";
 import { Facts } from "../../../../ui/choices";
 import { Panel, PanelRow, Section, Ticket, panelBox } from "../../../../ui/floor";
 import { ObjectHeader } from "../../../../ui/ObjectHeader";
+import { onCameBack } from "../../../../lib/came-back";
 import { Button, Loading, Notice, Screen, T, rupees } from "../../../../ui/kit";
 
 const shortDay = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
@@ -25,8 +26,10 @@ export default function StoreOrderScreen() {
 
   useFocusEffect(useCallback(() => {
     let alive = true;
-    listMyStoreOrders().then((list) => { if (alive) setOrder(list.find((o) => o.id === id) ?? null); }, () => { if (alive) setFailed(true); });
-    return () => { alive = false; };
+    const read = () => listMyStoreOrders().then((list) => { if (alive) setOrder(list.find((o) => o.id === id) ?? null); }, () => { if (alive) setFailed(true); });
+    const stop = onCameBack(() => void read());
+    void read();
+    return () => { alive = false; stop(); };
   }, [id]));
 
   if (failed && order === undefined) return <Screen header={<ObjectHeader object="gift" title="Your order" />}><Notice title="This order could not load" body="Check your connection and open it again." /></Screen>;

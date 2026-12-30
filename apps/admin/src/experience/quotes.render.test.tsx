@@ -3,6 +3,7 @@ import { create, act } from 'react-test-renderer';
 import { beforeEach, expect, it, vi } from 'vitest';
 
 const h = vi.hoisted(() => ({ claims: { tenantId: 't', role: 'admin' }, calls: [] as any[], byPhase: {} as Record<string, any[]>, garage: [] as any[], sent: [] as any[], asked: [] as any[], history: [] as any[], cursor: null as any, services: [] as any[], decided: [] as any[], answered: [] as any[] }));
+vi.mock("../lib/use-keep-fresh", () => ({ useKeepFresh: () => undefined }));
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(), useRouter: () => ({ push: (to: string) => h.calls.push({ to }) }) }));
 vi.mock('next/link', () => ({ default: ({ href, children }: any) => <a href={href}>{children}</a> }));
 vi.mock('./SidePanel', () => ({ SidePanel: ({ title, sub, foot, open, children }: any) => (open ? <section><h2>{title}</h2><p>{sub}</p>{children}{foot}</section> : null) }));

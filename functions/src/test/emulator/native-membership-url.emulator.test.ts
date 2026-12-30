@@ -15,7 +15,7 @@ it("purchase returns/persists/replays hosted URL and recovers legacy missing-URL
   await seedCustomer(uid);
   const req = { data: { planId: id, method: "razorpay_payment_link", idempotencyKey: "native-membership-url-test" }, auth: auth(uid) };
   const first = await purchaseMembership.run(req as never) as { paymentId: string; paymentUrl: string; membershipId: string };
-  expect(first.paymentUrl).toContain("mock-razorpay.local"); expect((await db.collection("payments").doc(first.paymentId).get()).data()!.paymentUrl).toBe(first.paymentUrl);
+  expect(first.paymentUrl).toContain("mock.rzp.io"); expect((await db.collection("payments").doc(first.paymentId).get()).data()!.paymentUrl).toBe(first.paymentUrl);
   expect(await purchaseMembership.run(req as never)).toEqual(first);
   process.env["RAZORPAY_KEY_ID"]="local";process.env["RAZORPAY_KEY_SECRET"]="local";
   await expect(createCheckoutOrder.run({data:{paymentId:first.paymentId},auth:auth(uid)} as never)).rejects.toThrow(/existing hosted payment link/);
@@ -30,7 +30,7 @@ it("upgrade returns/persists/replays the same hosted URL and same membership/pay
   await seedCustomer(uid);
   const req = { data: { planId: target, method: "razorpay_payment_link", idempotencyKey: "native-upgrade-url-test" }, auth: auth(uid) };
   const first = await upgradeMembership.run(req as never) as { paymentId: string; paymentUrl: string };
-  expect(first.paymentUrl).toContain("mock-razorpay.local"); expect((await db.collection("payments").doc(first.paymentId).get()).data()!.paymentUrl).toBe(first.paymentUrl);
+  expect(first.paymentUrl).toContain("mock.rzp.io"); expect((await db.collection("payments").doc(first.paymentId).get()).data()!.paymentUrl).toBe(first.paymentUrl);
   expect(await upgradeMembership.run(req as never)).toEqual(first);
   await db.collection("payments").doc(first.paymentId).update({ paymentUrl: null }); expect(await upgradeMembership.run(req as never)).toEqual(first);
 });

@@ -1,8 +1,6 @@
 // Backend availability gates; see apps/admin/src/lib/backend-features.ts.
 // Flip a flag to true only in the same change that ships its backend to production;
 // until then the action stays hidden rather than failing against a missing function.
-// settleMembershipCoveredJob
-export const MEMBERSHIP_SETTLEMENT_ENABLED = true;
 // issueInspectionPhotoUploadUrl + updateInspection addPhotos: backend deployed 2026-10-26
 // (updateInspection-00006-kew + storage rules release incl. lower/camel metadata-key
 // compatibility) and proven live end-to-end on the real tenant: signed PUT, actual

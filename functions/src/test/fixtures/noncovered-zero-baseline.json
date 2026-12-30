@@ -68,7 +68,7 @@
     "outcome": {
       "result": {
         "paymentId": "fx-zero-auto-1",
-        "paymentUrl": "https://mock-razorpay.local/pay/fx-zero-auto-1?amount=0",
+        "paymentUrl": "https://mock.rzp.io/pay/fx-zero-auto-1?amount=0",
         "status": "pending"
       }
     },
@@ -141,7 +141,7 @@
             "refundedAt": null,
             "createdAt": "2026-10-24T09:00:00.000Z",
             "updatedAt": "2026-10-24T09:00:00.000Z",
-            "paymentUrl": "https://mock-razorpay.local/pay/fx-zero-auto-1?amount=0",
+            "paymentUrl": "https://mock.rzp.io/pay/fx-zero-auto-1?amount=0",
             "razorpayOrderId": "mock_order_fx-zero-auto-1",
             "razorpayPaymentLinkId": "mock_plink_fx-zero-auto-1"
           }

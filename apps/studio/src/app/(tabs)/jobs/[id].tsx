@@ -15,6 +15,7 @@ import {visitReviewedServiceStage} from "@autodeck/core";
 import { CarPerson } from "../../../components/CarPerson";
 import{CombinedCashReceipt}from "../../../components/CombinedCashReceipt";
 import { FittedSheet, FoundOnCar, WaitingSheet, WorkCard } from "../../../components/WorkCard";
+import { newest, onItsWay } from "../../../lib/on-its-way";
 import { useJobWork } from "../../../lib/use-job-work";
 import { ClubTodayRow } from "../../../components/ClubTodayRow";
 import { Dock, FloorPage, Hall, HallCar, HallWords, ListRow, Panel, Quiet, Section as Block, StageLine, TopBar, TopIcon, Tube, WIDE, heading, panel } from "../../../components/floor-kit";
@@ -35,7 +36,7 @@ import { FinalChecklist } from "../../../components/FinalChecklist";
 import { finalChecksForServices, type FinalCheck } from "@autodeck/core";
 import {ReleaseCompletedBayPane} from "../../../components/ReleaseCompletedBayPane";
 import { httpsCallable } from "firebase/functions";
-import { MEMBERSHIP_SETTLEMENT_ENABLED, ADMIN_APPROVAL_ENABLED, UPI_RECORD_ENABLED } from "../../../lib/backend-features";
+import { ADMIN_APPROVAL_ENABLED, UPI_RECORD_ENABLED } from "../../../lib/backend-features";
 import { AdminRequestPanel } from "../../../components/AdminRequestPanel";
 import { PayLaterAsk } from "../../../components/PayLaterAsk";
 import { canRecordPayment, payErrorNote, recordInput, type RecordMethod } from "../../../lib/record-payment-rules";
@@ -45,7 +46,7 @@ import { membershipCoveredLabel } from "../../../lib/membership-covered-label";
 import { refreshVisitState } from "../../../lib/membership-refresh";
 import { RefreshBenefitPanel } from "../../../components/RefreshBenefitPanel";
 import { floor as board } from "@autodeck/ui";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { View, Text, ScrollView, TouchableOpacity, useWindowDimensions } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { doc, getDoc, onSnapshot } from "firebase/firestore";
@@ -62,7 +63,7 @@ import { getCustomerMembership } from "../../../lib/membership-service";
 import { listenToApprovalsForJob } from "../../../lib/approval-service";
 import { listenToInspection, startInspection } from "../../../lib/inspection-service";
 import type { Vehicle, Customer, ServiceJob, StudioConfig, Payment, Invoice, Booking, Membership, ApprovalRequest, Service, ServiceCategory, Inspection } from "@autodeck/core";
-import { JOB_STATUS_TRANSITIONS, formatDuration, isFreeCheck, mayGoHomeUnpaid, orderOnItsWay } from "@autodeck/core";
+import { JOB_STATUS_TRANSITIONS, formatDuration, isFreeCheck, mayGoHomeUnpaid, orderOnItsWay, paidByClub } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import {
   colors,
@@ -153,6 +154,10 @@ export default function JobDetailScreen() {
   const jobServices = serviceDocs?.key === checkServiceKey ? serviceDocs.map : null;
   const finalChecks: FinalCheck[] = jobServices?.size ? finalChecksForServices([...jobServices.values()].map((d) => ({ name: d.name, category: d.category }))) : [];
   const work = useJobWork(job, jobServices, approvals, booking);
+  // One per car.
+  const checksOnWay = useMemo(() => onItsWay(), [id]);
+  // A final check that did not save says so itself. It never keeps a car here.
+  const checksSettled = async () => (await checksOnWay.settled()) ?? undefined;
   useEffect(() => { setWarnedMissing(false); }, [finalMissing, job?.status, work?.focus.part?.lineId, work?.focus.part && partProgress(work.focus.part, work.ticks).left.length]);
   const [askStep, setAskStep] = useState<WorkStep | null>(null);
   const [askPart, setAskPart] = useState<WorkPart | null>(null);
@@ -595,7 +600,7 @@ export default function JobDetailScreen() {
     if (!job || !id || advancing) return;
     setActionError(null);setAdvancing(true);
     try {
-      const res = await advanceJobStatus(id, jobStageCommand(savedVersion ? { ...job, updatedAt: savedVersion } : job));
+      const res = await advanceJobStatus(id, jobStageCommand({ ...job, updatedAt: newest(savedVersion, job.updatedAt)! }));
       if (res && typeof (res as { newStatus?: unknown }).newStatus === "string") { const to = (res as { newStatus: string }).newStatus; setStageSent({ jobId: job.id, from: job.status, updatedAt: job.updatedAt, to }); setTold(to === "READY_FOR_DELIVERY" ? "Done, customer told" : "Done"); }
       setAdvanceConfirm(null);
     } catch (err) {
@@ -702,7 +707,7 @@ export default function JobDetailScreen() {
   const canLeave = Boolean(job.isWalkIn) && job.status === "STANDBY" && job.paymentStatus === "unpaid" && booking?.priceOnRequest === true && !booking.inspectionQuoteId && booking.quoteStatus !== "approved";
   const covered = membershipCoveredLabel(job) ?? (booking && job.totalAmount === 0 ? membershipCoveredLabel(booking) : null);
   const payLine = job.visitId ? "On the visit bill" : (job.status === "CANCELLED" && job.paymentStatus === "unpaid" ? "Nothing to pay" : null) ?? (isFreeCheck(job) ? "Free check" : null) ?? covered ?? payOptimistic ?? unifiedPaymentLabel;
-  const needsMoney = job.status === "READY_FOR_DELIVERY" && job.paymentStatus !== "paid" && !mayGoHomeUnpaid(job);
+  const needsMoney = job.status === "READY_FOR_DELIVERY" && job.paymentStatus !== "paid" && !mayGoHomeUnpaid(job) && !paidByClub(job, booking);
   const billOpen = step === "give" || billPick === job.id;
   const customer = customerName?.split(/\s+/)[0] ?? "the customer";
   const names = job.lines?.length ? job.lines.map((l) => l.name) : [serviceName ?? "Work"];
@@ -720,7 +725,7 @@ export default function JobDetailScreen() {
   const late = !waits && bookedTimePassed(booking ?? { status: "CONFIRMED", scheduledAt: job.scheduledAt }, job.bookingId ? job.status : "WALK_IN", now);
   // A gift was paid for by the person who gave it: nobody asks this customer for money.
   const giftPaid = Boolean(booking?.giftId) && job.totalAmount === 0;
-  const canTakePay = !isFreeCheck(job)&&!late&&!waits&&!job.visitId&&!job.cashReconciliationId&&!(MEMBERSHIP_SETTLEMENT_ENABLED && (membershipCoveredLabel(job) || (booking && membershipCoveredLabel(booking)))) && !job.combinedPayment && !cashConfirmLive && !payOptimistic && paymentRead === "ready" && (!payment || (payment.method === "cash" && ["failed","cancelled"].includes(payment.status))) && job.paymentStatus !== "paid" && job.status !== "CANCELLED";
+  const canTakePay = !isFreeCheck(job)&&!late&&!waits&&!job.visitId&&!job.cashReconciliationId&&!(membershipCoveredLabel(job) || (booking && membershipCoveredLabel(booking))) && !job.combinedPayment && !cashConfirmLive && !payOptimistic && paymentRead === "ready" && (!payment || (payment.method === "cash" && ["failed","cancelled"].includes(payment.status))) && job.paymentStatus !== "paid" && job.status !== "CANCELLED";
   const canConfirmCash = !job.cashReconciliationId&&!cashConfirmLive && !payOptimistic && paymentRead === "ready" && payment &&
           payment.jobId === job.id &&
           payment.tenantId === job.tenantId &&
@@ -738,21 +743,34 @@ export default function JobDetailScreen() {
   const cardLeft = cardAt && focus && focus.steps.length > 1 ? cardAt.left.length : 0;
   const cardWaiting = cardAt?.waiting[0] ?? null;
   const goOn = (version?: string, skipDry = false) => (dryNext && !skipDry ? void handleGoOutside() : void handleAdvance(version));
+  // A tick made a moment ago is saved first: once the car moves on, the server takes no more ticks.
+  const afterTicks = async (go: (version?: string) => void) => { const settled = await work?.settled(); if (settled !== null) go(newest(settled, await checksSettled())); };
   async function finishPart({ answered, skipDry = false }: { answered?: string; skipDry?: boolean } = {}) {
-    if (!cardStep || !focus || !work || !cardAt) { goOn(undefined, skipDry); return; }
+    if (!cardStep || !focus || !work || !cardAt) { await afterTicks((version) => goOn(version, skipDry)); return; }
     if (cardLeft > 0 && !warnedMissing) { setWarnedMissing(true); return; }
     if (work.focus.unanswered && answered === undefined) { finishing.current = { skipDry }; setAskPart(focus); openSheet("fitted"); return; }
+    const settled = await work.settled();
+    if (settled === null) return;
     const rest = cardAt.left.map((s) => s.id);
-    const version = rest.length ? await work.save({ tick: rest }) : answered;
+    const version = rest.length ? await work.save({ tick: rest }) : answered ?? settled;
     if (version === null) return;
     // At the final check the car moves on only once every part is ticked; the final list is asked next.
-    if (work.focus.last && (job!.status === "IN_PROGRESS" || !missingWarning)) goOn(version, skipDry);
+    if (work.focus.last && (job!.status === "IN_PROGRESS" || !missingWarning)) goOn(newest(version, await checksSettled()), skipDry);
   }
 
   // The one black button. While a delivery confirmation is open it stays away, so only that confirmation can act.
   const holdLine = quoteWorkHold ? (bookingRead === "loading" ? "Checking the booking." : !booking ? "The booking did not load. Try again before starting." : "Waiting for the customer to say yes.")
     : needsMoney ? (canTakePay || canConfirmCash ? null : paymentRead === "ready" && payment && payment.method !== "cash" && ["pending", "processing"].includes(payment.status) ? "The office is checking the payment." : "Take the payment first.") : !warnedMissing ? null : cardLeft > 0 ? (cardWaiting ? `${cardWaiting.label} has not come yet. Tap again if it is fitted.` : `${cardLeft} not ticked. Tap again if ${cardLeft === 1 ? "it is" : "they are"} done.`) : missingWarning ? `${finalMissing} not ticked. Tap again to go ahead anyway.` : null;
-  const press = () => (job.status === "READY_FOR_DELIVERY" ? setAdvanceConfirm({ route: id ?? "", jobId: job.id, status: job.status, epoch: advanceEpoch.current }) : arrivesHere(job) ? router.push(`/(tabs)/jobs/arrive/${job.id}`) : cardStep ? void finishPart() : (missingWarning && !warnedMissing ? setWarnedMissing(true) : void handleAdvance()));
+  const askGiveBack = () => setAdvanceConfirm({ route: id ?? "", jobId: job.id, status: job.status, epoch: advanceEpoch.current });
+  // A free Club wash is closed with the plan first, so the car can go in the same tap.
+  async function closeWithClub() {
+    if (!job || paymentActionLoading) return;
+    setPaymentActionLoading(true); setActionError(null);
+    try { await httpsCallable(functions, "settleMembershipCoveredJob")({ jobId: job.id }); askGiveBack(); }
+    catch (e) { setActionError(e instanceof Error ? e.message : "This did not close. Try again."); }
+    finally { setPaymentActionLoading(false); }
+  }
+  const press = () => (job.status === "READY_FOR_DELIVERY" ? (paidByClub(job, booking) ? void closeWithClub() : askGiveBack()) : arrivesHere(job) ? router.push(`/(tabs)/jobs/arrive/${job.id}`) : cardStep ? void finishPart() : (missingWarning && !warnedMissing ? setWarnedMissing(true) : void afterTicks((version) => void handleAdvance(version))));
   const openTime = () => { openSheet("time"); if (!reslotOpen) void openReslot(); };
   const openWait = () => { openSheet("wait"); setStaffAction("enqueue"); };
   const goDry = () => void handleGoOutside();
@@ -819,10 +837,6 @@ export default function JobDetailScreen() {
       ) : null}
       <VisitCharges view={sharedVisit.data} funding={visitFunding}/>
       {job.visitId?<VisitReceiptControl key={JSON.stringify([job.id,job.visitId])} visitId={job.visitId} view={sharedVisit.data} bill={visitFunding.bill} onRecorded={sharedVisit.refresh}/>:null}
-      {MEMBERSHIP_SETTLEMENT_ENABLED && booking?.membershipWashUsed && booking.totalAmount === 0 && job.totalAmount === 0 && !(job as { settlementKind?: string }).settlementKind && job.status !== "CANCELLED" && !["CANCELLED","EXPIRED"].includes(booking.status) ? <Box>
-        <Text style={{color:colors.textPrimary}}>Covered by Club, not closed yet</Text>
-        <Button label="Close it with the Club plan" loading={paymentActionLoading} onPress={()=>{setPaymentActionLoading(true);setActionError(null);void httpsCallable(functions,"settleMembershipCoveredJob")({jobId:job.id}).catch(e=>setActionError(e instanceof Error?e.message:"This did not close. Try again.")).finally(()=>setPaymentActionLoading(false));}} />
-      </Box> : null}
       <Box>
         <Row label="Status" value={job.cashReconciliationId&&job.paymentStatus!=="paid"?"Cash is being checked. Do not take it again.":membershipCoveredLabel(job) ?? (booking && job.totalAmount === 0 ? membershipCoveredLabel(booking) : null) ?? payOptimistic ?? (paymentRead === "loading" ? "Checking payment" : paymentRead === "error" ? "Payment did not load" : unifiedPaymentLabel)} />
         {paymentRead === "error" && (
@@ -841,7 +855,7 @@ export default function JobDetailScreen() {
         {(payment as (Payment & {invoiceReviewNeeded?:boolean})|null)?.invoiceReviewNeeded ? <Text style={{color:colors.textMuted}}>Money came in and the office is checking it. It is not marked paid yet. Do not take money again.</Text> : null}
         {payment?.method === "cash" && ["failed","cancelled"].includes(payment.status) ? <Text style={{color:colors.textMuted}}>The last try did not finish. Check if you already have the cash. Do not take it again.</Text> : null}
         <Row label="Total" value={formatPaise(job.totalAmount)} strong />
-        {job.combinedSettlement?<><Row label="Paid before" value={formatPaise(job.combinedSettlement.advanceCapturedPaise)}/><Row label="Left to pay" value={formatPaise(job.combinedSettlement.balanceDuePaise)}/></>:null}
+        {job.combinedSettlement&&job.combinedSettlement.balanceDuePaise>0?<><Row label="Paid before" value={formatPaise(job.combinedSettlement.advanceCapturedPaise)}/><Row label="Left to pay" value={formatPaise(job.combinedSettlement.balanceDuePaise)}/></>:null}
         {!job.visitId&&!job.cashReconciliationId&&job.combinedPayment&&(job.combinedPayment.choice==="full"||Boolean(job.combinedSettlement?.advancePaymentId))&&job.paymentStatus!=="paid"&&job.status!=="CANCELLED"&&paymentRead==="ready"&&!quotePaymentHold&&(!payment||["failed","cancelled"].includes(payment.status))&&job.combinedSettlement?.balanceDuePaise!==0?<CombinedCashReceipt jobId={job.id} balancePaise={Math.max(0,job.totalAmount-(job.combinedSettlement?.advanceCapturedPaise??0)-(job.offlineSettlement?.appliedPaise??0))}/>:null}
         {payment ? <Row label="Method" value={payment.method === "cash" ? "Cash" : payment.method === "razorpay_payment_link" ? "Online payment link" : payment.method === "upi_manual" ? "UPI - office confirmation" : "Bank transfer, the office checks it"} /> : null}
         {invoice && <Row label="Bill number" value={invoice.invoiceNumber} />}
@@ -874,7 +888,7 @@ export default function JobDetailScreen() {
       </Box>
       {job.status !== "READY_FOR_DELIVERY" || job.paymentStatus === "paid" ? null : isFreeCheck(job) ? <Text style={{ fontSize: 13, color: board.soft }}>A free check. Nothing to pay.</Text> : job.totalAmount > 0 && ADMIN_APPROVAL_ENABLED
         ? <View style={{ display: cashConfirmLive ? "none" : "flex" }}><Box><PayLaterAsk key={`later:${job.id}`} job={job} /></Box></View>
-        : <Text style={{ fontSize: 13, color: board.soft }}>{MEMBERSHIP_SETTLEMENT_ENABLED && booking?.membershipWashUsed && job.totalAmount === 0 ? "Close the Club visit before giving the car back." : giftPaid ? "A gift pays for this. Nothing to take." : "Take the full payment before giving the car back."}</Text>}
+        : <Text style={{ fontSize: 13, color: board.soft }}>{paidByClub(job, booking) ? "The Club plan pays for this. Nothing to take." : giftPaid ? "A gift pays for this. Nothing to take." : "Take the full payment before giving the car back."}</Text>}
           </View>
         </Block></View>
   );
@@ -915,7 +929,7 @@ export default function JobDetailScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: board.ground }}>
       <FloorPage label={face.name} hall={hall} docked={Boolean(action)}>
-        {advanceConfirm ? <>{job.status === "READY_FOR_DELIVERY" ? <HandOver key={`${job.id}:${job.vehicleId}`} job={job} car={[face.name, face.plate].filter(Boolean).join(", ")} parts={work?.parts ?? []} services={jobServices ?? NO_SERVICES} terms={config?.warrantyTerms} onDone={()=>setAdvanceConfirm(null)} onCancel={()=>setAdvanceConfirm(null)} onChange={(p) => { finishing.current = null; setAskPart(p); openSheet("fitted"); }}/> : null}</> : null}
+        {advanceConfirm ? <>{job.status === "READY_FOR_DELIVERY" ? <HandOver key={`${job.id}:${job.vehicleId}`} job={job} car={[face.name, face.plate].filter(Boolean).join(", ")} parts={work?.parts ?? []} services={jobServices ?? NO_SERVICES} terms={config?.warrantyTerms} settled={checksSettled} onDone={()=>setAdvanceConfirm(null)} onCancel={()=>setAdvanceConfirm(null)} onChange={(p) => { finishing.current = null; setAskPart(p); openSheet("fitted"); }}/> : null}</> : null}
         <View style={{ gap: 24, display: advanceConfirm ? "none" : "flex" }}>
         {actionError && !open ? <Text accessibilityRole="alert" style={alertText}>{actionError}</Text> : null}
         {job.studioNotes?.trim() ? <Block title="Note"><Box><Text testID="job-visit-note" style={{ fontSize: 14, lineHeight: 22, color: board.ink }}>{job.studioNotes.trim()}</Text></Box></Block> : null}
@@ -926,7 +940,7 @@ export default function JobDetailScreen() {
         {step === "final" || step === "give" ? <CarReadyPhoto key={`ready:${job.id}`} job={job} /> : null}
         {work && !closed && !isPricing(step) && !["come", "bay"].includes(step) ? <WorkCard work={work} locked={!["IN_PROGRESS", "QUALITY_CHECK"].includes(job.status)} onFitted={(p) => { finishing.current = null; setAskPart(p); openSheet("fitted"); }} onWaiting={(s) => { setAskStep(s); openSheet("waiting"); }} /> : null}
         {garage && !["come"].includes(step) && job.status !== "CANCELLED" ? <FoundOnCar inspection={inspection} busy={startingInspection} closed={closed} onOpen={() => (inspection ? openInspection() : void handleStartInspection())} /> : null}
-        {showFinalChecks && step !== "work" ? <Block title="Look once more" note={`${finalChecks.length - finalMissing} of ${finalChecks.length}`}><FinalChecklist key={job.id} jobId={job.id} checks={finalChecks} saved={job.finalChecks} onMissing={setFinalMissing} /></Block> : null}
+        {showFinalChecks && step !== "work" ? <Block title="Look once more" note={`${finalChecks.length - finalMissing} of ${finalChecks.length}`}><FinalChecklist key={job.id} jobId={job.id} checks={finalChecks} saved={job.finalChecks} way={checksOnWay} onMissing={setFinalMissing} /></Block> : null}
         {!job.visitBayPause && job.status === "QUALITY_CHECK" ? <Panel>{outside
           ? <ListRow title="Something is not right" sub="Bring the car back into a bay first" end="Pick a bay" onPress={() => openSheet("bay")} />
           : <ListRow title="Something is not right" sub="Goes back to work in the same bay" end="Do again" onPress={() => { openSheet("again"); setStaffAction("rework"); }} />}</Panel> : null}

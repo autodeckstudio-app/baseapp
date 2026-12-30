@@ -7,7 +7,7 @@ vi.mock("expo-router", () => ({ useRouter: () => ({ replace: h.replace }) }));
 vi.mock("../lib/booking-service", () => ({ orderProduct: h.order, generateIdempotencyKey: () => `key-${++h.n}` }));
 vi.mock("../lib/catalogue-service", () => ({ getServiceCatalogue: h.menu }));
 vi.mock("../lib/payment-service", () => ({ requestAdvancePayment: h.link }));
-vi.mock("./useBookingRules", () => ({ RULES_CHANGED_COPY: "Our terms changed.", rulesChanged: (e: { details?: { code?: string } }) => e.details?.code === "booking_rules_changed", useBookingRules: () => ({ rules: BOOKING_RULES, rulesVersion: 3, reload: h.reload }) }));
+vi.mock("./useBookingRules", () => ({ RULES_CHANGED_COPY: "Our terms changed.", rulesChanged: (e: { details?: { code?: string } }) => e.details?.code === "booking_rules_changed", useBookingRules: () => ({ rules: BOOKING_RULES, rulesVersion: 3, ready: true, reload: h.reload }) }));
 import { useOrder } from "./useOrder";
 
 let now: ReturnType<typeof useOrder>;

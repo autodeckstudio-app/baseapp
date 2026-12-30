@@ -60,7 +60,7 @@ export const settleMembershipCoveredJob = onCall({ region: "asia-south1" , enfor
       job.paymentStatus === "paid" &&
       booking.paymentStatus === "paid"
     )
-      return { invoiceId: existing.id, alreadySettled: true };
+      return { invoiceId: existing.id, alreadySettled: true, updatedAt: job.updatedAt };
     if (
       live.length ||
       job.settlementKind ||
@@ -100,6 +100,6 @@ export const settleMembershipCoveredJob = onCall({ region: "asia-south1" , enfor
         settlementKind: "membership_covered",
       },
     });
-    return { invoiceId: prepared.invoice.id, alreadySettled: false };
+    return { invoiceId: prepared.invoice.id, alreadySettled: false, updatedAt: now };
   });
 });

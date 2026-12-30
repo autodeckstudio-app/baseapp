@@ -23,7 +23,7 @@ export function CarPicker({ visible, cars, selectedId, onPick, onAdd, onClose }:
         <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 10 }}>
           {cars.map((v) => {
             const on = v.id === selectedId, name = [v.make, v.model].filter(Boolean).join(" ") || "Car";
-            return <Pressable key={v.id} accessibilityRole="radio" accessibilityLabel={`${name}, ${formatPlate(v.registrationNumber)}`} accessibilityState={{ checked: on }} onPress={() => { onPick(v.id); onClose(); }}
+            return <Pressable key={v.id} accessibilityRole="radio" accessibilityLabel={`${name}, ${formatPlate(v.registrationNumber)}`} aria-checked={on} accessibilityState={{ checked: on }} onPress={() => { onPick(v.id); onClose(); }}
               style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60, padding: 8, borderRadius: 16, borderWidth: 2, borderColor: on ? colors.accent : colors.borderSubtle, backgroundColor: colors.surface, opacity: pressed ? 0.8 : 1 })}>
               <CarMark car={v} />
               <View style={{ flex: 1, minWidth: 0, gap: 2 }}>

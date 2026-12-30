@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { useKeepFresh } from "../../../lib/use-keep-fresh";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FIRST_STUDIO_ID, type Service } from "@autodeck/core";
 import { useAdminAuth } from "../../../lib/auth-context";
@@ -28,6 +29,7 @@ function OrdersContent() {
     catch { setError("Orders could not load. Refresh to try again."); }
   }, []);
   useEffect(() => { if (claims) { void load(); void getServicesIncludingHidden().then(setServices).catch(() => setError("Product names could not load. Refresh to try again.")); } }, [claims, load]);
+  useKeepFresh(Boolean(claims), () => void load());
   // Today, a booking and a service open one part, one order or one product.
   useEffect(() => {
     const wanted = ORDERS_SHOW.find(([v]) => v === params.get("show"))?.[0], order = params.get("order"), product = params.get("product");

@@ -20,7 +20,6 @@ import { WarrantyCards } from "../../../../components/WarrantyCards";
 import { useWarrantyCards } from "../../../../lib/use-warranty-cards";
 import {OfflineReceiptPanel} from "../../../../components/OfflineReceiptPanel";
 import {OFFLINE_RECEIPT_REGISTER_ENABLED} from "../../../../lib/backend-features";
-import { MembershipSettlement } from "../../../../components/MembershipSettlement";
 import { JobPaymentPanel } from "../../../../components/JobPaymentPanel";
 import { JobPriceEditor } from "../../../../components/JobPriceEditor";
 import { JobStoreParts } from "../../../../experience/JobStoreParts";
@@ -196,7 +195,7 @@ export default function JobDetailPage() {
           </div>
           {job.visitId&&sharedVisit.progress?<p className="of-soft">{sharedVisit.progress.headline}, {sharedVisit.progress.line}</p>:null}
           {job.visitId&&!sharedVisit.progress?<p className="of-soft" role="status">{sharedVisit.error?"Visit unavailable":"Checking visit"}</p>:<StageTrack current={sharedVisit.progress?.status??job.status} {...(job.visitId?{scope:"visit" as const}:{})} />}
-          <JobControls job={job} routeId={id} warranty={warranty} car={carWords} />
+          <JobControls job={job} booking={booking ?? null} routeId={id} warranty={warranty} car={carWords} />
           {/* A ready car waits for its money: the other way out sits right under that button. */}
           {job.status === "READY_FOR_DELIVERY" ? <PayLaterControl key={`later:${job.id}`} job={job} /> : null}
           {job.status === "DELIVERED" ? <WarrantyCards job={job} car={carWords} cards={warranty} /> : null}
@@ -210,7 +209,6 @@ export default function JobDetailPage() {
             <VisitReceiptControl key={JSON.stringify([user?.uid,claims?.tenantId,job.visitId])} visitId={job.visitId} view={sharedVisit.data} bill={visitFunding.bill} onRecorded={sharedVisit.refresh}/>
             <VisitCancelControl key={JSON.stringify([user?.uid,claims?.tenantId,job.visitId])+"cancel"} visitId={job.visitId} view={sharedVisit.data} bill={visitFunding.bill} onCancelled={()=>{sharedVisit.refresh();setAttempt(n=>n+1)}}/>
           </>:null}
-          <MembershipSettlement job={job} booking={booking ?? null} />
           {CASH_RECONCILIATION_ENABLED&&currentScope&&currentPayment&&['admin'].includes(claims?.role??'')&&(Boolean((job as ServiceJob&{cashReconciliationId?:string}).cashReconciliationId)||(currentPayment.method==='razorpay_payment_link'&&['pending','processing'].includes(currentPayment.status)))?<CashReconciliationPanel key={[job.id,user?.uid,claims?.tenantId].join('|')} jobId={job.id} paymentId={currentPayment.id}/>:null}
           <JobPaymentPanel compact onRefreshPayment={()=>{setPayment(undefined);setStatus("Checked again. Nothing was charged.");setAttempt(n=>n+1)}}
             job={job}

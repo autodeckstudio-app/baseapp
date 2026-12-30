@@ -48,7 +48,7 @@ import { shouldEnforceAppCheck } from "../../lib/environment.js";
 import { readBayTypeLocks, writeBayTypeLocks, cancelledHeldJobIds } from "../../lib/bay-type-lock.js";
 import { prepareJobInvoice, type PreparedJobInvoice } from "../../lib/job-invoice.js";
 import { isReservationBackedPending, jobDuePaise, mayGoHomeUnpaid } from "@autodeck/core";
-import { activeReservationsForBays } from "../../lib/bay-reservations.js";
+import { activeReservationRefsForBooking, activeReservationsForBays, releaseReservations } from "../../lib/bay-reservations.js";
 
 export const advanceJobStatus = onCall(
   { region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() },
@@ -174,7 +174,7 @@ export const advanceJobStatus = onCall(
       )
         throw new HttpsError(
           "failed-precondition",
-          "The reserved service window has passed. Use Arrived - standby or reschedule before checking in.",
+          "The reserved service window has passed. Use Here, waiting or reschedule before checking in.",
         );
 
       if (freshJob.status === "DELIVERED")
@@ -361,6 +361,8 @@ export const advanceJobStatus = onCall(
       let faces: WarrantyFace[] = [];
       let protectionPlan: { outcomes: PlannedEvent[] } = { outcomes: [] };
       const sharedHandover = nextStatus === "DELIVERED" ? await readVisitHandoverMember(tx,db,freshJob,data.visitHandoverId) : null;
+      // The bays kept for the rest of a visit are free the moment the car goes home, however early that is.
+      const keptBays = nextStatus === "DELIVERED" && freshJob.bookingId ? await activeReservationRefsForBooking(tx, db, freshJob.bookingId) : [];
       if(sharedHandover && data.recordedWorkRevision!==sharedHandover.manifest["expected"][jobId].recordedWorkRevision)throw new HttpsError("failed-precondition","Use the checked shared work revision.");
       let performedEvents = data.protectionWork;
       /** The work record the car goes home with. */
@@ -568,6 +570,7 @@ export const advanceJobStatus = onCall(
           after: { invoiceNumber: openBill.invoice.invoiceNumber, total: openBill.invoice.total, status: "issued", leftToPayPaise: openBill.invoice.leftToPayPaise } });
       }
       workRecord?.write();
+      releaseReservations(tx, keptBays, user.uid, now);
       tx.create(receiptRef,{id:receiptId,jobId,tenantId:freshJob.tenantId,studioId:freshJob.studioId,actor:user.uid,fingerprint,previousStatus:freshJob.status,newStatus:nextStatus,createdAt:now});
       if(sharedHandover){const outcomes={...sharedHandover.manifest["outcomes"],[jobId]:{status:"delivered",at:now,by:user.uid}};const expected=sharedHandover.manifest["expected"];tx.update(sharedHandover.ref,{outcomes,status:Object.keys(expected).every(id=>outcomes[id]?.status==="delivered")?"complete":"incomplete",updatedAt:now});}
       for (const id of usesNow) shelf.use(id);

@@ -100,6 +100,8 @@ it("one car, repair then film: garage ticks, moves bay, film fills itself, ready
   await next(auth, ref.id);
   const j = await data(ref);
   expect(j.status).toBe("DELIVERED");
+  // The car went home early: no bay stays kept for a later part of its visit.
+  expect((await db.collection("bayReservations").where("bookingId", "==", j.bookingId).get()).docs.map((d) => d.data()["status"])).toEqual(["released", "released"]);
   expect((await db.collection(`vehicles/${j.vehicleId}/protections`).get()).docs.map((d) => [d.data()["kind"], d.data()["coverage"]])).toEqual([["ppf", "full_body"]]);
   const w = (await db.collection("warranties").where("jobId", "==", ref.id).get()).docs.map((d) => d.data());
   expect(w).toHaveLength(1);

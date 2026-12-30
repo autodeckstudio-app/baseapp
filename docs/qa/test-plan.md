@@ -44,13 +44,13 @@ Live is only ever looked at, never written to.
 
 | Scenario | App | Server | Screens | Browser | Phone |
 | --- | --- | --- | --- | --- | --- |
-| Pick a service, a time, pay, booked | Customer | customer, booking | connected-standard-booking | | release |
+| Pick a service, a time, pay, booked | Customer | customer, booking | connected-standard-booking | journeys-washes | release |
 | Two people take the last bay at the same moment: one gets it | Customer | multiday-booking, mixed-bay-booking | | | |
 | Double tap on Pay or Book makes one booking | Customer | rate-limit | confirm-states | | |
 | The time ran out while paying | Customer | full-payment-rule, unfinished-payment | confirm-states | | |
 | The price changed while the page was open | Customer | selection-price-preview | confirm-pickup-total | | |
 | Closed days, holidays and opening hours | Customer, Office | multiday-booking, availability | bay-hours | | |
-| Several services in one visit, washes that already include others | Customer | combo-booking, combined-create | visit-services | | release |
+| Several services in one visit, washes that already include others | Customer | combo-booking, combined-create | visit-services | journeys-big-work | release |
 | Pickup and drop: inside the area, outside it, fee | Customer, Team | pickup-quote, pickup-confirm-decline | PickupOptions, pickups-handover | | month |
 | Office books for someone who called | Office | qa-admin-to-studio.emulator | book-on-behalf | cross-app-job | release |
 | Move it once by themselves, later the same day stays free | Customer | booking-reschedule | reschedule-states | | |
@@ -60,25 +60,25 @@ Live is only ever looked at, never written to.
 | Scenario | App | Server | Screens | Browser | Phone |
 | --- | --- | --- | --- | --- | --- |
 | In stock: pay 20% or all, pick a time, come in | Customer | advance-callable, product-order | advance-modal-flow | | release |
-| Not in stock: 50%, ordered, received, pick a time, pay the rest | All | product-order | order-apart, orders | | release |
+| Not in stock: 50%, ordered, received, pick a time, pay the rest | All | product-order | order-apart, orders | journeys-big-work | release |
 | Two customers want the last one: the first to pay gets it | Customer, Office | product-order | | | |
 | Not available, damaged or wrong product | Office | product-order | orders | | |
 | No time picked for 60 days | Customer | product-order | | | |
-| Price on request: ask, answer, yes, no | All | service-quote-journey, quote-on-request-walkin | quote-request, quotes, waiting-yes | cross-app-job | release |
+| Price on request: ask, answer, yes, no | All | service-quote-journey, quote-on-request-walkin | quote-request, quotes, waiting-yes | cross-app-job, journeys-big-work | release |
 | Office or the team says no to a request | Office, Team | garage-quote-journey | cant-do, waiting-yes | | |
-| Work over several days, drying outside, the bay is free for the next car | All | multiday-booking, drying-outside | | | |
+| Work over several days, drying outside, the bay is free for the next car | All | multiday-booking, drying-outside | | journeys-big-work | |
 | The team never sees vendor prices | Team | product-order | | | |
 
 ## Cancel, late, missed and refund
 
 | Scenario | App | Server | Screens | Browser | Phone |
 | --- | --- | --- | --- | --- | --- |
-| Cancel in time: everything back | Customer | booking-cancel-money, cancellation-policy | cancel-and-late | | release |
-| Cancel late: 20% on washes, 10% up to Rs 5,000 on other work | Customer | booking-cancel-money, remove-service | cancel-rules | | |
+| Cancel in time: everything back | Customer | booking-cancel-money, cancellation-policy | cancel-and-late | journeys-washes | release |
+| Cancel late: 20% on washes, 10% up to Rs 5,000 on other work | Customer | booking-cancel-money, remove-service | cancel-rules | journeys-washes | |
 | Cancel after the product was ordered: half stays | Customer | product-order | | | |
 | AutoDeck cancels: everything back | Office | product-order | cancel-and-late | | |
 | Take one service off a visit, before and after paying | Customer, Office | remove-service | take-service-off, remove-service | | |
-| Missed a paid booking: first time a new time, then the charge | Customer, Office | kept-visit, booking-noshow | | | |
+| Missed a paid booking: first time a new time, then the charge | Customer, Office | kept-visit, booking-noshow | | journeys-washes | |
 | Refund above Rs 5,000 waits for the owner's second yes | Office | refund-second-approval | refund-simple | | |
 | Refund fails at the bank, or the message comes twice | Office | refund-processed, razorpay-webhook-http | | | |
 | Money that arrives late or twice is flagged, never lost | Office | late-capture-review, advance-webhook | job-payment-review | | |
@@ -87,12 +87,12 @@ Live is only ever looked at, never written to.
 
 | Scenario | App | Server | Screens | Browser | Phone |
 | --- | --- | --- | --- | --- | --- |
-| Arrival: code or plate, photos, into a bay | Team | bay-checkin-occupancy | car-arrival | | release |
-| A car without a booking | Team | walkin-bayboard | walkin | | release |
+| Arrival: code or plate, photos, into a bay | Team | bay-checkin-occupancy | car-arrival | journeys-washes | release |
+| A car without a booking | Team | walkin-bayboard | walkin | journeys-counter | release |
 | Never two cars in one bay | Team, Office | bay-checkin-occupancy, bay-type-locks | visit-bay-control | | |
-| Steps ticked; the customer sees each stage | Team, Customer | stage-command, job-card | job-detail, quick-track | cross-app-job | release |
-| Something extra found: price, yes or no from the customer | All | approval, quote-flow | GarageQuoteCard, approval-stale | | release |
-| Garage: check, quote, Office sends, customer decides | All | garage-quote-journey | quote-inspections, quotes | | release |
+| Steps ticked; the customer sees each stage | Team, Customer | stage-command, job-card | job-detail, quick-track | cross-app-job, journeys-washes | release |
+| Something extra found: price, yes or no from the customer | All | approval, quote-flow | GarageQuoteCard, approval-stale | journeys-counter | release |
+| Garage: check, quote, Office sends, customer decides | All | garage-quote-journey | quote-inspections, quotes | journeys-big-work | release |
 | Studio and garage work on one car at once | Team | mixed-bay-booking, shared-visit | JoinVisit | | |
 | Hand a car to a colleague | Team | staff-system | car-person | | |
 | Check-up notes written without internet are sent later | Team | | check-up-offline, check-up-outbox | | month |
@@ -102,23 +102,23 @@ Live is only ever looked at, never written to.
 
 | Scenario | App | Server | Screens | Browser | Phone |
 | --- | --- | --- | --- | --- | --- |
-| Pay online: paid, failed, closed halfway | Customer | razorpay-webhook, unfinished-payment | booking-payment | | release |
-| Cash at the studio, UPI in Office | Team, Office | record-manual-payment-amount, payment-confirm | CombinedCashReceipt | | release |
+| Pay online: paid, failed, closed halfway | Customer | razorpay-webhook, unfinished-payment | booking-payment | journeys-washes | release |
+| Cash at the studio, UPI in Office | Team, Office | record-manual-payment-amount, payment-confirm | CombinedCashReceipt | journeys-counter | release |
 | A lower price before or after the bill | Office | lower-price | lower-price-card | | |
-| Pay later: only the owner allows it, the bill says Not paid, then Paid | All | pay-later | pay-later, PayLaterAsk | | release |
+| Pay later: only the owner allows it, the bill says Not paid, then Paid | All | pay-later | pay-later, PayLaterAsk | journeys-counter | release |
 | One number per bill, no number used twice | Office | settle-manual-refund, invoice-builder | invoice-identity | | |
 | Bill as PDF: right name, amount, Paid or Not paid | Customer, Office | invoice-pdf | use-visit-invoice-pdf | | release |
 | Not handed over before it is paid or allowed | Team | shared-visit, protection-delivery | hand-over | | |
-| Several services, one bill | All | visit-billing, combined-settlement | visit-charges | | |
-| Warranty card appears by itself, right product and years | All | protection-effects, warranty-certificate | e-warranty-card, hand-over | | release |
+| Several services, one bill | All | visit-billing, combined-settlement | visit-charges | journeys-big-work | |
+| Warranty card appears by itself, right product and years | All | protection-effects, warranty-certificate | e-warranty-card, hand-over | journeys-big-work | release |
 | Day close, reports and spending add up | Office | cash-reconciliation, refunds-in-reports, month-bills | cash-reconciliation, money | | month |
 
 ## Club, gifts and offers
 
 | Scenario | App | Server | Screens | Browser | Phone |
 | --- | --- | --- | --- | --- | --- |
-| Join, renew, upgrade, end | Customer | membership, membership-refresh | purchase.hosted, club-plans | | release |
-| Free wash is used, given back, or lost by the rules | Customer | membership-covered, remove-service | given-washes | | |
+| Join, renew, upgrade, end | Customer | membership, membership-refresh | purchase.hosted, club-plans | journeys-washes | release |
+| Free wash is used, given back, or lost by the rules | Customer | membership-covered, remove-service | given-washes | journeys-washes | |
 | Today's wash counts towards the plan | Customer, Office | counted-wash | club-today-row | | |
 | Care wash after big work, friend's gift, yearly limit | Customer | earned-gifts | given-washes | | |
 | Gift: buy, send, open, use, expired | Customer | gift-purchase, gift-native-payment | gifts.states, gift-expired | | month |
@@ -129,7 +129,7 @@ Live is only ever looked at, never written to.
 | Scenario | App | Server | Screens | Browser | Phone |
 | --- | --- | --- | --- | --- | --- |
 | Closed store: nothing can be bought anywhere | All | store-order | store-not-live | | |
-| Order, pay, collect or deliver, cancel | Customer, Office | store-order, store-sales | store-checkout, store | | month |
+| Order, pay, collect or deliver, cancel | Customer, Office | store-order, store-sales | store-checkout, store | journeys-counter | month |
 | Sale at the counter, discount, exchange within 7 days | Office | store-sales | counter-sale, store | | month |
 | Part fitted to a car, paid before fitting | Team, Office | store-sales | store-orders | | |
 | Sell a car: photos, check, live, sold | Customer, Office | listing-photo, listing-submission-retry | sell.native, cars-sale | | month |
@@ -198,7 +198,7 @@ A fault found in real use first gets a test that fails, then the fix. A failing 
 
 ## What to build next, in this order
 
-1. **Twelve whole journeys in a browser**, customer to team to Office and back: wash booked and paid; ordered film with 50%; cancel in time; cancel late; missed visit; garage quote; extra work; several services with one bill; pay later; Club wash; walk-in with cash; store order. Today the browser goes through one full job.
+1. Done, December 2026: **twelve whole journeys in a browser**, customer to team to Office and back (`journeys-washes`, `journeys-big-work`, `journeys-counter`; `pnpm qa:journeys`). They run with the store open; the other browser tests prove it stays closed on live.
 2. **The iPhone's own browser engine** next to Chrome in the same tests.
 3. **Bad internet:** the same journeys on slow 4G and with the connection cut at the worst moment.
 4. **The website** in the browser tests, every page at 360px.

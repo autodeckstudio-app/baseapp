@@ -45,7 +45,7 @@ import type { Invoice } from "@autodeck/core";
 import { Button, Loading, Notice, PageHeader, Screen, T, rupees } from "../../../ui/kit";
 import { MoreLine, Panel, PanelRow, Section, Ticket } from "../../../ui/floor";
 import { VisitScene } from "../../../ui/VisitScene";
-import { dayWords } from "../../../lib/home-stage";
+import { PAY_TO_KEEP, dayWords, waitsForPay } from "../../../lib/home-stage";
 import { lightReached, minutesLeft } from "../../../lib/visit-stage";
 
 const STATUS: Record<Booking["status"], string> = { PENDING: "Waiting", CONFIRMED: "Confirmed", ACTIVE: "In the studio", COMPLETED: "Done", CANCELLED: "Cancelled", EXPIRED: "Expired" };
@@ -211,7 +211,7 @@ export default function BookingsScreen() {
     : next && nextOrder ? { picture: "booked", title: nextOrder.title, sub: nextOrder.sub, main: nextOrder.canPick ? { label: "Pick a time", icon: "clock", onPress: () => router.push({ pathname: "/(tabs)/bookings/reschedule", params: { bookingId: next.id } }) } : { label: next.status === "PENDING" ? "Pay to order" : "See your order", onPress: () => openVisit(next.id) } }
     : next && nextWaits ? { picture: "booked", title: next.checkOf ? "Pick a time" : "Pick a new time", sub: next.checkOf ? "Your free check, nothing to pay" : next.movedByUs ? "We could not take your car that day" : `${visitTitle(nameOf(next))} is kept for you`, main: nextElig?.eligible ? { label: "Pick a time", icon: "clock", onPress: () => router.push({ pathname: "/(tabs)/bookings/reschedule", params: { bookingId: next.id } }) } : { label: "See the visit", icon: "bookings", onPress: () => openVisit(next.id) } }
     : next?.droppedOffAt ? { picture: "booked", ...withUsWords(next, todayIst), main: { label: "See the visit", icon: "bookings", onPress: () => openVisit(next.id) } }
-    : next ? { picture: "booked", title: nextMissed ? "You missed this one" : next.status === "PENDING" ? "Not confirmed yet" : `See you ${dayWords(next.scheduledDate, todayIst)}`, sub: [clockTime(next.scheduledTime), visitTitle(nameOf(next))].join(", "), main: { label: "See the visit", icon: "bookings", onPress: () => openVisit(next.id) }, other: nextElig?.eligible ? { label: "Change the time", icon: "clock", onPress: () => router.push({ pathname: "/(tabs)/bookings/reschedule", params: { bookingId: next.id } }) } : null }
+    : next ? { picture: "booked", title: nextMissed ? "You missed this one" : waitsForPay(next) ? PAY_TO_KEEP : next.status === "PENDING" ? "Not confirmed yet" : `See you ${dayWords(next.scheduledDate, todayIst)}`, sub: [clockTime(next.scheduledTime), visitTitle(nameOf(next))].join(", "), main: waitsForPay(next) ? { label: "Pay now", onPress: () => openVisit(next.id) } : { label: "See the visit", icon: "bookings", onPress: () => openVisit(next.id) }, other: nextElig?.eligible ? { label: "Change the time", icon: "clock", onPress: () => router.push({ pathname: "/(tabs)/bookings/reschedule", params: { bookingId: next.id } }) } : null }
     : nothing ? { picture: "none", title: "Nothing booked", main: { label: "Book now", onPress: () => router.navigate("/(tabs)/catalogue") } }
     : { picture: "none", title: failed ? "This did not load" : "Your visits" };
   return (

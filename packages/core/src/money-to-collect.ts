@@ -18,6 +18,10 @@ export function jobDuePaise(j: MoneyJob): number {
 /** The office said yes and there is still money to come, or it was a free check: this car may go home without a payment. */
 export const mayGoHomeUnpaid = (j: MoneyJob & Pick<ServiceJob, "payLater" | "checkOf">): boolean => !!j.payLater && jobDuePaise(j) > 0 || isFreeCheck(j);
 
+/** A free Club wash: nothing to take. Handing the car over closes it with the plan. */
+export const paidByClub = (j: MoneyJob & Pick<ServiceJob, "membershipWashUsed">, booking?: { membershipWashUsed?: boolean } | null): boolean =>
+  (j.membershipWashUsed === true || booking?.membershipWashUsed === true) && j.totalAmount === 0 && j.paymentStatus !== "paid" && j.status !== "CANCELLED";
+
 /** The car has gone home and money is still to come in. */
 export const isToCollect = (j: MoneyJob): boolean => j.status === "DELIVERED" && jobDuePaise(j) > 0;
 

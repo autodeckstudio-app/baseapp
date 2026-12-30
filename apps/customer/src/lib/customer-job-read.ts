@@ -1,4 +1,6 @@
-import{httpsCallable}from'firebase/functions';import{functions,auth}from'./firebase';import type{CustomerJob}from'@autodeck/core';
+import{httpsCallable}from'firebase/functions';import{functions,auth}from'./firebase';
+import{onCameBack}from'./came-back';
+import type{CustomerJob}from'@autodeck/core';
 /** Activation is a coordinated old-client/rules cutover, not a UI-only privacy fix. */
 export const SAFE_CUSTOMER_JOBS_READY=true;
 /** A healthy read is 0.9s warm and 3.9s cold; 8s leaves room for a cold start and still fails inside 10s. */
@@ -55,7 +57,9 @@ export function listenToSafeJobs(filter:{jobId?:string;bookingId?:string;vehicle
  void read();
  // The poll refreshes a healthy list. While a retry is pending or reads are halted, it stays out of the way.
  const timer=setInterval(()=>{if(!retryTimer&&!halted)void read()},60_000);
- const stop=()=>{stopped=true;clearInterval(timer);clearRetry()};
+ // Back on the page after looking away: read now, so "Bring it in" never stays up while the car is already done.
+ const unwatch=onCameBack(()=>{if(!retryTimer&&!halted)void read()});
+ const stop=()=>{stopped=true;clearInterval(timer);clearRetry();unwatch()};
  // The screen's "Try again" needs an immediate read, not a wait for the next poll.
  return Object.assign(stop,{retry:()=>{if(stopped)return;retryAttempt=0;reported=false;halted=false;clearRetry();if(inflight){again=true;return}void read()}});
 }

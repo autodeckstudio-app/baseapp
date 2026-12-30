@@ -96,7 +96,7 @@ export default function BagScreen() {
       <Section name="How do you want it?">
         <Choices label="How do you want it?">
           <Choice title="Collect at the studio" sub="Kept 7 days once it is ready" value="Free" on={how === "collect"} onPress={() => setHow("collect")} />
-          <Choice title="Bring it to me" sub={canDeliver ? "In Ahmedabad" : "Not available right now"} value={canDeliver ? rupees(cat.deliveryPaise ?? 0) : null} on={how === "deliver"} disabled={!canDeliver} onPress={() => setHow("deliver")} />
+          <Choice title="Bring it to me" sub={canDeliver ? "In Ahmedabad" : "Not available right now"} value={canDeliver ? (cat.deliveryPaise ? rupees(cat.deliveryPaise) : "Free") : null} on={how === "deliver"} disabled={!canDeliver} onPress={() => setHow("deliver")} />
         </Choices>
         {how === "deliver" ? <Field label="Delivery address in Ahmedabad" value={address} onChangeText={setAddress} maxLength={300} multiline placeholder="House, street, area and pincode" error={address && !addressOk ? "Add the full address." : undefined} /> : null}
       </Section>

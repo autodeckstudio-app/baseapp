@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { afterEach, expect, it } from "vitest";
 import { isChunkLoadFailure, reloadOnceAfterChunkFailure } from "../../../../packages/ui/src/components/route-error";
 
@@ -42,4 +44,23 @@ it("reloads once with a cache-busting query and never loops inside the recovery 
 
 it("does nothing where there is no browser to reload", () => {
   expect(reloadOnceAfterChunkFailure()).toBe(false);
+});
+
+/** The script in the page itself, as a browser runs it, told that one file did not load. */
+function pageAfterLosing(app: string, tag: string, src: string): string[] {
+  const html = readFileSync(resolve(process.cwd(), "..", app, "public/index.html"), "utf8");
+  const script = /<script id="chunk-recovery">([\s\S]*?)<\/script>/.exec(html)?.[1] ?? "";
+  const heard = new Map<string, (event: unknown) => void>(), went: string[] = [];
+  new Function("window", "location", "sessionStorage", script)(
+    { addEventListener: (name: string, fn: (event: unknown) => void) => void heard.set(name, fn) },
+    { href: "https://app.autodeck.in/book", origin: "https://app.autodeck.in", replace: (url: string) => went.push(url) },
+    { getItem: () => null, setItem: () => undefined },
+  );
+  heard.get("error")?.({ target: { tagName: tag, src } });
+  return went;
+}
+
+it.each(["customer", "studio"])("the %s page starts over for a file of its own, never for Google's", (app) => {
+  expect(pageAfterLosing(app, "SCRIPT", "https://app.autodeck.in/_expo/static/js/web/bookings-abc.js")).toHaveLength(1);
+  expect(pageAfterLosing(app, "SCRIPT", "https://apis.google.com/js/api.js")).toEqual([]);
 });

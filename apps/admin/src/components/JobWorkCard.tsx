@@ -3,7 +3,7 @@
 // team makes on the floor, so there is nothing to write down or lock here (owner, 25 Dec 2026).
 import { useState, type ReactNode } from "react";
 import { httpsCallable } from "firebase/functions";
-import { isFreeCheck, AREA_LABEL, goesHomeOn, hasPlannedEnd, mayGoHomeUnpaid, partProgress, workParts, type ApprovalRequest, type Booking, type ServiceJob, type WorkPart } from "@autodeck/core";
+import { isFreeCheck, AREA_LABEL, goesHomeOn, hasPlannedEnd, mayGoHomeUnpaid, paidByClub, partProgress, workParts, type ApprovalRequest, type Booking, type ServiceJob, type WorkPart } from "@autodeck/core";
 import { Row, Rows, Sec } from "../experience/office-kit";
 import { formatDate, formatPaise } from "../lib/format";
 import { functions } from "../lib/firebase";
@@ -66,7 +66,7 @@ export function JobWorkCard({ job, approvals, booking, children }: { job: Servic
         <Rows>
           {amounts.map((a) => <Row key={a.id} title={a.name} end={formatPaise(a.paise)} tone="plain" />)}
           {rest !== 0 ? <Row title={rest > 0 ? "Tax and pickup" : "Offers and Club"} end={formatPaise(rest)} tone="plain" /> : null}
-          <Row title="Total" sub={job.paymentStatus === "paid" ? "Paid" : isFreeCheck(job) ? "Free check" : mayGoHomeUnpaid(job) ? "Pays later" : job.paymentStatus === "partial" && job.combinedSettlement ? `${formatPaise(job.combinedSettlement.balanceDuePaise)} left to pay` : "Not paid"} end={formatPaise(job.totalAmount)} tone="plain" />
+          <Row title="Total" sub={job.paymentStatus === "paid" ? "Paid" : isFreeCheck(job) ? "Free check" : paidByClub(job, booking) ? "The Club plan pays" : mayGoHomeUnpaid(job) ? "Pays later" : job.paymentStatus === "partial" && job.combinedSettlement ? `${formatPaise(job.combinedSettlement.balanceDuePaise)} left to pay` : "Not paid"} end={formatPaise(job.totalAmount)} tone="plain" />
           {children}
           {hasPlannedEnd(job) && !["DELIVERED", "CANCELLED"].includes(job.status) ? <Row title="Goes home" end={formatDate(goesHomeOn(job))} tone="plain" /> : null}
         </Rows>

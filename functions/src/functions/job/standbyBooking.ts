@@ -49,7 +49,7 @@ export const standbyBooking = onCall({ region: "asia-south1", enforceAppCheck: s
       const oldBayLock = db.collection(COLLECTIONS.bayLocks()).doc(`${job.tenantId}__${job.studioId}__${job.bayId}`);
       await tx.get(oldBayLock);
       tx.update(ref, { status: "STANDBY", bayId: "", waitingSince: null, standbyArrivedAt: now, standbyAdmittedAt: null, updatedAt: now,
-        statusHistory: [...job.statusHistory, { status: "STANDBY", changedAt: now, changedBy: user.uid, notes: "Arrived - standby. No slot or bay reserved." }] });
+        statusHistory: [...job.statusHistory, { status: "STANDBY", changedAt: now, changedBy: user.uid, notes: "Here, waiting. No slot or bay reserved." }] });
       tx.update(bookingRef, { status: "ACTIVE", bayId: "", waitingSince: null, standbyArrivedAt: now, standbyAdmittedAt: null, updatedAt: now });
       tx.set(oldBayLock, { lastAssignedAt: now });
       tx.set(lockRef, { lastAssignedAt: now });

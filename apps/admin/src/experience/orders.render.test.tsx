@@ -5,6 +5,7 @@ import { beforeEach, expect, it, vi } from 'vitest';
 const h = vi.hoisted(() => ({ calls: [] as any[], desk: {} as any, params: '', words: [] as any[] }));
 // One object for each address, as Next gives it; a new one on every render would never settle.
 const addresses = vi.hoisted(() => new Map<string, URLSearchParams>());
+vi.mock("../lib/use-keep-fresh", () => ({ useKeepFresh: () => undefined }));
 vi.mock('next/navigation', () => ({ useSearchParams: () => { const a = addresses.get(h.params) ?? new URLSearchParams(h.params); addresses.set(h.params, a); return a; }, useRouter: () => ({ replace: () => {}, push: () => {} }) }));
 vi.mock('next/link', () => ({ default: ({ href, children }: any) => <a href={href}>{children}</a> }));
 vi.mock('./SidePanel', () => ({ SidePanel: ({ title, sub, foot, open, children }: any) => (open ? <section><h2>{title}</h2><p>{sub}</p>{children}{foot}</section> : null) }));

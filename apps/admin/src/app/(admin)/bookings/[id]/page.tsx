@@ -95,7 +95,7 @@ export default function BookingDetailPage() {
   if (booking === null) return <Note title="Booking not found">It may have been removed, or the link is wrong.</Note>;
 
   const car = vehicle ? `${vehicle.make} ${vehicle.model}` : "Car";
-  const pay = membershipCoveredLabel(booking) ?? statusLabel(booking.paymentStatus);
+  const pay = membershipCoveredLabel(booking) ?? (booking.paymentStatus === "partial" && (booking.refundedPaise ?? 0) > 0 ? "Part refunded" : statusLabel(booking.paymentStatus));
   const fees = booking as { missedAt?: string; noShowResolution?: string; noShowChargePaise?: number | null };
   const by = booking.cancelledBy === "admin" ? (booking.cancellationReason === CUSTOMER_ASKED ? ", the customer asked" : " by the studio") : booking.cancelledBy === "system" ? ". They did not arrive" : " by the customer";
   const feeWord = booking.cancellationFeeStatus === "due" || !booking.cancellationFeeStatus ? "to collect or waive" : booking.cancellationFeeStatus === "withheld" ? "taken from the refund" : booking.cancellationFeeStatus === "collected" ? "collected" : "waived";

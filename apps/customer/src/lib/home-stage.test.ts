@@ -1,10 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { dayWords, homeStage, type HomeStageInput } from "./home-stage";
+import { PAY_TO_KEEP, dayWords, homeStage, waitsForPay, type HomeStageInput } from "./home-stage";
 
 const base: HomeStageInput = { hasCar: true, event: null, headline: "Creta is due a wash", need: true, book: "Book a wash, ₹900", shine: null, directions: true };
 const event = (over: Partial<NonNullable<HomeStageInput["event"]>>) => homeStage({ ...base, event: { kicker: "Live now", title: "Working on it", detail: "Since 4 pm", ...over } });
 
 describe("the scene on Home", () => {
+  it("asks for the payment while an unpaid time is only held, and for nothing else", () => {
+    const b = { status: "PENDING", payMode: "online", paymentStatus: "unpaid" } as const;
+    expect([waitsForPay(b), waitsForPay({ ...b, payMode: "studio" }), waitsForPay({ ...b, status: "CONFIRMED" }), waitsForPay({ ...b, paymentStatus: "partial" })]).toEqual([true, false, false, false]);
+    const s = event({ kicker: "Next visit", detail: PAY_TO_KEEP });
+    expect([s.title, s.main]).toEqual(["Pay to keep your time", { label: "Pay now", act: "event" }]);
+  });
   it("asks for a car first, and still lets people look around", () => {
     const s = homeStage({ ...base, hasCar: false });
     expect(s.main).toEqual({ label: "Add your car", act: "addCar" });

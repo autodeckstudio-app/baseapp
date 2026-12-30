@@ -110,3 +110,40 @@ jobs:
             qa/report
             qa/test-results
           retention-days: 14
+
+  # Twelve whole journeys, customer to Team to Office and back, on a phone. A run
+  # of its own: the store is open here (live keeps it closed, and qa-browser
+  # proves that) and a stand-in answers for the payment company.
+  qa-journeys:
+    runs-on: ubuntu-24.04 # Same reason as qa-browser.
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - run: pnpm install --frozen-lockfile
+      - run: mkdir -p /tmp/fbtools && cd /tmp/fbtools && npm init -y && npm install firebase-tools@13
+      - name: Drop the Microsoft apt source
+        run: sudo grep -lr packages.microsoft.com /etc/apt/sources.list.d/ | xargs -r sudo rm -f
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: node scripts/qa.mjs journeys
+        timeout-minutes: 45
+        env:
+          FIREBASE_BIN: /tmp/fbtools/node_modules/.bin/firebase
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-journeys-report
+          path: |
+            qa/report
+            qa/test-results
+          retention-days: 14

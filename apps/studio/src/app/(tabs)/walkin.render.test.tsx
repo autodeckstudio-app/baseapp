@@ -94,9 +94,11 @@ describe("a car we have not seen before", () => {
   it("a failed save keeps what was done, so the second tap does not add the person twice", async () => {
     h.register.mockResolvedValue({ customer: { ...asha, email: null }, created: true }); h.job.mockRejectedValueOnce(new Error("bay is occupied"));
     const el = await open(); await newCar(el); await type(el, "Name", "Asha Rao"); await tap(el, "Car is here");
-    expect(text(el)).toContain("That bay was just taken"); expect(h.replace).not.toHaveBeenCalled();
+    expect(text(el)).toContain("That bay is not free. Another one is picked"); expect(h.replace).not.toHaveBeenCalled();
     await tap(el, "Car is here");
     expect(h.register).toHaveBeenCalledTimes(1); expect(h.vehicle).toHaveBeenCalledTimes(1); expect(h.job).toHaveBeenCalledTimes(2); expect(h.replace).toHaveBeenCalled();
+    // The bay the server refused is never offered again.
+    expect(h.job.mock.calls[1]![0].bayId).not.toBe(h.job.mock.calls[0]![0].bayId);
   });
 });
 

@@ -6,8 +6,8 @@ import { ChangeTime } from "./ChangeTime";
 import { KeepForItsDay } from "./early-drop";
 import { useRef, useState } from "react";
 import { httpsCallable } from "firebase/functions";
-import {isKeptOutside,STEP_BUTTON,isOutside,jobStageCommand,mayGoHomeUnpaid,olderLabel} from "@autodeck/core";
-import type { ServiceJob, StudioConfig } from "@autodeck/core";
+import {isKeptOutside,STEP_BUTTON,isOutside,jobStageCommand,mayGoHomeUnpaid,olderLabel,paidByClub} from "@autodeck/core";
+import type { Booking, ServiceJob, StudioConfig } from "@autodeck/core";
 import { doc, getDoc } from "firebase/firestore";
 import { COLLECTIONS } from "@autodeck/database";
 import { functions, db } from "../lib/firebase";
@@ -18,7 +18,7 @@ import { Tick } from "../experience/office-kit";
 import { WarrantyCards } from "./WarrantyCards";
 
 const NEXT: Record<string, string> = { PENDING_VEHICLE: "Car is here", VEHICLE_RECEIVED: "Start work", IN_PROGRESS: "Work done, check it", QUALITY_CHECK: "Car is ready", READY_FOR_DELIVERY: "Hand over car" };
-export function JobControls({ job, routeId, warranty, car = "" }: { job: ServiceJob; routeId?: string; warranty?: JobWarranty; car?: string }) {
+export function JobControls({ job, booking, routeId, warranty, car = "" }: { job: ServiceJob; booking?: Pick<Booking, "membershipWashUsed"> | null; routeId?: string; warranty?: JobWarranty; car?: string }) {
   const [bays, setBays] = useState<{id: string; name: string}[]>([]);
   const [operation, setOperation] = useState<"enqueue" | "admit" | "rework" | null>(null);
   const [bay, setBay] = useState("");
@@ -78,8 +78,10 @@ export function JobControls({ job, routeId, warranty, car = "" }: { job: Service
     setBusy(true); setError(null); setDone(null);
     const takenOff = older.filter((p) => off.includes(p.id)).map((p) => ({ targetProtectionId: p.id, expectedRevision: p.revision ?? 0 }));
     try {
+      // A free Club wash is closed with the plan first, so the car goes in the same tap.
+      const closed = giving && paidByClub(job, booking) ? (await httpsCallable<{ jobId: string }, { updatedAt?: string }>(functions, "settleMembershipCoveredJob")({ jobId: job.id })).data.updatedAt : undefined;
       if (giving && job.visitId) await handOverVisit(job.id);
-      else await httpsCallable(functions, "advanceJobStatus")({ jobId: job.id, ...(takenOff.length ? { takenOff } : {}), ...jobStageCommand(job) });
+      else await httpsCallable(functions, "advanceJobStatus")({ jobId: job.id, ...(takenOff.length ? { takenOff } : {}), ...jobStageCommand(closed ? { ...job, updatedAt: closed } : job) });
       setAdvanceConfirm(null);
     }
     catch (err) { setError(err instanceof Error ? err.message : "Could not update the stage."); }
@@ -87,7 +89,7 @@ export function JobControls({ job, routeId, warranty, car = "" }: { job: Service
   }
   const giving = job.status === "READY_FOR_DELIVERY", older = giving && !job.visitId ? warranty?.older ?? [] : [];
   const next = isOutside(job) && job.status === "IN_PROGRESS" ? STEP_BUTTON.dry : isKeptOutside(job) ? "Put in its bay" : NEXT[job.status];
-  const paidOrLater = job.paymentStatus === "paid" || mayGoHomeUnpaid(job);
+  const paidOrLater = job.paymentStatus === "paid" || mayGoHomeUnpaid(job) || paidByClub(job, booking);
   if (!next && job.status !== "STANDBY") return null;
   return <section className="of-card of-block">
     <h2 className="of-label">Next step</h2>
@@ -102,7 +104,7 @@ export function JobControls({ job, routeId, warranty, car = "" }: { job: Service
     </div> : null}
     {!job.visitId&&job.status === "STANDBY" ? <><p>Waiting since {new Date(job.standbyArrivedAt ?? job.createdAt).toLocaleString("en-IN", {timeZone: "Asia/Kolkata"})}. No bay kept yet.</p><button className="of-btn of-btn--main" disabled={busy} onClick={() => void prepareStandby()}>Give it a bay</button></> : null}
     {job.status === "PENDING_VEHICLE" && job.bookingId ? <button className="of-btn" disabled={busy || Date.parse(job.scheduledAt) > Date.now()} onClick={() => setOperation("enqueue")}>Here, waiting for a bay</button> : null}
-    {job.status === "READY_FOR_DELIVERY" && !paidOrLater ? <p role="status">{job.totalAmount === 0 ? "Close the Club visit before handing over." : "Take the payment first, or allow pay later just below."}</p> : null}
+    {job.status === "READY_FOR_DELIVERY" && !paidOrLater ? <p role="status">Take the payment first, or allow pay later just below.</p> : null}
     {giving && warranty ? <WarrantyCards job={job} car={car} cards={warranty} /> : null}
     {next&&!job.visitBayPause&&!(job.visitId&&job.status==='PENDING_VEHICLE') ? <>{advanceConfirm ? (<div className="of-in"><p>{job.visitId ? "Hand the car over, with every job in this visit? The customer sees it too." : "Hand the car over? The customer sees it too."}</p>
       {older.map((p) => <Tick key={p.id} on={off.includes(p.id)} disabled={busy} label={`Old ${olderLabel(p)} was taken off`} onChange={(on) => setOff((o) => (on ? [...o, p.id] : o.filter((x) => x !== p.id)))} />)}

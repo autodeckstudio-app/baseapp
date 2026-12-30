@@ -76,7 +76,7 @@ const NAV_ROOM = 58;
 /** The main button on a phone, always in reach at the bottom, over the tab bar. `step`: one step of a longer task, where the tab bar makes way (see the tabs layout). */
 export function Dock({ children, step }: { children: ReactNode; step?: boolean }) {
   return (
-    <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, alignItems: "center", backgroundColor: "rgba(244,246,248,.9)", ...web({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)", boxShadow: floorArt.dockEdge, paddingBottom: `calc(${step ? 0 : NAV_ROOM}px + env(safe-area-inset-bottom))` }) }}>
+    <View testID="step-dock" style={{ position: "absolute", left: 0, right: 0, bottom: 0, alignItems: "center", backgroundColor: "rgba(244,246,248,.9)", ...web({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)", boxShadow: floorArt.dockEdge, paddingBottom: `calc(${step ? 0 : NAV_ROOM}px + env(safe-area-inset-bottom))` }) }}>
       <View style={{ width: "100%", maxWidth: 640, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 14 }}>{children}</View>
     </View>
   );
@@ -151,7 +151,7 @@ export function StageLine({ steps, garage }: { steps: ReadonlyArray<{ label: str
 export function TickRow({ on, label, sub, waiting, onPress, end, first }: { on: boolean; label: string; sub?: string | undefined; waiting?: boolean; onPress?: (() => void) | undefined; end?: ReactNode; first?: boolean }) {
   return (
     <View style={{ minHeight: 48, flexDirection: "row", alignItems: "center", gap: 12, borderTopWidth: first ? 0 : 1, borderTopColor: floor.line }}>
-      <Pressable accessibilityRole="checkbox" accessibilityLabel={sub ? `${label}, ${sub}` : label} accessibilityState={{ checked: on, disabled: !onPress }} disabled={!onPress} onPress={onPress} style={{ flex: 1, minWidth: 0, minHeight: 48, paddingVertical: 8, flexDirection: "row", alignItems: "center", gap: 14 }}>
+      <Pressable accessibilityRole="checkbox" accessibilityLabel={sub ? `${label}, ${sub}` : label} aria-checked={on} accessibilityState={{ checked: on, disabled: !onPress }} disabled={!onPress} onPress={onPress} style={{ flex: 1, minWidth: 0, minHeight: 48, paddingVertical: 8, flexDirection: "row", alignItems: "center", gap: 14 }}>
         <View style={{ width: 26, height: 26, borderRadius: 13, borderWidth: on ? 0 : 2, borderStyle: waiting ? "dashed" : "solid", borderColor: floor.barOff, backgroundColor: on ? floor.ink : "transparent", alignItems: "center", justifyContent: "center" }}>
           {on ? <Icon name="check" size={14} color={floor.onInk} /> : null}
         </View>

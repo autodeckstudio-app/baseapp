@@ -39,7 +39,7 @@ export class MockPaymentProvider implements PaymentProvider {
     return {
       providerPaymentLinkId: this.mockPaymentLinkId(params.referenceId),
       providerOrderId: `mock_order_${params.referenceId}`,
-      paymentUrl: `https://mock-razorpay.local/pay/${params.referenceId}?amount=${params.amount}`,
+      paymentUrl: `https://mock.rzp.io/pay/${params.referenceId}?amount=${params.amount}`,
     };
   }
 
@@ -51,7 +51,7 @@ export class MockPaymentProvider implements PaymentProvider {
     return {
       providerPaymentLinkId,
       providerOrderId: `mock_order_${found.referenceId}`,
-      paymentUrl: `https://mock-razorpay.local/pay/${found.referenceId}?amount=${found.amount}`,
+      paymentUrl: `https://mock.rzp.io/pay/${found.referenceId}?amount=${found.amount}`,
       status: "created",
       amount: found.amount,
       currency: found.currency,

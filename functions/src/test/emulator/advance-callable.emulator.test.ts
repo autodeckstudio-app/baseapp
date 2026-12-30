@@ -71,14 +71,14 @@ describe("requestAdvancePayment callable (W1, flag mocked on, mock provider)", (
       { paymentId: string; paymentUrl: string; status: string };
     expect(r.paymentId).toBe(s.paymentId);
     expect(r.status).toBe("pending");
-    expect(r.paymentUrl).toContain("mock-razorpay.local");
+    expect(r.paymentUrl).toContain("mock.rzp.io");
     const pay = (await db.collection("payments").doc(s.paymentId).get()).data()!;
     expect(pay.amount).toBe(23600); // ceil 20% of 118000 - REAL builder, pinned
     expect(pay.targetType).toBe("booking");
     // R4 pins: deterministic referenceId == payment id == provider link id;
     // exact output shape; lease + ambiguity cleared by the binding patch.
     expect(pay.razorpayPaymentLinkId).toBe(`mock_plink_advance-${s.bookingId}`);
-    expect(pay.paymentUrl).toBe(`https://mock-razorpay.local/pay/advance-${s.bookingId}?amount=23600`);
+    expect(pay.paymentUrl).toBe(`https://mock.rzp.io/pay/advance-${s.bookingId}?amount=23600`);
     expect(pay.linkCreateLeaseId ?? null).toBeNull();
     expect(pay.orderAmbiguous).toBe(false); // pre-marked by the claim, cleared by the binding patch
     expect(Object.keys(r).sort()).toEqual(["paymentId", "paymentUrl", "status"]);

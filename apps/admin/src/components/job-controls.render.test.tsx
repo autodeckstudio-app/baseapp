@@ -49,6 +49,14 @@ describe("handing the car over", () => {
     expect(advanceCallable.mock.calls[0]![0]).not.toHaveProperty("protectionWork");
     expect(advanceCallable.mock.calls[0]![0]).not.toHaveProperty("takenOff");
   });
+  it("a free Club wash is closed with the plan in the same tap, then the car goes", async () => {
+    advanceCallable.mockResolvedValueOnce({ data: { updatedAt: "after-club" } });
+    const el = show({ job: job({ paymentStatus: "unpaid", totalAmount: 0, membershipWashUsed: true }) });
+    await press(el, "Hand over car");
+    await press(el, "Yes, hand it over");
+    expect(advanceCallable.mock.calls.map((c) => c[1])).toEqual(["settleMembershipCoveredJob", "advanceJobStatus"]);
+    expect(advanceCallable.mock.calls[1]![0]).toMatchObject({ jobId: "jA", expectedUpdatedAt: "after-club" });
+  });
   it("one tap says how long the product is covered", async () => {
     const cards = warranty(), el = show({ warranty: cards });
     await press(el, "3 yr");

@@ -62,7 +62,7 @@ export default function StoreScreen() {
       <Section name="How it works">
         <Facts rows={[
           { label: "Collect", value: "Free, pay at the studio" },
-          { label: "Delivery", value: cat.deliveryPaise !== null ? `${rupees(cat.deliveryPaise)} in Ahmedabad` : "Not right now" },
+          { label: "Delivery", value: cat.deliveryPaise === null ? "Not right now" : `${cat.deliveryPaise ? rupees(cat.deliveryPaise) : "Free"} in Ahmedabad` },
           { label: "Gift", value: "Wrapped free, with your note" },
           { label: "Exchange", value: "7 days, unused and packed" },
           { label: "Faulty or wrong item", value: "Full refund" },

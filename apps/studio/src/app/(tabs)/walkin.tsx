@@ -65,6 +65,8 @@ export default function NewCarScreen() {
   const [jobs, setJobs] = useState<ServiceJob[]>([]);
   const [bayId, setBayId] = useState<string | null>(params.bayId ?? null);
   const [bayOpen, setBayOpen] = useState(false);
+  // Bays the server said no to: kept for a later part of another visit, which this list cannot see.
+  const [refused, setRefused] = useState<readonly string[]>([]);
 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -121,7 +123,7 @@ export default function NewCarScreen() {
 
   // Free bays of the right kind. The server checks again when the car is saved.
   const taken = new Set(jobs.filter((j) => jobHoldsBay(j) || (j.status === "CANCELLED" && j.heldAfterCancel === true)).map((j) => j.bayId));
-  const free = (config?.bays ?? []).filter((b) => b.active && first && b.bayType === first.requiredBayType && !taken.has(b.id));
+  const free = (config?.bays ?? []).filter((b) => b.active && first && b.bayType === first.requiredBayType && !taken.has(b.id) && !refused.includes(b.id));
   const freeKey = free.map((b) => b.id).join(",");
   const needsBay = first !== null && !multi && !lookFirst && !ordering;
   useEffect(() => {
@@ -131,7 +133,7 @@ export default function NewCarScreen() {
 
   function startOver() {
     setBusy(false); setCustomer(null); setVehicles([]); setVehicleId(null); setDraft(NO_CAR); setPerson(NO_PERSON); setSize(null); setChipKey(null);
-    setArea(null); setPicked([]); setAdding(false); setNotes(""); setNoteOpen(false); setPrice(null); setBayId(null); setBayOpen(false);
+    setArea(null); setPicked([]); setAdding(false); setNotes(""); setNoteOpen(false); setPrice(null); setBayId(null); setBayOpen(false); setRefused([]);
     setError(null); setEstimate(null); operation.current = null; setTell(null); setNextJob(null); setGone(null); setHalfPaid(null);
   }
   function leave() {
@@ -224,7 +226,7 @@ export default function NewCarScreen() {
       if (code === "must_order") { setGone(details?.serviceId ?? first.id); setError("The last one was just taken. We order it for this car."); return; }
       if (code === "in_stock" || code === "price_changed" || code === "booking_rules_changed") { setPicked([]); setGone(null); operation.current = null; setRetry((n) => n + 1); setError("This just changed. Pick the work once more."); return; }
       // Someone else took the bay in the meantime: another free one is picked for the next try.
-      if (m.toLowerCase().includes("occupied")) { setBayId(null); setBayOpen(true); setError("That bay was just taken. Look at the new bay and tap again."); }
+      if (m.toLowerCase().includes("occupied")) { if (bayId) setRefused((r) => [...r, bayId]); setBayId(null); setError("That bay is not free. Another one is picked, tap again."); }
       else setError(m);
     } finally { lock.current = false; setBusy(false); }
   }

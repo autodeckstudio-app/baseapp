@@ -295,7 +295,7 @@ export function getPaymentProvider(): PaymentProvider {
     // Phase 5B P1-10 fix: previously, a missing RAZORPAY_KEY_ID (or an
     // accidentally-set USE_PAYMENT_MOCK/FUNCTIONS_EMULATOR) in the actual
     // production project silently substituted the mock provider — real
-    // payment links would silently become fake mock-razorpay.local URLs
+    // payment links would silently become fake mock.rzp.io URLs
     // with no error anywhere, breaking customer payment collection
     // invisibly. Fail loudly instead: a missing production secret must be
     // fixed, never silently worked around.

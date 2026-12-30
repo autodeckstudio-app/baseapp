@@ -1,11 +1,16 @@
 import { describe, expect, it } from "vitest";
 import type { ServiceJob } from "./index.js";
-import { daysSince, isPayLaterRequest, isToCollect, jobDuePaise, mayGoHomeUnpaid, toCollect } from "./money-to-collect.js";
+import { daysSince, isPayLaterRequest, isToCollect, jobDuePaise, mayGoHomeUnpaid, paidByClub, toCollect } from "./money-to-collect.js";
 
 const job = (over: Partial<ServiceJob> = {}): ServiceJob =>
   ({ id: "j1", status: "DELIVERED", paymentStatus: "unpaid", totalAmount: 100000, sealedAt: "2026-12-20T10:00:00.000Z", statusHistory: [], ...over }) as ServiceJob;
 
 describe("money to collect", () => {
+  it("a free Club wash has nothing to take until it is closed; extra work beside it is paid as usual", () => {
+    const wash = { status: "READY_FOR_DELIVERY", membershipWashUsed: true, totalAmount: 0 } as const;
+    expect([paidByClub(job(wash)), paidByClub(job({ status: "READY_FOR_DELIVERY", totalAmount: 0 }), { membershipWashUsed: true })]).toEqual([true, true]);
+    expect([paidByClub(job({ ...wash, paymentStatus: "paid" })), paidByClub(job({ ...wash, totalAmount: 45000 })), paidByClub(job({ totalAmount: 0 })), paidByClub(job({ ...wash, status: "CANCELLED" }))]).toEqual([false, false, false, false]);
+  });
   it("counts only what is still to pay", () => {
     expect(jobDuePaise(job())).toBe(100000);
     expect(jobDuePaise(job({ paymentStatus: "partial", offlineSettlement: { appliedPaise: 30000 } as NonNullable<ServiceJob["offlineSettlement"]> }))).toBe(70000);

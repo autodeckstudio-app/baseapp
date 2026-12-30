@@ -23,7 +23,7 @@ async function shareOrCopy(message: string, url: string): Promise<"shared" | "co
 function CheckRow({ label, on, disabled, onPress }: { label: string; on: boolean; disabled: boolean; onPress: () => void }) {
   const { colors } = useExperienceTheme();
   return (
-    <Pressable accessibilityRole="checkbox" accessibilityLabel={label} accessibilityState={{ checked: on, disabled }} disabled={disabled} onPress={onPress}
+    <Pressable accessibilityRole="checkbox" accessibilityLabel={label} aria-checked={on} accessibilityState={{ checked: on, disabled }} disabled={disabled} onPress={onPress}
       style={{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: 12, alignSelf: "flex-start", opacity: disabled ? 0.5 : 1 }}>
       <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: on ? colors.textPrimary : colors.borderSubtle, alignItems: "center", justifyContent: "center" }}>
         {on ? <View style={{ width: 10, height: 10, borderRadius: 2, backgroundColor: colors.textPrimary }} /> : null}

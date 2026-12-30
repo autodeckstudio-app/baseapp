@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useKeepFresh } from "../../../lib/use-keep-fresh";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FIRST_STUDIO_ID, type Booking, type Customer, type QuoteCommand, type QuotePhase, type Service, vehicleSnapshotLabel } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
@@ -47,9 +48,9 @@ function QuotesContent() {
     return () => stops.forEach((stop) => stop());
   }, [claims]);
 
-  const load = useCallback(async (from?: Partial<Record<QuotePhase, QuoteCursor>>) => {
+  const load = useCallback(async (from?: Partial<Record<QuotePhase, QuoteCursor>>, quiet = false) => {
     const mine = ++turn.current;
-    if (!from) setQuotes(null);
+    if (!from && !quiet) setQuotes(null);
     try {
       const wanted = QUOTE_PHASES[show].filter((phase) => !from || from[phase]);
       const pages = [];
@@ -59,9 +60,10 @@ function QuotesContent() {
       const rows = pages.flatMap((x) => x.page.quotes);
       setQuotes((old) => [...new Map([...(from ? old ?? [] : []), ...rows].map((q) => [q.id, q])).values()]);
       setNext(Object.fromEntries(pages.map((x) => [x.phase, x.page.nextCursor]))); setError(null);
-    } catch { if (mine === turn.current) setError("Quotes could not load. Refresh to try again."); }
+    } catch { if (mine === turn.current && !quiet) setError("Quotes could not load. Refresh to try again."); }
   }, [show, studioId]);
   useEffect(() => { if (claims) void load(); }, [claims, load]);
+  useKeepFresh(Boolean(claims) && quotes !== null, () => void load(undefined, true));
 
   const cars = useRecords(COLLECTIONS.vehicles(), useMemo(() => [...(sent ?? []), ...(asked ?? [])].map((b) => b.vehicleId), [sent, asked]), carFromRecord, noCar);
   const people = useRecords(COLLECTIONS.customers(), useMemo(() => [at.sent?.customerId ?? "", at.service?.customerId ?? ""], [at]), phoneFrom, nobody);

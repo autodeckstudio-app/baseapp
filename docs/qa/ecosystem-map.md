@@ -41,7 +41,7 @@ Status words used below:
 | Area | Screen | Buttons, forms, statuses | Backend |
 | --- | --- | --- | --- |
 | Today | `(tabs)/index` | today's cars by stage, My day actions, floor pulse | `getStudioJobs`, `getExpectedVisits` |
-| Jobs board | `(tabs)/jobs/_layout`, `jobs/[id]` | Work, Money, Office tabs; stage taps Checked in, In progress, Quality check, Ready for pickup, Delivered; Arrived - standby; Send back for rework | `advanceJobStatus`, `standbyBooking`, `assignBay` |
+| Jobs board | `(tabs)/jobs/_layout`, `jobs/[id]` | Work, Money, Office tabs; stage taps Checked in, In progress, Quality check, Ready for pickup, Delivered; Here, waiting; Send back for rework | `advanceJobStatus`, `standbyBooking`, `assignBay` |
 | Bays | `(tabs)/bays` | bay board, Move into a bay, Confirm bay change, release | `assignBay`, `releaseCompletedBay`, `moveVisitBay` |
 | Calendar | `(tabs)/calendar` | day view, Reschedule | `getStudioJobs`, `rescheduleBooking` |
 | Pickups | `(tabs)/pickups` | Confirm, Decline, agreed times, handover | `updatePickupRequest`, `pickupHandover` |

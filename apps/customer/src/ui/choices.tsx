@@ -8,7 +8,7 @@ const edge = (on: boolean) => ({ borderWidth: 1.5, borderColor: on ? stage.ink :
 
 /** One way of doing it. The chosen one has a dark rim; nothing else moves. */
 export function Choice({ title, sub, value, on, disabled = false, onPress }: { title: string; sub?: string | null; value?: string | null; on: boolean; disabled?: boolean; onPress: () => void }) {
-  return <Pressable accessibilityRole="radio" accessibilityLabel={title} accessibilityState={{ checked: on, selected: on, disabled }} disabled={disabled} onPress={onPress} style={({ pressed }) => ({ ...panelBox, borderRadius: 14, ...edge(on), minHeight: 50, paddingHorizontal: 12, paddingVertical: 8, flexDirection: "row", alignItems: "center", gap: 10, opacity: disabled ? 0.55 : pressed ? 0.75 : 1 })}>
+  return <Pressable accessibilityRole="radio" accessibilityLabel={title} aria-checked={on} accessibilityState={{ checked: on, selected: on, disabled }} disabled={disabled} onPress={onPress} style={({ pressed }) => ({ ...panelBox, borderRadius: 14, ...edge(on), minHeight: 50, paddingHorizontal: 12, paddingVertical: 8, flexDirection: "row", alignItems: "center", gap: 10, opacity: disabled ? 0.55 : pressed ? 0.75 : 1 })}>
     <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
       <Text style={{ fontSize: 14, lineHeight: 19, fontWeight: "500", color: stage.ink }}>{title}</Text>
       {sub ? <Text style={{ fontSize: 12, lineHeight: 16, color: stage.soft }}>{sub}</Text> : null}
@@ -28,7 +28,7 @@ export function PickBox({ label, on, night = false, third: wide = false, disable
 const half = (Platform.OS === "web" ? "calc((100% - 8px) / 2)" : "48%") as ViewStyle["width"];
 /** One of several things that can all be true: two boxes to a row, the picked ones with a dark rim. */
 export function TickBox({ label, on, onPress, one = false, children }: { label: string; on: boolean; onPress: () => void; /** Only one may be picked. */ one?: boolean; children: ReactNode }) {
-  return <Pressable accessibilityRole={one ? "radio" : "checkbox"} accessibilityLabel={label} accessibilityState={{ checked: on }} onPress={onPress} style={({ pressed }) => ({ ...panelBox, borderRadius: 14, ...edge(on), width: half, minHeight: 46, paddingHorizontal: 12, justifyContent: "center", opacity: pressed ? 0.75 : 1 })}>{children}</Pressable>;
+  return <Pressable accessibilityRole={one ? "radio" : "checkbox"} accessibilityLabel={label} aria-checked={on} accessibilityState={{ checked: on }} onPress={onPress} style={({ pressed }) => ({ ...panelBox, borderRadius: 14, ...edge(on), width: half, minHeight: 46, paddingHorizontal: 12, justifyContent: "center", opacity: pressed ? 0.75 : 1 })}>{children}</Pressable>;
 }
 
 export type Fact = { label: string; value: string | readonly string[]; strong?: boolean };

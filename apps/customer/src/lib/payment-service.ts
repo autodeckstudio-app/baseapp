@@ -47,11 +47,21 @@ export function listenToPaymentForJob(
   onError: (err: Error) => void,
   advance?: { paymentId: string; bookingId: string; amount: number; studioId: string },
 ): Unsubscribe {
-  if (advance) return onSnapshot(doc(db, COLLECTIONS.customerPayments(), advance.paymentId), snap => {
-    const p = snap.exists() ? snap.data() as Payment : null;
-    if (!p || p.id !== advance.paymentId || p.targetType !== "booking" || p.jobId !== null || p.bookingId !== advance.bookingId || p.tenantId !== tenantId || p.customerId !== customerId || p.studioId !== advance.studioId || p.amount !== advance.amount || p.currency !== "INR") { onError(new Error("Advance payment binding unavailable.")); return; }
-    onData(p);
-  }, onError);
+  if (advance) {
+    // Just after an order the customer's own copy can be a few seconds behind, and reading a missing copy is refused. Look again before giving up.
+    let stop: Unsubscribe | undefined, again: ReturnType<typeof setTimeout> | undefined, looks = 0;
+    const open = () => {
+      stop = onSnapshot(doc(db, COLLECTIONS.customerPayments(), advance.paymentId), snap => {
+        const p = snap.exists() ? snap.data() as Payment : null;
+        if (!p || p.id !== advance.paymentId || p.targetType !== "booking" || p.jobId !== null || p.bookingId !== advance.bookingId || p.tenantId !== tenantId || p.customerId !== customerId || p.studioId !== advance.studioId || p.amount !== advance.amount || p.currency !== "INR") { onError(new Error("Advance payment binding unavailable.")); return; }
+        onData(p);
+      }, (e) => {
+        if ((e as { code?: string }).code === "permission-denied" && looks < 12) { looks += 1; again = setTimeout(open, 1500); } else onError(e);
+      });
+    };
+    open();
+    return () => { clearTimeout(again); stop?.(); };
+  }
   const q = query(
     collection(db, COLLECTIONS.customerPayments()),
     where("jobId", "==", jobId),

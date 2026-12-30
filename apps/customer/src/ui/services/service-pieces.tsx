@@ -48,7 +48,7 @@ export function AreaTabs<K extends string>({ areas, value, onChange }: { areas: 
 /** Ten paints; a tap repaints the car above. */
 export function PaintDots({ value, onChange }: { value: CarPaint; onChange: (p: CarPaint) => void }) {
   return <View accessibilityRole="radiogroup" accessibilityLabel="Try a colour" style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 4, marginBottom: -8, marginHorizontal: -8 }}>
-    {(Object.keys(PAINT_HEX) as CarPaint[]).map((p) => <Pressable key={p} accessibilityRole="radio" accessibilityLabel={p} accessibilityState={{ checked: p === value }} onPress={() => onChange(p)} style={{ flex: 1, height: 44, alignItems: "center", justifyContent: "center" }}>
+    {(Object.keys(PAINT_HEX) as CarPaint[]).map((p) => <Pressable key={p} accessibilityRole="radio" accessibilityLabel={p} aria-checked={p === value} accessibilityState={{ checked: p === value }} onPress={() => onChange(p)} style={{ flex: 1, height: 44, alignItems: "center", justifyContent: "center" }}>
       <View style={{ width: 28, height: 28, borderRadius: 14, borderWidth: 2, borderColor: p === value ? stage.ember : "transparent", alignItems: "center", justifyContent: "center" }}><View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: PAINT_HEX[p], borderWidth: 1, borderColor: stage.chipEdge }} /></View>
     </Pressable>)}
   </View>;
@@ -89,7 +89,7 @@ export function BrandMark({ id, object }: { id: string; object: FloatingObjectNa
 
 /** An extra for the same visit, on or off. */
 export function ExtraRow({ object, title, sub, price, on, onPress }: { object: FloatingObjectName; title: string; sub: string; price: string | null; on: boolean; onPress: () => void }) {
-  return <Pressable accessibilityRole="switch" accessibilityLabel={[title, sub, price].filter(Boolean).join(", ")} accessibilityState={{ checked: on }} onPress={onPress} style={{ flexDirection: "row", alignItems: "center", gap: 11, minHeight: 50, paddingVertical: 7 }}>
+  return <Pressable accessibilityRole="switch" accessibilityLabel={[title, sub, price].filter(Boolean).join(", ")} aria-checked={on} accessibilityState={{ checked: on }} onPress={onPress} style={{ flexDirection: "row", alignItems: "center", gap: 11, minHeight: 50, paddingVertical: 7 }}>
     <FloatingObject name={object} size={30} />
     <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
       <Text style={{ fontSize: 14, lineHeight: 19, fontWeight: "500", color: stage.ink }}>{title}</Text>
@@ -135,7 +135,7 @@ export function Folds({ items, testID }: { items: ReadonlyArray<{ title: string;
   const rows = items.filter((x) => x.lines.length);
   if (!rows.length) return null;
   return <View testID={testID} style={{ ...panelBox, paddingHorizontal: 12 }}>{rows.map((x, i) => <View key={x.title} style={i ? { borderTopWidth: 1, borderTopColor: stage.line } : null}>
-    <Pressable accessibilityRole="button" accessibilityLabel={x.title} accessibilityState={{ expanded: open === x.title }} onPress={() => setOpen(open === x.title ? null : x.title)} style={{ minHeight: 46, flexDirection: "row", alignItems: "center", gap: 10 }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={x.title} aria-expanded={open === x.title} accessibilityState={{ expanded: open === x.title }} onPress={() => setOpen(open === x.title ? null : x.title)} style={{ minHeight: 46, flexDirection: "row", alignItems: "center", gap: 10 }}>
       <Text style={{ flex: 1, minWidth: 0, fontSize: 14, lineHeight: 19, fontWeight: "500", color: stage.ink }}>{x.title}</Text>
       <Text style={{ fontSize: 13, fontWeight: "500", color: stage.word }}>{open === x.title ? "Hide" : "Show"}</Text>
     </Pressable>
@@ -146,7 +146,7 @@ export function Folds({ items, testID }: { items: ReadonlyArray<{ title: string;
 /** Small round choices in one line that can be pushed sideways. */
 export function Chips({ label, options, value, onChange }: { label: string; options: readonly string[]; value: string; onChange: (v: string) => void }) {
   return <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="radiogroup" accessibilityLabel={label} contentContainerStyle={{ gap: 6 }} style={{ marginVertical: -4 }}>
-    {options.map((o) => { const on = o === value; return <Pressable key={o} accessibilityRole="radio" accessibilityLabel={o} accessibilityState={{ checked: on }} onPress={() => onChange(o)} style={{ minHeight: 44, justifyContent: "center" }}>
+    {options.map((o) => { const on = o === value; return <Pressable key={o} accessibilityRole="radio" accessibilityLabel={o} aria-checked={on} accessibilityState={{ checked: on }} onPress={() => onChange(o)} style={{ minHeight: 44, justifyContent: "center" }}>
       <View style={{ height: 36, justifyContent: "center", paddingHorizontal: 13, borderRadius: 18, backgroundColor: on ? stage.ink : stage.panel }}><Text style={{ fontSize: 13, fontWeight: "500", color: on ? stage.onNight : stage.ink }}>{o}</Text></View>
     </Pressable>; })}
   </ScrollView>;

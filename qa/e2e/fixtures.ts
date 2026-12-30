@@ -49,7 +49,8 @@ export async function expectSettled(page: Page, ms = 20_000) {
   // A determinate progressbar (the customer's "Step 2 of 4" stage meter) is content, not a spinner.
   const busy = () => page.getByText(/^(Loading|Loading\.\.\.|Loading…|Please wait)/i).or(page.locator('[role="progressbar"]:not([aria-valuenow]):not([aria-label^="Step "])')).filter({ visible: true });
   try {
-    await expect.poll(async () => busy().count(), { timeout: ms }).toBe(0);
+    // An app that lost a part of itself on the way reloads once by itself. While the page changes, it counts as loading.
+    await expect.poll(async () => busy().count().catch(() => 1), { timeout: ms }).toBe(0);
   } catch {
     // Say which spinner never stopped and what it sits next to, so the screen can be named.
     const where = await busy().evaluateAll((els) => els.map((el) => {

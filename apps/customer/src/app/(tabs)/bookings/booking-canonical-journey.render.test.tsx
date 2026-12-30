@@ -374,8 +374,8 @@ it("exact booking advance remains visible after expiry and read failures never e
  await act(async()=>h.bookingCb(b));await act(async()=>h.jobCb({...job,id:"matrix-job",bookingId:b.id,studioId:"s",status:"PENDING_VEHICLE"}));
  expect(h.advanceBinding).toEqual({paymentId:"advance-matrix",bookingId:b.id,amount:50000,studioId:"s"});
  await act(async()=>h.paymentError(Error("offline")));expect(text(r)).toContain("Payment status unavailable - do not pay again");expect(text(r)).not.toContain('"Pay now"');
- await act(async()=>h.paymentCb({...payment,id:"advance-matrix",targetType:"booking",jobId:null,bookingId:b.id,studioId:"s",amount:50000}));expect(text(r)).toContain("Online payment pending");expect(text(r)).not.toContain("Nothing paid yet");expect(text(r)).toContain("Continue online payment");
- await act(async()=>h.bookingCb({...b,status:"EXPIRED"}));expect(h.advanceBinding.paymentId).toBe("advance-matrix");expect(text(r)).not.toContain("Continue online payment");expect(text(r)).not.toContain('"Pay now"');await act(async()=>r.unmount());
+ await act(async()=>h.paymentCb({...payment,id:"advance-matrix",targetType:"booking",jobId:null,bookingId:b.id,studioId:"s",amount:50000}));expect(text(r)).toContain("Online payment pending");expect(text(r)).not.toContain("Nothing paid yet");expect(text(r)).toContain("Pay to keep your time");
+ await act(async()=>h.bookingCb({...b,status:"EXPIRED"}));expect(h.advanceBinding.paymentId).toBe("advance-matrix");expect(text(r)).not.toContain("Pay to keep your time");expect(text(r)).not.toContain("Continue online payment");expect(text(r)).not.toContain('"Pay now"');await act(async()=>r.unmount());
 });
 
 it('captures actual detail review states without integration effects',async()=>{
@@ -385,7 +385,7 @@ it('captures actual detail review states without integration effects',async()=>{
  await act(async()=>h.bookingCb(b));await act(async()=>h.jobCb({...job,id:'matrix-job',bookingId:b.id,studioId:'s',status:'PENDING_VEHICLE'}));save(r,'unknown');
  await act(async()=>h.paymentError(Error('offline')));expect(text(r)).not.toContain("Pay to confirm it");save(r,'error');
  await act(async()=>h.paymentCb({...payment,id:'advance-matrix',targetType:'booking',jobId:null,bookingId:b.id,studioId:'s',amount:50000}));expect(text(r)).not.toContain('Bring it in at ');expect(text(r)).not.toContain('Expected ready');save(r,'continue');
- const go=r.root.findAllByType(Button).find((x:any)=>x.props.label==='Continue online payment');await act(async()=>go.props.onPress());save(r,'returned');
+ const go=r.root.findAll((x:any)=>x.props.label==='Pay ₹500'&&x.props.onPress)[0];await act(async()=>go.props.onPress());save(r,'returned');
  await act(async()=>h.bookingCb({...b,status:'EXPIRED'}));expect(text(r)).not.toContain('Expected ready');expect(text(r)).not.toContain('Payment was not completed');expect(text(r)).toContain('before booking or paying again');save(r,'expired');await act(async()=>h.bookingCb({...b,status:'CONFIRMED',paymentStatus:'partial'}));expect((text(r).match(/Expected ready/g)||[]).length).toBe(1);expect(text(r)).toContain('Bring it in at ');save(r,'confirmed');await act(async()=>r.unmount());
 });
 

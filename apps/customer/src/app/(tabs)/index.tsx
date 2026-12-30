@@ -46,7 +46,7 @@ import type { HomeLive, HomeReminder, HomeViewProps } from "../../ui/home-view";
 import { HomeScene, HomeStageScene } from "../../ui/HomeScene";
 import { Ghost } from "../../ui/floor";
 import { Scene, StageGhost } from "../../ui/stage";
-import { dayWords } from "../../lib/home-stage";
+import { PAY_TO_KEEP, dayWords, waitsForPay } from "../../lib/home-stage";
 import { waitingStudioQuotes } from "../../lib/waiting-studio-quotes";
 import { STORE_RELEASE_ENABLED } from "../../lib/release-gates";
 import { useLang } from "../../lib/i18n";
@@ -233,7 +233,7 @@ export default function HomeScreen() {
         ? upcomingOrder ? { kicker: "Your order", title: upcomingOrder.title, detail: upcomingOrder.sub, onPress: () => router.push({ pathname: "/(tabs)/bookings/[id]", params: { id: m.upcomingBooking!.id, returnTo: "home" } }) }
         : needsNewTime(m.upcomingBooking) ? { ...(m.upcomingBooking.checkOf ? { kicker: "Free check", title: "Pick a time", detail: "Nothing to pay" } : { kicker: "Kept for you", title: "Pick a new time", detail: "Your booking waits for you" }), onPress: () => router.push({ pathname: "/(tabs)/bookings/[id]", params: { id: m.upcomingBooking!.id, returnTo: "home" } }) }
         : m.upcomingBooking.droppedOffAt ? { kicker: "With us", ...((w) => ({ title: w.title, detail: w.sub }))(withUsWords(m.upcomingBooking, todayIST())), onPress: () => router.push({ pathname: "/(tabs)/bookings/[id]", params: { id: m.upcomingBooking!.id, returnTo: "home" } }) }
-        : { kicker: "Next visit", title: `${formatDateShort(m.upcomingBooking.scheduledDate)}, ${m.upcomingBooking.scheduledTime}`, day: dayWords(m.upcomingBooking.scheduledDate, todayIST()), detail: m.upcomingBooking.status === "PENDING" ? "Waiting for the studio to confirm" : "Confirmed", onPress: () => router.push(nextId ? { pathname: "/(tabs)/bookings/[id]", params: { id: nextId, returnTo: "home" } } : "/(tabs)/bookings") }
+        : { kicker: "Next visit", title: `${formatDateShort(m.upcomingBooking.scheduledDate)}, ${m.upcomingBooking.scheduledTime}`, day: dayWords(m.upcomingBooking.scheduledDate, todayIST()), detail: waitsForPay(m.upcomingBooking) ? PAY_TO_KEEP : m.upcomingBooking.status === "PENDING" ? "Waiting for the studio to confirm" : "Confirmed", onPress: () => router.push(nextId ? { pathname: "/(tabs)/bookings/[id]", params: { id: nextId, returnTo: "home" } } : "/(tabs)/bookings") }
         : null;
   const selectedPast=past.filter(b=>b.vehicleId===carId);
   const rateB = rateCandidate(selectedPast);

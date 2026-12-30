@@ -102,7 +102,7 @@ async function main() {
   await db.collection("studioConfig").doc(S).set({
     id: S, tenantId: T, studioId: S, name: "ZZ-QA AutoDeck Ahmedabad", timezone: "Asia/Kolkata", currency: "INR", taxRatePercent: 18, taxDescription: "GST 18%",
     operatingHours: allDays, holidays: [], vehiclePlateRegex: ".*", slotIntervalMinutes: 30, maxAdvanceBookingDays: 30, cancellationWindowHours: 24,
-    bays: Array.from({ length: 12 }, (_, i) => ({ id: `${S}-qa-bay-${i + 1}`, tenantId: T, studioId: S, name: `Bay ${i + 1}`, bayType: i < 6 ? "general" : "wash", active: true })),
+    bays: Array.from({ length: 15 }, (_, i) => ({ id: `${S}-qa-bay-${i + 1}`, tenantId: T, studioId: S, name: `Bay ${i + 1}`, bayType: i < 6 ? "general" : i < 12 ? "wash" : "protection", active: true })),
     updatedAt: now,
   });
   const services = (fixture.live as unknown as Array<Service & { _docId?: string }>).map(({ _docId, ...s }) => ({ ...s, tenantId: T }) as Service);

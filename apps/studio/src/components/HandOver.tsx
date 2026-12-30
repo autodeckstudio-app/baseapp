@@ -6,9 +6,10 @@ import { Button } from "@autodeck/ui";
 import { WarrantyCard } from "@autodeck/ui/native";
 import { getCurrentProtections, handOverCar } from "../lib/studio-service";
 import { handOverVisit } from "../lib/visit-service";
+import { newest } from "../lib/on-its-way";
 import { Note, Panel, Quiet, TextLink, TickRow } from "./floor-kit";
 
-export function HandOver({ job, car, parts, services, terms, onDone, onCancel, onChange }: { job: ServiceJob; car: string; parts: readonly WorkPart[]; services: ReadonlyMap<string, Service>; terms: SavedWarrantyTerms | undefined; onDone: () => void; onCancel: () => void; /** Another product was used, or its number is missing. */ onChange: (part: WorkPart) => void }) {
+export function HandOver({ job, car, parts, services, terms, settled, onDone, onCancel, onChange }: { job: ServiceJob; car: string; parts: readonly WorkPart[]; services: ReadonlyMap<string, Service>; terms: SavedWarrantyTerms | undefined; /** Waits for ticks still on their way: the job's newest version. */ settled: () => Promise<string | undefined>; onDone: () => void; onCancel: () => void; /** Another product was used, or its number is missing. */ onChange: (part: WorkPart) => void }) {
   const faces = warrantyFaces(parts, job.fitted, (id) => services.get(id), terms);
   const [records, setRecords] = useState<Protection[]>([]);
   const [off, setOff] = useState<readonly string[]>([]);
@@ -28,8 +29,9 @@ export function HandOver({ job, car, parts, services, terms, onDone, onCancel, o
     if (sending.current) return;
     sending.current = true; setBusy(true); setError(null);
     try {
+      const version = await settled();
       if (job.visitId) await handOverVisit(job.id);
-      else await handOverCar(job.id, older.filter((p) => off.includes(p.id)).map((p) => ({ targetProtectionId: p.id, expectedRevision: p.revision ?? 0 })), jobStageCommand(job));
+      else await handOverCar(job.id, older.filter((p) => off.includes(p.id)).map((p) => ({ targetProtectionId: p.id, expectedRevision: p.revision ?? 0 })), jobStageCommand({ ...job, updatedAt: newest(version, job.updatedAt)! }));
       if (alive.current) onDone();
     } catch (e) { if (alive.current) setError(e instanceof Error && e.message && !/^internal$/i.test(e.message) ? e.message : "The car is not given back yet. Try once more."); }
     finally { sending.current = false; if (alive.current) setBusy(false); }
