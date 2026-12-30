@@ -85,7 +85,7 @@ export default function ServicesScreen() {
   // A menu that came back with nothing in it says so. Only a menu still on its way shows as loading.
   const loaded = menu !== null && menu.owner === owner;
   const empty = loaded && !all.length && !failed ? <Panel><PanelRow title="No services right now" sub="Please try again in a while" word="Refresh" onPress={() => void load()} /></Panel> : null;
-  const waiting = !loaded && !failed ? <View accessibilityLabel="Loading" style={{ gap: 12 }}><Ghost height={44} radius={22} /><Ghost height={124} /><Ghost height={150} /></View> : null;
+  const waiting = !loaded && !failed ? <View accessibilityLabel="Loading" style={{ gap: 16 }}><Ghost height={44} radius={22} /><Ghost height={124} /><Ghost height={150} /></View> : null;
 
   if (review) return <>{picker}<Screen appBar="Services" onBack={() => (router.canGoBack() ? router.back() : visit.onMore())} scrollIdentity="visit" bottomClearance={dock ? DOCK_ROOM : 96} header={<HeadRow title="Your visit" sub="Nothing is booked or charged yet" object="bookings" />} dock={dock}>{trouble}{waiting ?? <ServicesVisit {...visit} />}</Screen></>;
 
@@ -101,7 +101,7 @@ export default function ServicesScreen() {
     return <Screen appBar="Services" onBack={back} scrollIdentity={here} header={<HeadRow title={path.brand ?? list.title} sub={path.brand && list.family === protectionLevel(view.level).name ? `${protectionLevel(view.level).long}, lowest price first` : "Lowest price first"} object={list.object} />} bottomClearance={bar ? 150 : 96} dock={bar}>{trouble}{waiting ?? empty ?? <ServicesList key={here} p={p} list={list} brand={path.brand} asks={[...film, ...refs]} />}</Screen>;
   }
   const now = { ...view, level: level ?? view.level };
-  const search = <Pressable accessibilityRole="button" accessibilityLabel="Search services" onPress={() => router.navigate("/(tabs)/search")} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center", ...(guest ? { marginRight: 8 } : {}) }}><NavIcon name="search" size={22} color={stage.onNight} cut={stage.night} /></Pressable>;
+  const search = <Pressable accessibilityRole="button" accessibilityLabel="Search services" onPress={() => router.navigate("/(tabs)/search")} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center", ...(guest ? { marginRight: 8 } : {}) }}><NavIcon name="search" size={24} color={stage.onNight} cut={stage.night} /></Pressable>;
   return <Screen appBar="Services" tab scrollIdentity={now.area} barTrailing={search} bottomClearance={bar ? 150 : 96} dock={bar}
     scene={({ bar: top, gutter }) => <ServicesAreaScene view={now} look={look} waiting={cars.waiting} tried={tried} gutter={gutter} bar={top} onArea={toArea} onTry={setTried} onSide={besideCar(cars.vehicles, car?.id, cars.choose)} />}>
     {trouble}

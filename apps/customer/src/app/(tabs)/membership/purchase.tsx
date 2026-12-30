@@ -12,7 +12,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { doc, getDoc } from "firebase/firestore";
 import { COLLECTIONS } from "@autodeck/database";
 import { MEMBERSHIP_DURATION_DAYS, clubWashLine, pickupsLostOnUpgrade, upgradePaysFullPrice, upgradePricePaise, isNewFriend, normaliseReferralCode, washThatCounts, washesLostOnUpgrade, type Membership, type MembershipPlan, type ServiceJob } from "@autodeck/core";
-import { useExperienceTheme } from "@autodeck/ui/native";
+import { glassPane, useExperienceTheme } from "@autodeck/ui/native";
 import { washesWaiting } from "../../../ui/ClubToday";
 import { Button, Field, InformationFacts, Loading, Notice, Screen, T, rupees , ButtonRow } from "../../../ui/kit";
 import { db } from "../../../lib/firebase";
@@ -168,15 +168,15 @@ export default function PurchaseMembershipScreen() {
         {error ? <Notice title="Upgrade failed" body={error} /> : null}
         <Modal visible={askUpgrade} transparent animationType={reduce ? "none" : "fade"} onRequestClose={() => {if(!purchasing)setAskUpgrade(false)}}>
           <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.5)", alignItems: "center", justifyContent: "center", padding: 24 }}>
-            <View style={{ width: "100%", maxWidth: 420, maxHeight: "90%", borderRadius: 28, overflow: "hidden", borderWidth:1,borderColor:colors.borderSubtle,backgroundColor: colors.surface }}>
-              <ScrollView contentContainerStyle={{padding:24,gap:20}}>
+            <View style={{ width: "100%", maxWidth: 420, maxHeight: "90%", borderRadius: 24, overflow: "hidden", ...glassPane() }}>
+              <ScrollView contentContainerStyle={{padding:24,gap:24}}>
               <T role="heading">{copy.title}</T>
               {error?<T role="caption" tone="danger">{error}</T>:null}
               <InformationFacts items={copy.facts} />
               <View style={{gap:8}}>
                 <View style={{flexDirection:"row",gap:8}}>
-                  <View style={{flex:1,minWidth:0}}><Button style={{alignSelf:"stretch",paddingHorizontal:2,gap:2,marginTop:0,marginBottom:0}} label="Pay online" disabled={purchasing} busy={purchasing&&paymentAction==="razorpay_payment_link"} onPress={() => void confirmUpgrade("razorpay_payment_link")} /></View>
-                  <View style={{flex:1,minWidth:0}}><Button style={{alignSelf:"stretch",paddingHorizontal:2,gap:2,marginTop:0,marginBottom:0}} kind="quiet" label="At studio" disabled={purchasing} busy={purchasing&&paymentAction==="cash"} onPress={() => void confirmUpgrade("cash")} /></View>
+                  <View style={{flex:1,minWidth:0}}><Button style={{alignSelf:"stretch",paddingHorizontal:4,gap:0,marginTop:0,marginBottom:0}} label="Pay online" disabled={purchasing} busy={purchasing&&paymentAction==="razorpay_payment_link"} onPress={() => void confirmUpgrade("razorpay_payment_link")} /></View>
+                  <View style={{flex:1,minWidth:0}}><Button style={{alignSelf:"stretch",paddingHorizontal:4,gap:0,marginTop:0,marginBottom:0}} kind="quiet" label="At studio" disabled={purchasing} busy={purchasing&&paymentAction==="cash"} onPress={() => void confirmUpgrade("cash")} /></View>
                 </View>
                 <Button style={{alignSelf:"flex-end",marginTop:0,marginBottom:0}} kind="quiet" label={copy.cancel} disabled={purchasing} onPress={() => setAskUpgrade(false)} />
               </View>
@@ -214,7 +214,7 @@ export default function PurchaseMembershipScreen() {
             { label: "Unpaid requests", text: "Unpaid requests are cancelled automatically." },
           ] : payCopy.facts}
           action={
-            <View style={{ gap: 6 }}>
+            <View style={{ gap: 8 }}>
               <ButtonRow>{!isStudio ? <Button label="Pay online" busy={purchasing&&paymentAction==="razorpay_payment_link"} disabled={purchasing} onPress={() => void handlePurchase("razorpay_payment_link")} /> : null}
               <Button label="View status" kind="quiet" onPress={() => router.replace("/(tabs)/membership")} /></ButtonRow>
               {error ? <T role="caption" tone="tertiary">{error}</T> : null}

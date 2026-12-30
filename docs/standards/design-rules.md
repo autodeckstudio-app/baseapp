@@ -9,7 +9,7 @@ Agreed with the owner on 16 Dec 2026.
 
 ## The four rules
 
-1. **One main button, pinned, same spot on every step.** 52 tall at the
+1. **One main button, pinned, same spot on every step.** 48 tall at the
    bottom. It never jumps between steps. Everything else on the screen is a
    quiet text link. Buttons are always one line.
 2. **The full price shows before the tap.** Service, extras, pickup and total
@@ -30,15 +30,17 @@ Agreed with the owner on 16 Dec 2026.
 
 | Thing | Value |
 | --- | --- |
-| Side margin | 20 on customer pages, 16 in the studio app |
-| Spacing steps | 4, 8, 12, 16, 24, 32 |
-| Main button | Studio 52 tall. Customer 46 on a page, 44 inside a card. Pill corners |
+| Side margin | 16 in the customer and Team apps |
+| Spacing steps | 8, 16, 24, 32 and on in eights. 4 only for a tight gap inside one line or between a title and its own line |
+| Main button | 48 tall on a page, 44 in a pinned bar or a card. Pill corners |
+| Touch area | Never under 44, the one size off the grid. A smaller button gets the rest as unseen room around it |
 | Corners | Card 16, button and box 12, sheet 24 |
-| Row height | 56 with a car or service, 44 text only |
-| Text, studio | 12 label, 13 small, 15 body, 17 row, 20 card, 24 screen title |
-| Text, customer | 12 label, 13 small, 14 body, 15 row, 17 section, 20 page title |
-| Gaps, customer | 24 between sections, 8 to 10 from a title to its content. The page container sets the gap, a section adds none of its own |
-| Big number | 32 to 34, one per screen |
+| Row height | 56 with a car or service, 48 text only |
+| Text, all apps | Four sizes: 24 the one first read, 16 section names, 14 body and rows, 12 small print. Nothing in between (`four-sizes` check). Boxes people type in are 16 |
+| Gaps, customer | 24 between sections, 8 from a title to its content. The page container sets the gap, a section adds none of its own |
+| First read | One per screen, 24: the page name, the amount or the next step |
+| Glass | One recipe (`paneGlass`, `glassPane`; `--of-glass` in Office) for every bar, sheet and pop-up: nearly solid, a blur of 16, a thin edge. Solid where the browser cannot blur |
+| Soft light | Every page fades from light at the top to its flat ground. Never behind a list or a table |
 | Shadow | Only on things that float: sheets, menus, pinned bar |
 | Motion | Tap 0.12 s, icon 0.18 s, tab and sheet 0.24 s, page 0.32 s |
 | Fonts | Montserrat for titles, Inter for text |

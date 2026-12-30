@@ -41,7 +41,7 @@ export function HomeStageScene({ p, gutter }: { p: HomeViewProps; gutter: number
     </> : null}>
     {car && go ? <Pressable testID="home-next-car" accessibilityRole="button" accessibilityLabel={`${car.title}, car ${at + 1} of ${p.cars.length}. Show the next car`} onPress={() => go(1)} style={{ alignSelf: "flex-start", minHeight: 44, justifyContent: "center" }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-        <Text numberOfLines={1} style={{ fontSize: 13, fontWeight: "600", color: stage.softOnNight }}>{car.title}</Text>
+        <Text numberOfLines={1} style={{ fontSize: 14, fontWeight: "600", color: stage.softOnNight }}>{car.title}</Text>
         <View style={{ flexDirection: "row", gap: 4 }}>{p.cars.map((c, n) => <View key={c.id} style={{ width: n === at ? 14 : 5, height: 5, borderRadius: 3, backgroundColor: n === at ? stage.onNight : stage.chipEdge }} />)}</View>
       </View>
     </Pressable> : null}
@@ -56,7 +56,7 @@ export function HomeScene({ p, gutter }: { p: HomeViewProps; gutter: number }) {
   const noHistory = !event && (!p.cars.length || (p.care?.every((c) => c.value === null) ?? true));
   return <>
     {p.clubToday}
-    {p.banner ? <View style={{ gap: 12 }}>{p.banner}</View> : null}
+    {p.banner ? <View style={{ gap: 16 }}>{p.banner}</View> : null}
     {p.stories ? <View style={{ marginHorizontal: -gutter }}>{p.stories(gutter)}</View> : null}
 
     {p.reminders.length ? <Panel testID="home-reminders">{p.reminders.slice(0, 2).map((r) => <PanelRow key={r.title} object={r.open ? "bookings" : r.tab === "protection" ? "ceramic" : "document"} title={r.title} sub={r.detail} word="See" tone={r.danger ? "danger" : undefined} onPress={r.open ?? (() => p.onReminders(r))} />)}</Panel> : null}
@@ -81,11 +81,11 @@ export function HomeScene({ p, gutter }: { p: HomeViewProps; gutter: number }) {
     <HomeClub club={p.club} onOpen={p.onMembership} onUseWash={p.onUseWash} />
 
     {/* What owners say: real reviews only. */}
-    {p.reviews && p.reviews.recent.length ? <Section name="What owners say" testID="home-reviews" side={p.reviews.average !== null ? <Text style={{ fontSize: 13, color: stage.soft }}>{`${p.reviews.average.toFixed(1)} of 5, ${p.reviews.count} review${p.reviews.count === 1 ? "" : "s"}`}</Text> : null}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -gutter }} contentContainerStyle={{ gap: 10, paddingHorizontal: gutter, paddingBottom: 14 }}>
-        {p.reviews.recent.slice(0, 6).map((r, n) => <View key={n} style={{ ...panelBox, width: 220, padding: 12, gap: 8 }}>
+    {p.reviews && p.reviews.recent.length ? <Section name="What owners say" testID="home-reviews" side={p.reviews.average !== null ? <Text style={{ fontSize: 14, color: stage.soft }}>{`${p.reviews.average.toFixed(1)} of 5, ${p.reviews.count} review${p.reviews.count === 1 ? "" : "s"}`}</Text> : null}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -gutter }} contentContainerStyle={{ gap: 8, paddingHorizontal: gutter, paddingBottom: 16 }}>
+        {p.reviews.recent.slice(0, 6).map((r, n) => <View key={n} style={{ ...panelBox, width: 220, padding: 16, gap: 8 }}>
           <View accessible accessibilityLabel={`${r.rating} of 5`} style={{ flexDirection: "row", gap: 4 }}>{[0, 1, 2, 3, 4].map((i) => <View key={i} style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: i < r.rating ? stage.ember : stage.tube }} />)}</View>
-          <Text numberOfLines={3} style={{ fontSize: 13, lineHeight: 18, color: stage.ink }}>{r.comment}</Text>
+          <Text numberOfLines={3} style={{ fontSize: 14, lineHeight: 20, color: stage.ink }}>{r.comment}</Text>
         </View>)}
       </ScrollView>
     </Section> : null}
@@ -97,14 +97,14 @@ export function HomeScene({ p, gutter }: { p: HomeViewProps; gutter: number }) {
 
     <View testID="home-studio" style={{ ...panelBox, overflow: "hidden" }}>
       <StudioFooterMockup rounded={false} />
-      <Pressable accessibilityRole="button" accessibilityLabel={`The studio, ${p.studio.hours}${p.studio.openText ? ", " + p.studio.openText : ""}. Open the studio page`} onPress={p.onStudio} style={{ minHeight: 48, paddingHorizontal: 14, paddingTop: 10, flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`The studio, ${p.studio.hours}${p.studio.openText ? ", " + p.studio.openText : ""}. Open the studio page`} onPress={p.onStudio} style={{ minHeight: 48, paddingHorizontal: 16, paddingTop: 8, flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
         <Text numberOfLines={1} style={{ flexShrink: 1, fontSize: 14, fontWeight: "600", color: stage.ink }}>AutoDeck Studio</Text>
-        <Text numberOfLines={1} style={{ flexShrink: 0, fontSize: 13, fontWeight: "600", color: p.studio.open === false ? stage.danger : p.studio.openText ? stage.done : stage.soft }}>{p.studio.openText ? p.studio.openText.replace("Open now, until", "Open till") : p.studio.hours}</Text>
+        <Text numberOfLines={1} style={{ flexShrink: 0, fontSize: 14, fontWeight: "600", color: p.studio.open === false ? stage.danger : p.studio.openText ? stage.done : stage.soft }}>{p.studio.openText ? p.studio.openText.replace("Open now, until", "Open till") : p.studio.hours}</Text>
       </Pressable>
       {/* All five on one line. Icons only; the name is read out by screen readers. */}
-      {contacts.length ? <View testID="home-studio-contacts" style={{ flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 14, paddingVertical: 10 }}>
+      {contacts.length ? <View testID="home-studio-contacts" style={{ flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 8 }}>
         {contacts.map((b) => <Pressable key={b.key} accessibilityRole="button" accessibilityLabel={b.label} onPress={b.onPress} style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, backgroundColor: stage.silver, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.7 : 1 })}>
-          <NavIcon cut={stage.silver} name={b.icon} size={20} color={stage.ink} />
+          <NavIcon cut={stage.silver} name={b.icon} size={24} color={stage.ink} />
         </Pressable>)}
       </View> : null}
     </View>

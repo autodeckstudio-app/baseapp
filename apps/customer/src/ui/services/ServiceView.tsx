@@ -112,7 +112,7 @@ export function ServiceView(p: ServiceViewProps) {
   const specs = keramikSpecs(s.id), sourced = serviceManufacturerFacts(s), demo = protectsPaint(kind);
   const extra = (x: Service) => { if (!cart.has(x.id) && !cart.has(s.id) && !cart.toggle(s)) return; cart.toggle(x); };
   const swap = cart.swap;
-  return <Screen bottomClearance={DOCK_ROOM} onBack={p.onBack} scene={({ bar, gutter }) => <WorkScene testID="service-scene" picture={words.picture} look={p.look} waiting={!!p.waiting} title={headlineOf(s)} sub={own ? `${name}, ${s.brand} ${product}` : level && brand ? `${name}, ${brand} ${level.name}` : name} gutter={gutter} bar={bar} onSide={p.onSide} />}
+  return <Screen bottomClearance={DOCK_ROOM} onBack={p.onBack} scene={({ bar, gutter }) => <WorkScene testID="service-scene" picture={words.picture} look={p.look} waiting={!!p.waiting} title={name} sub={own ? `${s.brand} ${product}` : level && brand ? `${brand} ${level.name}` : headlineOf(s)} gutter={gutter} bar={bar} onSide={p.onSide} />}
     dock={<Dock testID="service-dock" price={price} sub={dock.sub} main={dock.main} other={dock.other} note={cart.note ? <SayLine text={swap ? `${cart.note} ${p.price(swap.better) ?? ""}`.trim() : cart.note} onClose={cart.hush} action={swap ? { label: "Swap", onPress: cart.takeSwap } : null} /> : null} />}>
     <Section name="What you get"><Ticks items={what.top} /></Section>
     {p.supply ? <Panel testID="service-supply"><PanelRow object="layers" title={p.supply === "stock" ? "In stock" : "We order this for your car"} sub={p.supply === "stock" ? "Ready for your car" : "You pick a time once it is here"} /></Panel> : null}
@@ -122,7 +122,7 @@ export function ServiceView(p: ServiceViewProps) {
     <Section name="Your visit"><VisitSteps steps={visitSteps(s)} /></Section>
     {demo ? <Section name="See what protection does"><PaintDemo paint={paintOfLook(p.look)} only={demo === "film" ? "stones" : "water"} /></Section> : null}
     {p.reviews && p.reviews.count > 0 ? <ServiceReviewsRail reviews={p.reviews} /> : null}
-    <Section name="More about it"><View style={{ gap: 9 }}>
+    <Section name="More about it"><View style={{ gap: 8 }}>
       <Folds testID="service-more" key={s.id} items={[
         { title: "Everything included", lines: what.rest },
         { title: "Good to know", lines: [...presentationCare(s), s.customerMenu?.priceCondition ?? "", s.warrantyLabel ? `${s.warrantyLabel}. Warranty is the maker\u2019s. We confirm cover with you before booking.` : "", s.priceEstimate ? "Estimated price. We confirm the final amount before work starts." : ""].filter(Boolean) },

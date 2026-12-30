@@ -23,7 +23,7 @@ export function PickupLocation({value,disabled=false,onSelect}:PickupLocationPro
   return()=>{active=false;instance?.remove();map.current=null;marker.current=null};
  },[open]);
  useEffect(()=>{if(disabled)setOpen(false)},[disabled]);
- return<View style={{gap:12}}>{!open?<Button label="Choose on map" kind="quiet" disabled={disabled} onPress={()=>{setSelected(value);setOpen(true)}}/>:<>
+ return<View style={{gap:16}}>{!open?<Button label="Choose on map" kind="quiet" disabled={disabled} onPress={()=>{setSelected(value);setOpen(true)}}/>:<>
   <T role="caption" tone="secondary">Tap your address, or move the pin</T>
   {createElement('div',{ref:host,role:'region','aria-label':'Choose pickup/drop location',style:{height:280,width:'100%',borderRadius:16,overflow:'hidden',position:'relative',isolation:'isolate'}})}
   {selected?<T role="caption" tone="secondary">Pin placed</T>:<T role="caption" tone="secondary">No location selected</T>}

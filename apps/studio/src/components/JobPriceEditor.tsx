@@ -29,7 +29,7 @@ export function JobPriceEditor({ job, approvals }: { job: ServiceJob; approvals:
     ...pb.addOns.map((a) => ({ key: `a:${a.id}`, label: a.name, current: a.price })),
     ...approved.map((a) => ({ key: `x:${a.id}`, label: `${a.serviceName ?? "Added service"}${a.quantity > 1 ? ` (each, x${a.quantity})` : ""}`, current: a.unitPrice })),
   ];
-  const input = { ...typography.body, color: colors.textPrimary, backgroundColor: colors.surfaceSunken, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: spacing.md, minHeight: 44 } as const;
+  const input = { ...typography.body, color: colors.textPrimary, backgroundColor: colors.surfaceSunken, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: spacing.lg, minHeight: 44 } as const;
 
   const parsed = rows.map((r) => {
     const raw = vals[r.key];
@@ -62,7 +62,7 @@ export function JobPriceEditor({ job, approvals }: { job: ServiceJob; approvals:
             <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs }}>
               <Text style={{ ...typography.body, color: colors.textPrimary }}>₹{rupees(r.current)}</Text>
               <Pressable onPress={() => setOpen(r.key)} accessibilityLabel={`Edit ${r.label} price`} hitSlop={8}>
-                <Text style={{ fontSize: 13, color: colors.textMuted }}>✎</Text>
+                <Text style={{ fontSize: 14, color: colors.textMuted }}>✎</Text>
               </Pressable>
             </View>
           </View>

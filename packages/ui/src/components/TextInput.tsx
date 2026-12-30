@@ -27,9 +27,9 @@ export function TextInput({ label, error, helperText, onFocus, onBlur, ...rest }
   const white = fieldLook.white;
 
   return (
-    <View style={{ marginBottom: white ? spacing.sm : spacing.md }}>
+    <View style={{ marginBottom: white ? spacing.sm : spacing.lg }}>
       {label && (
-        <Text style={{ ...typography.captionMedium, color: white ? floor.ink : colors.textSecondary, marginBottom: white ? 6 : spacing.xs }}>
+        <Text style={{ ...typography.captionMedium, color: white ? floor.ink : colors.textSecondary, marginBottom: white ? 8 : spacing.xs }}>
           {t(label)}
         </Text>
       )}
@@ -47,13 +47,13 @@ export function TextInput({ label, error, helperText, onFocus, onBlur, ...rest }
           borderWidth: 1.5,
           borderColor: hasError ? colors.error : focused ? (white ? floor.ink : colors.accent) : white ? "#BCC2CB" : "transparent",
           borderRadius: radius.md,
-          paddingHorizontal: spacing.md,
+          paddingHorizontal: spacing.lg,
           paddingVertical: spacing.sm + 4,
           // 16px on web: iOS Safari zooms the page on focus when a field is smaller, and does not zoom back.
           fontSize: Platform.OS === "web" ? Math.max(16, typography.body.fontSize) : typography.body.fontSize,
           color: colors.textPrimary,
           backgroundColor: white ? "#FFFFFF" : colors.surfaceSunken,
-          minHeight: white ? 46 : 44,
+          minHeight: white ? 48 : 44,
           ...(Platform.OS === "web" ? ({ boxShadow: white ? "none" : "inset 2px 3px 6px rgba(40,30,60,0.10), inset -1px -1px 3px rgba(255,255,255,0.9)", outlineStyle: "none" } as object) : {}),
         }}
         accessibilityLabel={label ? t(label) : undefined}

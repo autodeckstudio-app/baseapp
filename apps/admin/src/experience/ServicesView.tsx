@@ -96,7 +96,7 @@ export function ServicesView(p: {
 
   return (
     <div className="of-page">
-      <h1 className="of-only-read">Services and prices</h1>
+      <h1 className="of-name">Services and prices</h1>
       <div className="of-tools-row">
         <Chips label="Show" value={cat} options={[["", "All"], ...present.map((c): [string, string] => [c, groupLabel(c)]), ...(storedCount ? [["stored", "Not on the menu"] as [string, string]] : [])]} onPick={setCat} />
         <input className="of-field" type="search" aria-label="Search services" placeholder="Service or brand" value={search} onChange={(e) => setSearch(e.target.value)} />

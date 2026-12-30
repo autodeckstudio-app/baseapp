@@ -66,7 +66,7 @@ export function InspectionQuote({ quoteId, jobId, onCollected }: { quoteId: stri
   if (!quote) return error ? <Text style={{ ...typography.body, color: colors.error }}>{error}</Text> : <Text style={{ ...typography.body, color: colors.textMuted }}>Loading the quote</Text>;
   const done = INSPECTION_DONE_PHASES.has(quote.phase);
   return (
-    <View style={{ gap: spacing.md }}>
+    <View style={{ gap: spacing.lg }}>
       <QuoteJourneyPanel quote={quote} busy={busy} onCommand={(c) => void command(c)} />
       {error ? <Text style={{ ...typography.body, color: colors.error }}>{error}</Text> : null}
       {done ? (

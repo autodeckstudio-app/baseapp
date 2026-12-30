@@ -24,9 +24,9 @@ export function quoteStep(draft: QuoteDraft | null, booking: Pick<Booking, "quot
 
 function Stepper({ step }: { step: number }) {
   return (
-    <View accessibilityLabel={`Quotation step ${step + 1} of 4: ${STEPS[step]}`} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+    <View accessibilityLabel={`Quotation step ${step + 1} of 4: ${STEPS[step]}`} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
       {STEPS.map((label, i) => (
-        <View key={label} style={{ flex: 1, gap: 6 }}>
+        <View key={label} style={{ flex: 1, gap: 8 }}>
           <View style={{ height: 4, borderRadius: 2, backgroundColor: i <= step ? colors.accent : colors.border }} />
           <Text style={{ ...typography.caption, color: i === step ? colors.textPrimary : colors.textMuted, fontWeight: i === step ? "600" : "400" }}>{label}</Text>
         </View>
@@ -82,13 +82,13 @@ export function GarageQuotation({ booking }: { booking: Pick<Booking, "id" | "qu
   const input = field;
 
   return (
-    <View style={{ gap: spacing.md }}>
+    <View style={{ gap: spacing.lg }}>
       <Stepper step={step} />
       {readError ? <Text style={{ ...typography.caption, color: colors.textSecondary }}>The quotation could not load. Reopen the job to try again.</Text> : null}
       {!loaded && !readError ? <Text style={{ ...typography.caption, color: colors.textMuted }}>Loading quotation…</Text> : null}
 
       {current?.state === "returned" && !locked ? (
-        <View accessibilityRole="alert" style={{ padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.accentMuted }}>
+        <View accessibilityRole="alert" style={{ padding: spacing.lg, borderRadius: radius.md, backgroundColor: colors.accentMuted }}>
           <Text style={{ ...typography.captionMedium, color: colors.textPrimary }}>The office sent this back</Text>
           <Text style={{ ...typography.body, color: colors.textPrimary }}>{current.returnNote}</Text>
         </View>
@@ -108,9 +108,9 @@ export function GarageQuotation({ booking }: { booking: Pick<Booking, "id" | "qu
           {editing ? <Button label="Cancel" variant="ghost" size="md" onPress={() => { setEditing(false); setRows([]); setError(null); }} /> : null}
         </View>
       ) : current ? (
-        <View style={{ gap: 6 }}>
+        <View style={{ gap: 8 }}>
           {current.lines.map((l, i) => (
-            <View key={i} style={{ flexDirection: "row", justifyContent: "space-between", gap: spacing.md }}>
+            <View key={i} style={{ flexDirection: "row", justifyContent: "space-between", gap: spacing.lg }}>
               <Text style={{ ...typography.body, color: colors.textPrimary, flex: 1 }}><Text style={{ color: colors.textMuted }}>{QUOTE_LINE_KIND_LABEL[l.kind]}: </Text>{l.label}</Text>
               <Text style={{ ...typography.body, color: colors.textPrimary }}>{rupees(l.amountPaise)}</Text>
             </View>
@@ -137,7 +137,7 @@ export function QuoteLines({ rows, setRows, input }: { rows: Row[]; setRows: (f:
   return (
     <>
       {rows.map((r, i) => (
-        <View key={r.key} style={{ ...panel, padding: 12, gap: 8 }}>
+        <View key={r.key} style={{ ...panel, padding: 16, gap: 8 }}>
           <TextInput accessibilityLabel={`Line ${i + 1} description`} value={r.label} onChangeText={(t) => patch(r.key, { label: t })} placeholder={r.kind === "part" ? "Which part?" : "Which work?"} placeholderTextColor={floor.soft} style={{ ...input, width: "100%" }} />
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
             <Segment label={`Line ${i + 1}, part or labour`} width={148} value={r.kind} options={[{ id: "part", label: QUOTE_LINE_KIND_LABEL.part }, { id: "labour", label: QUOTE_LINE_KIND_LABEL.labour }]} onChange={(kind) => patch(r.key, { kind })} />

@@ -575,7 +575,7 @@ export default function BookingDetailScreen() {
         <Pane pad="inset">
           <Kicker>Still to pay</Kicker>
           <Row title={rupees(wentHomeDue)} detail={job?.visitId ? "For this service. Pay at the studio." : balanceOnline ? "Pay here, or at the studio." : "Pay at the studio. The team records your payment."} last />
-          {balanceOnline ? <View style={{ marginTop: space.line }}>{payBalance}</View> : null}
+          {balanceOnline ? <View style={{ marginTop: space.gap }}>{payBalance}</View> : null}
         </Pane>
       ) : null}
 
@@ -629,7 +629,7 @@ export default function BookingDetailScreen() {
         ))}
 
       <VisitCharges view={sharedVisit?.data} funding={visitFunding}/>
-      <View style={{ gap: space.line }}>
+      <View style={{ gap: space.gap }}>
         <SectionTitle>{job?.visitId?"This service price":"Price"}</SectionTitle>
         {booking.inspectionQuoteId && booking.status === "CANCELLED" ? (
           <Pane pad="gap"><Row title="Inspection done" detail={<T role="caption" tone="secondary">No charge for the inspection. Your quote stays in Quotes, where you can say yes and book a time.</T>} last /><Button kind="quiet" label="Open Quotes" onPress={() => router.navigate("/(tabs)/quotes")} /></Pane>
@@ -660,13 +660,13 @@ export default function BookingDetailScreen() {
           {priceChanges.map((c) => <Row key={c.id} title={c.name} trailing={<T role="data">{c.paise < 0 ? "-" : "+"}{rupees(Math.abs(c.paise))}</T>} />)}
           <Row title={<T role="heading">Total</T>} trailing={<T role="heading">{rupees(job && job.additionalWorkDelta !== 0 ? job.totalAmount : booking.priceBreakdown.total)}</T>} />
           <Row detailTone="secondary" title="Payment" detail={groupedPaymentLabel??(timePassed&&booking.paymentStatus==="unpaid"&&payment?.status!=="completed"&&!displayNoPaymentDue?"Pay at the studio when you come":null)??(wentHomeDue&&!payment?"Still to pay":null)??(job?.cashReconciliationId&&job.paymentStatus!=="paid"?"Cash receipt under review - do not pay again":membershipPaymentCopy ?? (noPaymentDue&&!displayNoPaymentDue?"Additional charges may be due - check with the studio":displayNoPaymentDue?freeCheck?"Free check, nothing to pay":giftCovered?"Included with your gift - no payment needed":"No payment needed":job?.offlineSettlement && job.paymentStatus==="partial" ? "Part payment recorded - balance due" : payment?.status==='completed'&&job?.paymentStatus!=='paid'&&!(payment as Payment & {invoiceReviewNeeded?:boolean}).invoiceReviewNeeded?'Payment records syncing - do not pay again':booking.serviceRemovals?.length&&booking.paymentStatus==="paid"&&payment?.status==="partially_refunded"?"Paid":booking.paymentStatus==="partial"&&!payment&&paymentIsCurrent?"Part paid":customerPaymentLabel(payment,paymentIsCurrent||isMock?'ready':paymentOwnerCurrent&&paymentScope===currentPaymentScope?paymentRead:'loading')))} last />
-          {balanceOnline&&!wentHomeDue?<View style={{marginTop:space.line}}>{payBalance}</View>:null}
-          {resumeAllowed&&!ordered&&!mustPay?<View style={{gap:space.line,marginTop:space.line}}><Button label="Continue online payment" busy={payingNow} disabled={payingNow} onPress={()=>void resumePayment()}/></View>:null}
+          {balanceOnline&&!wentHomeDue?<View style={{marginTop:space.gap}}>{payBalance}</View>:null}
+          {resumeAllowed&&!ordered&&!mustPay?<View style={{gap:space.gap,marginTop:space.gap}}><Button label="Continue online payment" busy={payingNow} disabled={payingNow} onPress={()=>void resumePayment()}/></View>:null}
           {job?.combinedSettlement&&(job.combinedSettlement.advanceCapturedPaise>0||job.combinedSettlement.balanceDuePaise>0)?<View><Row title={booking.order?"Paid":"Paid when booking"} detail={rupees(job.combinedSettlement.advanceCapturedPaise)}/>{job.offlineSettlement||booking.status==="CANCELLED"||job.combinedSettlement.balanceDuePaise<=0?null:<Row title={booking.order?"Before you take the car":"Still to pay"} detail={rupees(job.combinedSettlement.balanceDuePaise)}/>}{paidOnlineLater>0?<Row title="Paid in the app" detail={rupees(paidOnlineLater)}/>:null}</View>:null}
           {/* A joined visit has its own bill above, with what is paid and what is left. */}
           {job?.offlineSettlement&&!job.visitId ? <View><Row title="Paid at the studio" detail={rupees(job.offlineSettlement.appliedPaise)}/>{booking.status!=="CANCELLED"&&leftToPay>0?<Row title="Still to pay" detail={rupees(leftToPay)}/>:null}{job.offlineSettlement.officeReturnDuePaise>0?<Row title="To come back to you" detail={rupees(job.offlineSettlement.officeReturnDuePaise)}/>:null}</View>:null}
           {paymentIsCurrent && (payment?.invoiceId || job?.invoiceId || booking.invoiceId) && job ? (
-            <View style={{ marginTop: space.line }}>
+            <View style={{ marginTop: space.gap }}>
               <Button label="Bill" kind="quiet" onPress={() => router.push(invoiceHref((payment?.invoiceId || job.invoiceId || booking.invoiceId) as string))} />
             </View>
           ) : null}

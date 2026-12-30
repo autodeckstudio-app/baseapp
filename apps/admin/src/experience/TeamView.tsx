@@ -26,13 +26,13 @@ export function TeamView({ staff, records, carsToday, carsMonth, toCheck, asks, 
   const look = (id: string) => { const n = toCheck[id] ?? 0; return n ? `, ${n} ${n === 1 ? "day" : "days"} to look at` : ""; };
   return (
     <div className="of-page">
-      <h1 className="of-only-read">The team</h1>
+      <h1 className="of-name">Team</h1>
       <StaffAsks asks={asks} answer={answer} />
       {unpaid.people.length ? <Sec title={`${monthName(unpaid.month)} salary to pay`}><Rows>{unpaid.people.map((p) => <Row key={p.id} onPress={() => onOpen(p.id, unpaid.month)} title={p.name} end={formatPaise(p.duePaise)} />)}</Rows></Sec> : null}
       {records === null ? <Note title="Who is here could not load">Refresh to try again.</Note> : null}
       {failed ? <Note title="The team could not load">Check your internet and refresh.</Note>
         : !staff ? <p role="status" className="of-soft">Loading the team</p>
-        : <Sec title="Team" end={<button type="button" className="of-link" onClick={onAdd}>Add someone</button>}>{now.length ? (
+        : <Sec title="People" end={<button type="button" className="of-link" onClick={onAdd}>Add someone</button>}>{now.length ? (
           <Rows>
             {now.map(({ e, r, at }) => (
               <Row key={e.id} onPress={() => onOpen(e.id)} title={e.name}

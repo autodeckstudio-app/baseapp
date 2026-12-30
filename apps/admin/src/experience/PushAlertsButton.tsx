@@ -17,7 +17,7 @@ export function PushAlertsButton() {
       disabled={busy || state === "denied"}
       onClick={() => { setBusy(true); void enablePush().then(setState).catch(() => undefined).finally(() => setBusy(false)); }}
     >
-      <Icon name="bell" size={18} />
+      <Icon name="bell" size={16} />
       <span>{state === "denied" ? "Alerts are blocked in this browser" : "Turn on alerts"}</span>
     </button>
   );

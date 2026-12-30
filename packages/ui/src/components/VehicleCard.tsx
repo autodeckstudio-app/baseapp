@@ -16,7 +16,7 @@ export function VehicleCard({ vehicle, onPress }: VehicleCardProps) {
       <Text style={{ ...typography.title, color: colors.textPrimary, letterSpacing: 0.5 }}>
         {vehicle.registrationNumber}
       </Text>
-      <Text style={{ ...typography.body, color: colors.textSecondary, marginTop: spacing.xxs }}>
+      <Text style={{ ...typography.body, color: colors.textSecondary, marginTop: spacing.xs }}>
         {vehicle.year} {vehicle.make} {vehicle.model} · {vehicle.color}
       </Text>
       {vehicle.category && (

@@ -8,8 +8,8 @@ import { rupees } from "./kit";
 const note = { fontSize: 12, lineHeight: 16, color: stage.soft } as const;
 /** Pay a part or all of it now. Amounts are the checked snapshot's own; nothing is worked out here. `terms` is said before the money is taken. */
 export function CombinedPaymentOptions({ choice, onChange, disabled, total, coveredService, transportIncluded, noTransport, advanceAllowed = true, terms }: { terms: string; advanceAllowed?: boolean; choice: CombinedPaymentChoice | null; onChange: (c: CombinedPaymentChoice) => void; disabled: boolean; total: CombinedPaymentSnapshot | null; coveredService?: "gift" | "membership" | undefined; transportIncluded?: boolean | undefined; noTransport?: boolean | undefined }) {
-  if (total?.totalPaise === 0) return <View testID="combined-no-payment" style={{ ...panelBox, padding: 12, gap: 2 }}>
-    <Text style={{ fontSize: 14, lineHeight: 19, fontWeight: "500", color: stage.ink }}>No payment needed</Text>
+  if (total?.totalPaise === 0) return <View testID="combined-no-payment" style={{ ...panelBox, padding: 16, gap: 0 }}>
+    <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: "500", color: stage.ink }}>No payment needed</Text>
     <Text style={note}>{coveredService === "gift" ? "Your gifted service is included." : coveredService === "membership" ? "Your membership wash is included." : "Your reviewed total is zero."}</Text>
   </View>;
   const ways = advanceAllowed ? (["advance20", "full"] as const) : (["full"] as const);

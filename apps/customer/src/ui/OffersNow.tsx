@@ -31,15 +31,15 @@ function OfferCard({ offer: o, onPress }: { offer: OfferView; onPress: (() => vo
   }, [o.url]);
   const beside = shape !== null && shape > 0 && shape < WIDE;
   const sub = [o.body, until(o.endsAt)].filter(Boolean).join(". ");
-  const word = onPress ? <Text style={{ fontSize: 13, fontWeight: "500", color: stage.word, flexShrink: 0 }}>{o.cta || "See more"}</Text> : null;
+  const word = onPress ? <Text style={{ fontSize: 14, fontWeight: "500", color: stage.word, flexShrink: 0 }}>{o.cta || "See more"}</Text> : null;
   const box: ViewStyle = { ...panelBox, overflow: "hidden", flexDirection: beside ? "row" : "column" };
   const inside = <>
     {shape === 0 ? null : <View style={{ backgroundColor: stage.line, ...(beside ? { width: 116 } : { width: "100%" }), aspectRatio: shape ?? 16 / 9 }}>
       {shape ? <Image source={{ uri: o.url }} accessibilityLabel={o.headline} resizeMode="contain" style={{ width: "100%", height: "100%" }} /> : null}
     </View>}
-    <View style={{ minWidth: 0, padding: 12, ...(beside ? { flex: 1, justifyContent: "center", gap: 10 } : { flexDirection: "row", alignItems: "center", gap: 11 }) }}>
-      <View style={{ minWidth: 0, gap: 1, ...(beside ? null : { flex: 1 }) }}>
-        <Text style={{ fontSize: 14, lineHeight: 19, fontWeight: "500", color: stage.ink }}>{o.headline}</Text>
+    <View style={{ minWidth: 0, padding: 16, ...(beside ? { flex: 1, justifyContent: "center", gap: 8 } : { flexDirection: "row", alignItems: "center", gap: 8 }) }}>
+      <View style={{ minWidth: 0, gap: 0, ...(beside ? null : { flex: 1 }) }}>
+        <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: "500", color: stage.ink }}>{o.headline}</Text>
         <Text style={{ fontSize: 12, lineHeight: 16, color: stage.soft }}>{sub}</Text>
       </View>
       {word}
@@ -59,7 +59,7 @@ export function OffersNow() {
   }, [tries]));
   if (failed && !offers.length) return <Panel><PanelRow object="gift" title="Offers could not load" sub="Check your connection" word="Try again" onPress={() => setTries((n) => n + 1)} /></Panel>;
   if (!offers.length) return null;
-  return <Section name="On right now" testID="offers-now" gap={10}>
+  return <Section name="On right now" testID="offers-now" gap={8}>
     {offers.map((o) => {
       const href = offerHref(o);
       return <OfferCard key={o.id} offer={o} onPress={href ? () => router.navigate(href as never) : null} />;

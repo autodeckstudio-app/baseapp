@@ -10,7 +10,7 @@ export function GarageDetailActions({ onEdit, onRemove }: { onEdit: () => void; 
   const actions = [{ label: "Edit vehicle", icon: "edit", press: onEdit, ink: colors.textPrimary }, { label: "Remove from garage", icon: "delete", press: onRemove, ink: colors.danger }] as const;
   return <View testID="garage-detail-actions" style={{ flexDirection: "row", marginRight: -4 }}>
     {actions.map((a) => <Pressable key={a.label} accessibilityRole="button" accessibilityLabel={a.label} onPress={a.press} style={({ pressed }) => ({ width: 44, height: 44, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.65 : 1 })}>
-      <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: back, alignItems: "center", justifyContent: "center" }}><NavIcon name={a.icon} size={17} cut={back} color={a.ink} /></View>
+      <View style={{ width: 36, height: 40, borderRadius: 18, backgroundColor: back, alignItems: "center", justifyContent: "center" }}><NavIcon name={a.icon} size={16} cut={back} color={a.ink} /></View>
     </Pressable>)}
   </View>;
 }

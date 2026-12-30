@@ -57,7 +57,7 @@ export function OrdersView(p: { show: OrdersShow; onShow: (s: OrdersShow) => voi
   };
   return (
     <div className="of-page">
-      <h1 className="of-only-read">Orders</h1>
+      <h1 className="of-name">Orders</h1>
       <div className="of-tools-row">
         <Chips label="Show" value={p.show} options={ORDERS_SHOW} onPick={p.onShow} />
         {p.show === "vendors" ? <button type="button" className="of-go of-go--small" onClick={() => p.onOpen({ kind: "new-vendor" })}>Add a vendor</button> : null}

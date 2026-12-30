@@ -11,22 +11,22 @@ export interface WarrantyCardProps { type: string; product: string; /** Which pa
 
 export function WarrantyCard({ type, product, detail, car, covered, dates, children, testID }: WarrantyCardProps) {
   return (
-    <View testID={testID} accessible accessibilityLabel={[type, product, detail, car, covered, dates].filter(Boolean).join(". ")} style={{ width: "100%", maxWidth: 380, minHeight: 204, padding: 18, borderRadius: 16, borderWidth: 1, borderColor: "rgba(255,255,255,.12)", backgroundColor: floor.ink, justifyContent: "space-between", gap: 22, ...metal }}>
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+    <View testID={testID} accessible accessibilityLabel={[type, product, detail, car, covered, dates].filter(Boolean).join(". ")} style={{ width: "100%", maxWidth: 380, minHeight: 204, padding: 16, borderRadius: 16, borderWidth: 1, borderColor: "rgba(255,255,255,.12)", backgroundColor: floor.ink, justifyContent: "space-between", gap: 24, ...metal }}>
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
         <Monogram width={30} />
-        <Text style={{ fontSize: 13, lineHeight: 18, color: SOFT }}>{type}</Text>
+        <Text style={{ fontSize: 14, lineHeight: 20, color: SOFT }}>{type}</Text>
       </View>
-      <View style={{ gap: 3 }}>
-        <Text style={{ fontSize: 18, lineHeight: 23, fontWeight: "700", letterSpacing: -0.3, color: floor.onInk }}>{product}</Text>
-        {detail ? <Text style={{ fontSize: 13, lineHeight: 18, color: SOFT }}>{detail}</Text> : null}
+      <View style={{ gap: 4 }}>
+        <Text style={{ fontSize: 16, lineHeight: 20, fontWeight: "700", letterSpacing: -0.3, color: floor.onInk }}>{product}</Text>
+        {detail ? <Text style={{ fontSize: 14, lineHeight: 20, color: SOFT }}>{detail}</Text> : null}
       </View>
-      <View style={{ gap: 12 }}>
+      <View style={{ gap: 16 }}>
         {children}
-        <View style={{ flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: 14 }}>
-          <Text style={{ flexShrink: 1, fontSize: 13, lineHeight: 18, color: SOFT }}>{car.split(", ").join("\n")}</Text>
+        <View style={{ flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: 16 }}>
+          <Text style={{ flexShrink: 1, fontSize: 14, lineHeight: 20, color: SOFT }}>{car.split(", ").join("\n")}</Text>
           <View style={{ alignItems: "flex-end", flexShrink: 1 }}>
-            {covered ? <Text style={{ textAlign: "right", fontSize: 13, lineHeight: 18, fontWeight: "600", color: floor.onInk }}>{covered}</Text> : null}
-            <Text style={{ textAlign: "right", fontSize: 13, lineHeight: 18, color: SOFT }}>{dates}</Text>
+            {covered ? <Text style={{ textAlign: "right", fontSize: 14, lineHeight: 20, fontWeight: "600", color: floor.onInk }}>{covered}</Text> : null}
+            <Text style={{ textAlign: "right", fontSize: 14, lineHeight: 20, color: SOFT }}>{dates}</Text>
           </View>
         </View>
       </View>

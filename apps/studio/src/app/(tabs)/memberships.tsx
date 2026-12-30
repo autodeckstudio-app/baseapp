@@ -219,7 +219,7 @@ export default function MembershipsScreen() {
       {message ? <Note>{message}</Note> : null}
       {error || !pending ? <NotReady error={error} onRetry={() => void load().catch((e) => setError(e instanceof Error ? e.message : "Try again."))} /> : null}
       {pending?.length ? <Section title="Waiting to pay">{pending.map((r) => (
-        <View key={r.membership.id} style={{ gap: 10 }}>
+        <View key={r.membership.id} style={{ gap: 8 }}>
           <Panel>
             <ListRow title={r.customerName} sub={r.customerPhone || undefined} end={r.payment ? rupees(r.payment.amount) : "No payment yet"} endSub={fmtDate(r.membership.createdAt)} tone="ink" />
             <ListRow title={r.planName} sub={r.payment?.method === "upi_manual" ? "Paid by UPI. The office checks the account and confirms it." : undefined} long />
@@ -238,7 +238,7 @@ export default function MembershipsScreen() {
 
       {pending ? (
         <Section title="Sell a plan">
-          <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 10 }}><View style={{ flex: 1, minWidth: 0 }}><TextInput label="Mobile" keyboardType="phone-pad" placeholder="98250 11223" value={phone} onChangeText={(t) => { setPhone(t); setSearched(false); setFound(null); setSaleReceipt(null); setSaleRef(""); }} /></View>
+          <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 8 }}><View style={{ flex: 1, minWidth: 0 }}><TextInput label="Mobile" keyboardType="phone-pad" placeholder="98250 11223" value={phone} onChangeText={(t) => { setPhone(t); setSearched(false); setFound(null); setSaleReceipt(null); setSaleRef(""); }} /></View>
           {!searched ? <Button label="Find" accessibilityLabel="Find customer" size="md" fullWidth={false} style={{ alignSelf: "flex-end", marginBottom: 8 }} onPress={() => void lookup()} loading={busy} disabled={busy || phone.replace(/[^0-9]/g, "").length < 10} /> : null}</View>
           {found ? <Panel><ListRow title={found.name} sub={found.phone} end="Found" tone="ink" /></Panel> : null}
           {searched && !found ? (

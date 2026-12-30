@@ -21,7 +21,7 @@ export function LoadingState({ label, fill = true }: LoadingStateProps) {
     >
       <ActivityIndicator size="large" color={colors.accent} />
       {label && (
-        <Text style={{ ...typography.caption, color: colors.textMuted, marginTop: spacing.md }}>{label}</Text>
+        <Text style={{ ...typography.caption, color: colors.textMuted, marginTop: spacing.lg }}>{label}</Text>
       )}
     </View>
   );

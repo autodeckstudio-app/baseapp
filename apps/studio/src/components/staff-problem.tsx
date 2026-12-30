@@ -33,7 +33,7 @@ export function StaffProblem({ uid, tenantId, studioId, start = "" }: { uid: str
 
   const mine = myProblems(all, uid);
   return (
-    <View style={{ gap: 14 }}>
+    <View style={{ gap: 16 }}>
       <TextInput label="What is wrong?" value={text} onChangeText={setText} multiline maxLength={900} editable={!busy} />
       <Button label="Send to office" loading={busy} onPress={() => void send()} />
       {note ? <Text accessibilityRole="alert" style={{ ...typography.caption, color: colors.textMuted }}>{t(note)}</Text> : null}

@@ -141,7 +141,7 @@ export default function GiftsScreen() {
         <PanelRow testID="gift-code-row" object="gift" title="I have a gift code" sub="Add it, then book" {...(writing ? {} : { word: "Enter", onPress: () => setCodeOpen(true) })} />
         {friendRow}
       </Panel>
-      {writing ? <View style={{ gap: 10 }}>
+      {writing ? <View style={{ gap: 8 }}>
         <Field label="Gift code" value={code} onChangeText={setCode} autoCapitalize="characters" placeholder="GW-XXXX-XXXX" maxLength={14} {...(codeError ? { error: codeError } : {})} />
         <Button label="Use this code" style={{ alignSelf: "flex-end" }} busy={busy&&giftAction==="redeem"} onPress={() => void redeem()} disabled={busy || code.trim() === ""} />
       </View> : null}

@@ -11,7 +11,7 @@ export function ContractUpdateBanner() {
   if (!mustUpdate) return null;
   const reload = () => { if (Platform.OS === "web") (globalThis as { location?: { reload(): void } }).location?.reload(); };
   return (
-    <Pressable accessibilityRole="button" onPress={reload} style={{ position: "absolute", bottom: 16, left: 16, right: 16, maxWidth: 460, alignSelf: "center", zIndex: 80, borderRadius: 16, paddingVertical: 12, paddingHorizontal: 14, backgroundColor: colors.accent }}>
+    <Pressable accessibilityRole="button" onPress={reload} style={{ position: "absolute", bottom: 16, left: 16, right: 16, maxWidth: 460, alignSelf: "center", zIndex: 80, borderRadius: 16, paddingVertical: 8, paddingHorizontal: 16, backgroundColor: colors.accent }}>
       <Text style={{ color: colors.textOnAccent, fontSize: 14, fontWeight: "700", textAlign: "center" }}>A new version of AutoDeck is ready. Tap to reload.</Text>
     </Pressable>
   );

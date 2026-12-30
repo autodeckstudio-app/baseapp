@@ -65,13 +65,13 @@ export default function StoreOrderScreen() {
   return (
     <Screen header={<ObjectHeader object="gift" title={placed && order.status === "placed" ? "Order placed" : storeOrderHeadline(order)} sub={`Order ${order.number}`} />}>
       {showCode ? <Ticket line="Show this at the counter" code={order.collectionCode}><Text style={{ fontSize: 12, lineHeight: 16, color: stage.dimOnNight }}>Anyone you send can collect with it</Text></Ticket> : null}
-      {!cancelled ? <View testID="order-steps" style={{ ...panelBox, padding: 14, paddingBottom: 2 }}>
-        {steps.map((s, i) => <View key={s.status} accessible accessibilityLabel={`${s.label}${i < at ? ", done" : i === at ? ", now" : ""}`} style={{ flexDirection: "row", gap: 12 }}>
+      {!cancelled ? <View testID="order-steps" style={{ ...panelBox, padding: 16, paddingBottom: 4 }}>
+        {steps.map((s, i) => <View key={s.status} accessible accessibilityLabel={`${s.label}${i < at ? ", done" : i === at ? ", now" : ""}`} style={{ flexDirection: "row", gap: 8 }}>
           <View style={{ width: 16, alignItems: "center" }}>
             <View style={{ width: 16, height: 16, borderRadius: 8, borderWidth: 3, borderColor: i <= at ? stage.ember : stage.fieldEdge }} />
             {i < steps.length - 1 ? <View style={{ flex: 1, width: 2, minHeight: 12, backgroundColor: i < at ? stage.ember : stage.fieldEdge }} /> : null}
           </View>
-          <Text style={{ flex: 1, marginTop: -2, paddingBottom: 12, fontSize: 14, lineHeight: 19, fontWeight: i === at ? "600" : "400", color: i <= at ? stage.ink : stage.soft }}>{s.label}</Text>
+          <Text style={{ flex: 1, marginTop: 0, paddingBottom: 8, fontSize: 14, lineHeight: 20, fontWeight: i === at ? "600" : "400", color: i <= at ? stage.ink : stage.soft }}>{s.label}</Text>
         </View>)}
       </View> : null}
       {error ? <Notice title={error.title} body={error.body} /> : null}

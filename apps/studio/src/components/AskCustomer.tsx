@@ -25,7 +25,7 @@ export function AskedRow({ asked, noApp }: { asked: ApprovalRequest; noApp: bool
   const [busy, setBusy] = useState<string | null>(null), [error, setError] = useState<string | null>(null);
   const run = (key: string, act: () => Promise<unknown>) => { setBusy(key); setError(null); void act().catch((e) => setError(said(e, "Not saved. Try again."))).finally(() => setBusy(null)); };
   return (
-    <View style={{ ...panel, padding: 14, gap: 10 }}>
+    <View style={{ ...panel, padding: 16, gap: 8 }}>
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
         <Text style={{ flex: 1, fontSize: 14, lineHeight: 20, fontWeight: "500" }}>{asked.serviceName}{asked.quantity > 1 ? ` x ${asked.quantity}` : ""}</Text>
         <StatusBadge label={SAID[asked.status] ?? asked.status} tone={statusTone(asked.status)} />
@@ -70,7 +70,7 @@ export function AskCustomer({ job, approvals, person, prices, typedFirst, blocke
   }
 
   return (
-    <View style={{ gap: 12 }}>
+    <View style={{ gap: 16 }}>
       {approvals.map((a) => <AskedRow key={a.id} asked={a} noApp={noApp} />)}
       {!approvals.length && !open && !msg ? <Quiet>Nothing asked yet.</Quiet> : null}
       {msg && (msg.bad || approvals.some((a) => a.status === "pending")) ? <Note {...(msg.bad ? { bad: true } : {})}>{msg.text}</Note> : null}

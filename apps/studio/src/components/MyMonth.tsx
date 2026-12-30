@@ -93,13 +93,13 @@ function ExtraForm({ data, today, onDone }: { data: MyMonthData | null; today: s
   const { busy, note, run } = useSend(onDone);
   if (!days.length) return <Quiet>Extra time goes on a day you were checked in, up to a week back.</Quiet>;
   return (
-    <View style={{ gap: 14 }}>
+    <View style={{ gap: 16 }}>
       <Chips label="Which day" value={date} options={days.map((d) => ({ id: d, label: d === today ? "Today" : day(d, { weekday: "short", day: "numeric" }) }))} onChange={setDate} />
       <Chips label="How long" value={minutes} options={OVERTIME_CHOICES.map((m) => ({ id: String(m), label: timeText(m) }))} onChange={setMinutes} />
       <TextInput accessibilityLabel="What for" placeholder="What for? Like finishing the Creta film" placeholderTextColor={floor.soft} value={why} onChangeText={setWhy} maxLength={200} editable={!busy} style={field} />
       {note ? <Note bad>{note}</Note> : null}
       <Button label="Send to office" loading={busy} disabled={why.trim().length < 3} onPress={() => void run("askOvertime", { date, minutes: Number(minutes), note: why.trim() })} />
-      <Text style={{ fontSize: 12, lineHeight: 18, color: floor.soft }}>It is added to your pay when the office says yes.</Text>
+      <Text style={{ fontSize: 12, lineHeight: 16, color: floor.soft }}>It is added to your pay when the office says yes.</Text>
     </View>
   );
 }
@@ -111,8 +111,8 @@ function LeaveForm({ today, onDone }: { today: string; onDone: () => Promise<voi
   const { busy, note, run } = useSend(onDone);
   const last = to < from ? from : to;
   return (
-    <View style={{ gap: 14 }}>
-      <View style={{ flexDirection: "row", gap: 10 }}>
+    <View style={{ gap: 16 }}>
+      <View style={{ flexDirection: "row", gap: 8 }}>
         <Labelled name="First day"><DayInput label="First day" value={from} min={today} onChange={setFrom} /></Labelled>
         <Labelled name="Last day"><DayInput label="Last day" value={last} min={from} onChange={setTo} /></Labelled>
       </View>
@@ -123,8 +123,8 @@ function LeaveForm({ today, onDone }: { today: string; onDone: () => Promise<voi
   );
 }
 
-const Labelled = ({ name, children }: { name: string; children: ReactNode }) => <View style={{ flex: 1, minWidth: 0, gap: 6 }}><Text style={{ fontSize: 12, color: floor.soft }}>{name}</Text>{children}</View>;
+const Labelled = ({ name, children }: { name: string; children: ReactNode }) => <View style={{ flex: 1, minWidth: 0, gap: 8 }}><Text style={{ fontSize: 12, color: floor.soft }}>{name}</Text>{children}</View>;
 /** The phone's own calendar. The app runs in a browser, so this is a plain date box there. */
 const DayInput = ({ label, value, min, onChange }: { label: string; value: string; min: string; onChange: (d: string) => void }) => Platform.OS === "web"
-  ? createElement("input", { type: "date", "aria-label": label, value, min, onChange: (e: { target: { value: string } }) => onChange(e.target.value || min), style: { boxSizing: "border-box", width: "100%", minHeight: 46, padding: "11px 12px", borderRadius: 14, border: `1.5px solid ${floor.fieldEdge}`, background: floor.onInk, font: "inherit", fontSize: 16, color: floor.ink } })
+  ? createElement("input", { type: "date", "aria-label": label, value, min, onChange: (e: { target: { value: string } }) => onChange(e.target.value || min), style: { boxSizing: "border-box", width: "100%", minHeight: 48, padding: "8px 16px", borderRadius: 14, border: `1.5px solid ${floor.fieldEdge}`, background: floor.onInk, font: "inherit", fontSize: 16, color: floor.ink } })
   : <TextInput accessibilityLabel={label} value={value} onChangeText={onChange} style={field} />;

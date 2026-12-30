@@ -251,14 +251,14 @@ export default function NewCarScreen() {
   const bay = free.find((b) => b.id === bayId);
   const go = ordering ? half ? `${formatPaise(half.payNowPaise)} paid in cash` : "Take half now" : multi ? "Ask the customer" : "Car is here";
   const button = <Button label={go} fullWidth loading={busy} disabled={busy || Boolean(problem) || catalogue.loading} onPress={() => void carIsHere()} />;
-  const alert = error ? <Text accessibilityRole="alert" style={{ fontSize: 13, lineHeight: 20, fontWeight: "600", color: floor.late }}>{error}</Text> : null;
+  const alert = error ? <Text accessibilityRole="alert" style={{ fontSize: 14, lineHeight: 20, fontWeight: "600", color: floor.late }}>{error}</Text> : null;
 
   const hall = (
     <Hall low={!face}>
       <TopBar onBack={leave} />
       {face ? <HallCar look={face.look} name={face.name} /> : null}
       <HallWords title={face?.name ?? "New car"} sub={face ? [face.plate, customer?.name].filter(Boolean).join(", ") : "Type the plate first"}>
-        {wide && !estimate ? <View style={{ marginTop: 16, gap: 10 }}>{alert}{button}</View> : null}
+        {wide && !estimate ? <View style={{ marginTop: 16, gap: 8 }}>{alert}{button}</View> : null}
       </HallWords>
     </Hall>
   );
@@ -307,7 +307,7 @@ export default function NewCarScreen() {
         {vehicle ? <Panel><ListRow title="Another car?" sub="This one is already with us" end="Change" onPress={busy ? undefined : () => { setVehicleId(null); setSize(null); setChipKey(null); }} /></Panel> : (
           <>
             {customer && vehicles.length ? <Section title="Which car?"><Panel>{vehicles.map((v) => { const f = carFace(v); return <ListRow key={v.id} look={f.look} title={f.name} sub={f.plate} end="This one" onPress={() => { setVehicleId(v.id); setError(null); }} />; })}</Panel></Section> : null}
-            <View style={{ gap: 12 }}>
+            <View style={{ gap: 16 }}>
               <TextInput label={customer && vehicles.length ? "Or a new plate" : "Number plate"} placeholder="GJ 01 AB 1234" autoCapitalize="characters" autoCorrect={false} value={draft.plate} onChangeText={(plate) => { setDraft((d) => ({ ...d, plate })); setError(null); }} />
               {seenPlates.length ? <Panel label="Cars already with us">{seenPlates.map((m) => <ListRow key={`${m.customer.id}${m.plate}`} title={m.plate} sub={m.customer.name} end="This one" onPress={() => void choosePerson(m.customer, m.plate)} />)}</Panel> : null}
             </View>
@@ -335,7 +335,7 @@ export default function NewCarScreen() {
               {needsBay ? bay ? <ListRow title={bay.name} sub="Free now" end="Change" onPress={() => setBayOpen(true)} /> : <ListRow title="No bay is free" sub="For this work, right now" end="Look again" onPress={() => setRetry((n) => n + 1)} /> : lookFirst ? <ListRow title="Waits in the free area" sub="A bay comes after the customer's yes" /> : null}
               {noteOpen ? null : <ListRow title="Add a note" sub={notes || undefined} end="Write" onPress={() => setNoteOpen(true)} />}
             </Panel>
-            {clash ? <Text accessibilityRole="alert" style={{ fontSize: 13, lineHeight: 20, fontWeight: "600", color: floor.late }}>{clash}</Text> : null}
+            {clash ? <Text accessibilityRole="alert" style={{ fontSize: 14, lineHeight: 20, fontWeight: "600", color: floor.late }}>{clash}</Text> : null}
             {ordering && half ? <Panel><ListRow title="Total" end={formatPaise(half.totalPaise)} tone="ink" /><ListRow title="Take now" sub="Pays for the product" end={formatPaise(half.payNowPaise)} tone="ink" /><ListRow title="Before the car is taken" end={formatPaise(half.balancePaise)} tone="ink" /></Panel> : null}
             {ordering ? <Quiet>Once ordered, this half is not refunded if they cancel. Tell them first. For UPI, ask the Office.</Quiet> : multi ? <Quiet>The customer sees one price for all of it and says yes first.</Quiet> : null}
             {noteOpen ? <TextInput label="Note" multiline value={notes} onChangeText={setNotes} /> : null}
@@ -356,7 +356,7 @@ export default function NewCarScreen() {
         {vehicle && !savedSize && first ? <Section title="How big is it?"><SizeChoices value={size} chipKey={chipKey} onPick={(value, key) => { setSize(value); setChipKey(key); }} /></Section> : null}
         {vehicle && savedSize && first && price ? <Quiet>{`Price for ${segmentLabel(savedSize)}`}</Quiet> : null}
       </FloorPage>
-      {wide ? null : <Dock step>{alert ? <View style={{ paddingBottom: 10 }}>{alert}</View> : null}{button}</Dock>}
+      {wide ? null : <Dock step>{alert ? <View style={{ paddingBottom: 8 }}>{alert}</View> : null}{button}</Dock>}
       <Sheet open={bayOpen && needsBay} title="Which bay?" onClose={() => setBayOpen(false)}>
         {free.length ? <Panel>{free.map((b) => <ListRow key={b.id} title={b.name} end={b.id === bayId ? "Picked" : "This one"} tone={b.id === bayId ? "ink" : "link"} onPress={() => { setBayId(b.id); setBayOpen(false); }} />)}</Panel> : <Quiet>No bay is free for this work right now.</Quiet>}
       </Sheet>

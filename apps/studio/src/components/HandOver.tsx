@@ -37,8 +37,8 @@ export function HandOver({ job, car, parts, services, terms, settled, onDone, on
     finally { sending.current = false; if (alive.current) setBusy(false); }
   }
   return (
-    <View style={{ gap: 14 }}>
-      {faces.map((f) => { const v = faceView(f), part = parts.find((p) => p.lineId === f.lineId); return <View key={v.key} style={{ gap: 6 }}>
+    <View style={{ gap: 16 }}>
+      {faces.map((f) => { const v = faceView(f), part = parts.find((p) => p.lineId === f.lineId); return <View key={v.key} style={{ gap: 8 }}>
         <WarrantyCard testID={`card-${v.key}`} type={v.type} product={v.product} detail={v.detail} car={car} covered={v.covered} dates={v.dates} />
         {part ? <View style={{ alignItems: "flex-start" }}><TextLink label="Change" disabled={busy} onPress={() => onChange(part)} /></View> : null}
       </View>; })}

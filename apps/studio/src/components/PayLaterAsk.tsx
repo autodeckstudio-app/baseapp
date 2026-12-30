@@ -26,14 +26,14 @@ export function PayLaterAsk({ job }: { job: ServiceJob }) {
     finally { setBusy(false); }
   }
   return (
-    <View style={{ gap: 12 }}>
+    <View style={{ gap: 16 }}>
       <Text style={line}>{`Collect ${amount} before you hand over the car.`}</Text>
       {last?.status === "pending" ? <Text style={{ ...typography.body, color: colors.textSecondary }}>You asked the office if the customer can pay later. Wait for their answer.</Text> : (
         <>
           {last?.status === "rejected" ? <Text style={{ ...typography.body, color: colors.textSecondary }}>{`The office said no to paying later.${last.responseNote?.trim() ? ` ${last.responseNote.trim()}` : ""}`}</Text> : null}
           {open ? (
             <>
-              <TextInput value={why} onChangeText={setWhy} editable={!busy} maxLength={200} accessibilityLabel="When will the customer pay?" placeholder="When will the customer pay?" placeholderTextColor={colors.textMuted} style={{ ...typography.body, color: colors.textPrimary, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: spacing.md, minHeight: 48 }} />
+              <TextInput value={why} onChangeText={setWhy} editable={!busy} maxLength={200} accessibilityLabel="When will the customer pay?" placeholder="When will the customer pay?" placeholderTextColor={colors.textMuted} style={{ ...typography.body, color: colors.textPrimary, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: spacing.lg, minHeight: 48 }} />
               {failed ? <Text accessibilityRole="alert" style={{ ...typography.caption, color: colors.error }}>That did not send. Try again.</Text> : null}
               <Button label="Ask the office" size="md" loading={busy} disabled={busy || why.trim().length < 3} onPress={() => void send()} />
               <Button label="Go back" size="md" variant="secondary" disabled={busy} onPress={() => setOpen(false)} />

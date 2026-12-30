@@ -24,7 +24,7 @@ function CheckRow({ label, on, disabled, onPress }: { label: string; on: boolean
   const { colors } = useExperienceTheme();
   return (
     <Pressable accessibilityRole="checkbox" accessibilityLabel={label} aria-checked={on} accessibilityState={{ checked: on, disabled }} disabled={disabled} onPress={onPress}
-      style={{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: 12, alignSelf: "flex-start", opacity: disabled ? 0.5 : 1 }}>
+      style={{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "flex-start", opacity: disabled ? 0.5 : 1 }}>
       <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: on ? colors.textPrimary : colors.borderSubtle, alignItems: "center", justifyContent: "center" }}>
         {on ? <View style={{ width: 10, height: 10, borderRadius: 2, backgroundColor: colors.textPrimary }} /> : null}
       </View>
@@ -66,7 +66,7 @@ export function CarReportShare({ vehicleId, carName }: { vehicleId: string; carN
   if (!link) return null;
   return (
     <Pane pad="inset">
-      <View style={{ gap: 12 }}>
+      <View style={{ gap: 16 }}>
         <T role="heading">Share this car's history</T>
         <T role="caption" tone="secondary">Anyone with the link sees this page. Handy when you sell the car.</T>
         <CheckRow label="Show prices" on={showPrices} disabled={busy}

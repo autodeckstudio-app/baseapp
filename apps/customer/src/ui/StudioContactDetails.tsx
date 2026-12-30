@@ -8,10 +8,10 @@ import locationMap from "../../assets/studio/studio-location-map.jpg";
 export function StudioContactDetails({address,hours,onDirections}:{address:string;hours:string;onDirections?:(()=>void)|undefined}){
  const {source,period}=useStudioFrontage(),{colors}=useExperienceTheme();
  const parts=address.split(",").map(s=>s.trim());
- return <View style={{...cardBox(colors),overflow:"hidden",paddingBottom:12,gap:8}}>
+ return <View style={{...cardBox(colors),overflow:"hidden",paddingBottom:8,gap:8}}>
   <View style={{overflow:"hidden",width:"100%",aspectRatio:1155/438}}><Image source={source} accessibilityLabel={`AutoDeck studio frontage, ${period}, promotional reconstruction`} resizeMode="contain" style={{position:"absolute",top:0,left:0,width:"100%",height:"100%"}}/></View>
-  <View style={{flexDirection:"row",alignItems:"center",gap:10,paddingHorizontal:14}}>
-   <View style={{flex:1,minWidth:0,gap:1}}>
+  <View style={{flexDirection:"row",alignItems:"center",gap:8,paddingHorizontal:16}}>
+   <View style={{flex:1,minWidth:0,gap:0}}>
     <View accessible accessibilityLabel={address}><T role="caption">{parts.join(", ")}</T></View>
     {hours?<View accessibilityLabel="Opening hours">{hours.split(/\.\s+/).filter(Boolean).map((line,i)=><T key={i} role="caption" tone="secondary" numberOfLines={1}>{line}</T>)}</View>:null}
    </View>

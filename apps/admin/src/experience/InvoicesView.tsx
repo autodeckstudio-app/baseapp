@@ -81,7 +81,7 @@ export function InvoicesView(p: {
   const amount = (i: BillRow) => (i.status === "void" ? "Cancelled" : isClubBill(i) && i.total === 0 ? "Club" : formatPaise(i.total));
   return (
     <div className="of-page">
-      <h1 className="of-only-read">Bills</h1>
+      <h1 className="of-name">Bills</h1>
       <div className="of-tools-row"><MoneySwitch at="bills" /></div>
       <div className="of-tools-row">
         <Chips label="Show" value={p.status} options={INVOICE_FILTERS} onPick={(s) => { p.onStatus(s); setLimit(PAGE); }} />

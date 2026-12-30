@@ -1,7 +1,7 @@
 import React from "react";
 import { act, create } from "react-test-renderer"; import { expect, it, vi } from "vitest";
 vi.mock("../lib/vehicle-service", () => ({}));
-vi.mock("@autodeck/ui/native", () => ({ useExperienceTheme: () => ({ colors: {} }) }));
+vi.mock("@autodeck/ui/native", () => ({ glassPane: () => ({}), useExperienceTheme: () => ({ colors: {} }) }));
 import { CarPicker } from "./CarPicker";
 vi.mock("react-native", async (original) => ({ ...(await original<any>()), Modal: ({ children }: any) => children }));
 vi.mock("./CarThumb", () => ({ CarThumb: () => null }));

@@ -58,11 +58,11 @@ export function QuoteJourneyPanel({ quote, busy, onCommand, mayPrice = true }: {
   const lineRows = (lines: { kind: QuoteLineKind; label: string; amountPaise: number }[]) => lines.map((l, i) => <ListRow key={i} title={l.label} sub={QUOTE_LINE_KIND_LABEL[l.kind]} end={rupees(l.amountPaise)} tone="ink" />);
 
   return (
-    <View style={{ gap: 14 }}>
+    <View style={{ gap: 16 }}>
       {draft?.returnNote ? <Panel><ListRow title="The office sent this back" sub={draft.returnNote} long /></Panel> : null}
 
       {draft && !editing && !(quote.offer && draft.state === "sent" && !writable) ? (
-        <View style={{ gap: 10 }}>
+        <View style={{ gap: 8 }}>
           <Panel>
             <ListRow title="Our price" sub={draft.state === "with_office" ? "The office is checking it" : draft.state === "returned" ? "Change it and send it again" : "Sent to the customer"} />
             {lineRows(draft.lines)}
@@ -74,7 +74,7 @@ export function QuoteJourneyPanel({ quote, busy, onCommand, mayPrice = true }: {
       ) : null}
 
       {editing && writable ? (
-        <View style={{ gap: 10 }}>
+        <View style={{ gap: 8 }}>
           <TextInput accessibilityLabel="What we found" multiline value={findings} onChangeText={setFindings} placeholder="What did you find? The customer reads this." placeholderTextColor={floor.soft} style={{ ...field, minHeight: 104, textAlignVertical: "top" }} />
           <QuoteLines rows={rows} setRows={setRows} input={field} />
           <Panel><ListRow title="Total" sub={GST_ENABLED ? "Before GST" : undefined} end={rupees(quoteDraftSubtotal(parsed))} tone="ink" /></Panel>
@@ -90,9 +90,9 @@ export function QuoteJourneyPanel({ quote, busy, onCommand, mayPrice = true }: {
       {!draft && writable && !open && !sayNo ? <Button label="Write price" disabled={busy} onPress={() => setOpen(true)} /> : null}
 
       {mayPrice && !editing && teamMaySayNo(quote) ? (sayNo ? (
-        <View style={{ gap: 10 }}>
+        <View style={{ gap: 8 }}>
           <Quiet>The request closes and the customer is told we cannot do this one.</Quiet>
-          <View style={{ flexDirection: "row", gap: 10 }}>
+          <View style={{ flexDirection: "row", gap: 8 }}>
             <View style={{ flex: 1 }}><Button label="Keep it" variant="secondary" disabled={busy} onPress={() => setSayNo(false)} /></View>
             <View style={{ flex: 1 }}><Button label="Yes, say no" loading={busy} onPress={() => onCommand({ kind: "close" })} /></View>
           </View>

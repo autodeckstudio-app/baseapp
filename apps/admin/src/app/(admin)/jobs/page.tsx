@@ -153,7 +153,7 @@ export default function CarsPage() {
   if (error) return <div role="alert" className="of-pad"><Note title="Cars could not load">{readableErrorMessage(error)} Refresh to try again.</Note></div>;
   return (
     <div className="of-page">
-      <h1 className="of-only-read">Cars</h1>
+      <h1 className="of-name">Cars</h1>
       <div className="of-tools-row">
         <Seg label="View" value={view} options={VIEWS} onPick={(v) => { setView(v); setLimit(PAGE); }} />
         {view === "board" && day === today ? <Seg label="Team" value={team} options={TEAMS} onPick={setTeam} /> : null}

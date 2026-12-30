@@ -12,7 +12,7 @@ export function QuoteSchedule({quote,vehicleCategory,category,onBooked}:{quote:C
  async function book(){if(!picked||!agreed||guard.current||combined&&!choice)return;const gen=generation.current,scope=scopeKey;guard.current=true;setBusy(true);setError('');try{const r=await httpsCallable<unknown,{booking:Booking}>(functions,'createBooking')({...params,vehicleId:quote.scope.vehicleId,vehicleCategory,scheduledDate:picked.date,scheduledTime:picked.startTime,idempotencyKey:intent.current,payMode:combined&&choice==='full'?'online':'studio',...(combined&&choice?{combinedReview:{version:3,paymentChoice:choice,expectedTotalPaise:combinedCheckoutAmounts(quote.offer!.totalPaise,choice).totalPaise,expectedPayNowPaise:combinedCheckoutAmounts(quote.offer!.totalPaise,choice).payNowPaise}}:{advanceFlowVersion:1}),rulesVersion});if(gen===generation.current&&scopeRef.current===scope)onBooked(r.data.booking)}catch(e){if(gen===generation.current&&scopeRef.current===scope){if(rulesChanged(e)){reload();setAgreed(false);setError(RULES_CHANGED_COPY)}else setError('Check your bookings first, then try again.')}}finally{guard.current=false;if(gen===generation.current&&scopeRef.current===scope)setBusy(false)}}
  const terms = chargeLine(freeHours(category, rules), lateChargePaise({ lines: [{ category, paidPricePaise: quote.offer!.totalPaise }], scheduledAtMs: 0, nowMs: 1, by: "customer", rules }));
  const day = (date: string) => new Date(`${date}T12:00:00Z`).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short" });
- return <View style={{ gap: 14 }}>
+ return <View style={{ gap: 16 }}>
   <Panel><PanelRow object="bookings" title="Pick a time" sub="For the work below" word={slots ? "Refresh" : "See times"} onPress={busy ? undefined : () => void load()} /></Panel>
   {slots?.length === 0 ? <T role="caption" tone="secondary">Nothing free in the next 14 days. Call the studio and we will find a time.</T> : null}
   {slots?.length ? <ServiceTimePicker titled slots={slots} picked={picked} onDayChange={() => { setPicked(null); setAgreed(false); }} onPick={(slot) => { setPicked(slot); setAgreed(false); }} /> : null}
@@ -22,9 +22,9 @@ export function QuoteSchedule({quote,vehicleCategory,category,onBooked}:{quote:C
     <CombinedPaymentOptions terms={terms} noTransport choice={choice} onChange={setChoice} disabled={busy} total={combinedCheckoutAmounts(quote.offer!.totalPaise,'advance20')} />
     <T role="caption" tone="secondary">Pickup is not part of this booking. You pay from the booking page.</T>
    </> : <T role="caption" tone="secondary">Pay at the studio. No online payment is taken here.</T>}
-   <Pressable accessibilityRole="checkbox" accessibilityLabel="I agree to the booking terms" aria-checked={agreed} accessibilityState={{ checked: agreed }} onPress={() => setAgreed(!agreed)} style={{ ...panelBox, flexDirection: "row", gap: 10, padding: 12, minHeight: 44 }}>
-    {agreed ? <NavIcon name="check" color={stage.ink} size={20} cut={stage.panel} /> : <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: 1, borderColor: stage.soft }} />}
-    <View style={{ flex: 1, minWidth: 0, gap: 2 }}><Text style={{ fontSize: 14, lineHeight: 19, fontWeight: "500", color: stage.ink }}>I agree to the booking terms</Text><T role="caption" tone="secondary">{terms}</T></View>
+   <Pressable accessibilityRole="checkbox" accessibilityLabel="I agree to the booking terms" aria-checked={agreed} accessibilityState={{ checked: agreed }} onPress={() => setAgreed(!agreed)} style={{ ...panelBox, flexDirection: "row", gap: 8, padding: 16, minHeight: 44 }}>
+    {agreed ? <NavIcon name="check" color={stage.ink} size={24} cut={stage.panel} /> : <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: 1, borderColor: stage.soft }} />}
+    <View style={{ flex: 1, minWidth: 0, gap: 0 }}><Text style={{ fontSize: 14, lineHeight: 20, fontWeight: "500", color: stage.ink }}>I agree to the booking terms</Text><T role="caption" tone="secondary">{terms}</T></View>
    </Pressable>
    <Button label="Book this time" disabled={busy || !agreed || combined && !choice} onPress={() => void book()} />
   </> : null}

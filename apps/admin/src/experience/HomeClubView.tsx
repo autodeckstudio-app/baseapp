@@ -40,7 +40,7 @@ export function HomeClubView(p: {
 
   return (
     <div className="of-page">
-      <h1 className="of-only-read">Home and Club</h1>
+      <h1 className="of-name">Home and Club</h1>
       <div className="of-tools-row"><Chips label="Show" value={p.part} options={[["home", "Customer Home"], ["club", "Club"]]} onPick={p.onPart} /></div>
       {p.error ? <p className="of-error" role="alert">{p.error}</p> : null}
       {p.part === "home" ? (

@@ -120,12 +120,12 @@ export default function CarDetail() {
     <Screen onBack={originBack} bottomClearance={enquiring ? DOCK_ROOM : 96}
       {...(photo ? { scene: ({ bar, gutter }: { bar: ReactNode; gutter: number }) => <Scene kind="low" testID="scene-car-for-sale" gutter={gutter} bar={bar} onSide={car.photoUrls.length > 1 ? (step) => { setPhotoIndex((i) => (i + step + car.photoUrls.length) % car.photoUrls.length); setConfirmPhoto(false); } : undefined} back={<ScenePhoto key={photo} src={photo} whole position="50% 38%" fade={false} />}>{words}</Scene> } : { header: <ObjectHeader object="garage" title={`${car.make} ${car.model}`} sub={String(car.year)} /> })}
       dock={enquiring ? <Dock price={priced ? carPriceText(car, !guest, inr) : null} sub={priced ? "Asking price" : guest ? "Prices are for signed-in members" : "The studio sends it to you"} main={main} {...(showEnquiry && !guest ? { other: { label: "Cancel", onPress: () => setShowEnquiry(false), disabled: busy } } : {})} /> : null}>
-      {car.photoUrls.length > 1 ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 20 }}>
-        {car.photoUrls.map((u, i) => <Pressable key={u} accessibilityRole="button" accessibilityLabel={`Photo ${i + 1} of ${car.photoUrls.length}`} accessibilityState={{ selected: i === photoIndex }} onPress={() => { setPhotoIndex(i); setConfirmPhoto(false); }} style={{ borderRadius: 12, borderWidth: 2, borderColor: i === photoIndex ? stage.ink : "transparent" }}><Image source={{ uri: u }} accessibilityIgnoresInvertColors resizeMode="cover" style={{ width: 76, height: 52, borderRadius: 10 }} /></Pressable>)}
+      {car.photoUrls.length > 1 ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
+        {car.photoUrls.map((u, i) => <Pressable key={u} accessibilityRole="button" accessibilityLabel={`Photo ${i + 1} of ${car.photoUrls.length}`} accessibilityState={{ selected: i === photoIndex }} onPress={() => { setPhotoIndex(i); setConfirmPhoto(false); }} style={{ borderRadius: 12, borderWidth: 2, borderColor: i === photoIndex ? stage.ink : "transparent" }}><Image source={{ uri: u }} accessibilityIgnoresInvertColors resizeMode="cover" style={{ width: 76, height: 48, borderRadius: 10 }} /></Pressable>)}
       </ScrollView> : null}
       {sent === "interest" ? <Notice title="Sent to the studio" body="We call you. The seller does not get your number." /> : null}
       {sent === "report" ? <Notice title="Thanks, we will look at it" /> : null}
-      {enquiring && showEnquiry && !guest ? <View style={{ gap: 14 }}>
+      {enquiring && showEnquiry && !guest ? <View style={{ gap: 16 }}>
         <Field autoFocus label="Your phone number" value={phone} error={phoneError} onChangeText={(v) => { setPhone(v); setPhoneError(undefined); }} keyboardType="phone-pad" placeholder="So the studio can call you" maxLength={15} />
         <Field label="Message (optional)" value={note} onChangeText={setNote} maxLength={300} />
         <T role="caption" tone="secondary">The seller does not get your number.</T>
@@ -140,7 +140,7 @@ export default function CarDetail() {
         </Panel>
         {confirmSold ? <Notice title="Mark this car sold?" body="Buyers will not see it any more." action={<ButtonRow><Button label="Yes, sold" busy={busy&&busyAction==="sold"} disabled={busy||photoBusy} onPress={() => void markSold()}/><Button kind="quiet" label="Keep it" onPress={() => setConfirmSold(false)}/></ButtonRow>}/> : null}
         {error ? <Notice title="Not done" body={error} /> : null}
-        {replacing && !replacement ? <View style={{ gap: 10 }}>
+        {replacing && !replacement ? <View style={{ gap: 8 }}>
           <FileUploader label="Choose a new photo" files={[]} nativeEnabled nativeFileCount={0} onNativeChange={fs=>{const f=fs[0];if(f)setReplacement({blob:f.bytes,type:f.type,previewUri:f.previewUri});}} onChange={(fs) => { const f = fs[0]; if (f) setReplacement({ blob: f.blob, type: f.type }); }} />
           <Button label="Cancel" kind="quiet" onPress={() => setReplacing(false)} />
         </View> : null}
@@ -154,7 +154,7 @@ export default function CarDetail() {
         {STUDIO_INFO.phone ? <PanelRow object="bell" title="Ask about this car" sub="Call the studio" word="Call" onPress={() => void Linking.openURL(`tel:${STUDIO_INFO.phone}`)} /> : null}
         {!sent && !guest ? <PanelRow object="document" title="Something wrong with this listing?" sub="Tell us and we check it" word={showReport ? null : "Report"} onPress={showReport ? undefined : () => { setShowEnquiry(false); setShowReport(true); }} /> : null}
       </Panel>}
-      {showReport && !sent && !car.mine ? <View style={{ gap: 14 }}>
+      {showReport && !sent && !car.mine ? <View style={{ gap: 16 }}>
         <Field label="What is wrong? (optional)" value={note} onChangeText={setNote} maxLength={300} multiline />
         {error ? <Notice title="Not sent" body={error} /> : null}
         <Button kind="quiet" label="Send report" busy={busy&&busyAction==="report"} disabled={busy||photoBusy} onPress={() => void send("report")} />

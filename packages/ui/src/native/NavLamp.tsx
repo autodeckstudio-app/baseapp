@@ -1,14 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, Animated, Platform, View } from "react-native";
+import { glassPane } from "./glass-pane.js";
 
 /** Glass of the bottom bar, the same in every app: dark for customers, light for staff. */
-export const NAV_BAR = { height: 46, radius: 23, side: 8 } as const;
+export const NAV_BAR = { height: 48, radius: 24, side: 8 } as const;
 export function navGlass(dark: boolean): object {
-  const fill = dark ? "rgba(24,27,32,0.86)" : "rgba(248,250,252,0.88)";
   return {
-    height: NAV_BAR.height, borderRadius: NAV_BAR.radius, borderWidth: 1, borderColor: dark ? "rgba(255,255,255,0.16)" : "rgba(195,202,212,0.6)", backgroundColor: fill,
+    height: NAV_BAR.height, borderRadius: NAV_BAR.radius, ...glassPane(dark),
     shadowColor: "#14161A", shadowOpacity: dark ? 0.35 : 0.18, shadowRadius: 12, shadowOffset: { width: 0, height: 8 }, elevation: 8,
-    ...(Platform.OS === "web" ? { backdropFilter: "blur(18px) saturate(170%)", WebkitBackdropFilter: "blur(18px) saturate(170%)" } : {}),
   };
 }
 

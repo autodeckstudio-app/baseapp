@@ -52,7 +52,7 @@ export function StaffRequestsView({ rows, cars = {}, error, decide }: { rows: Of
   const shown = (rows ?? []).filter((r) => show === "all" || (show === "pending") === (r.status === "pending")), picked = rows?.find((r) => r.id === at) ?? null;
   return (
     <div className="of-page">
-      <h1 className="of-only-read">Staff requests</h1>
+      <h1 className="of-name">Staff requests</h1>
       <div className="of-tools-row"><Chips label="Show" value={show} options={[["pending", "To answer"], ["decided", "Answered"], ["all", "All"]]} onPick={setShow} /></div>
       {error ? <p role="alert" className="of-error">{error}</p> : !rows ? <p role="status" className="of-soft">Loading</p>
         : shown.length ? <Rows>{shown.map((r) => <Row key={r.id} onPress={() => { setAt(r.id); setOpen(true); }} title={titleOf(r)} sub={[carLine(cars[r.targetId ?? ""]), wordsOf(r)].filter(Boolean).join(". ")} end={endOf(r)} tone={r.status === "pending" ? "go" : r.status === "rejected" ? "late" : "ok"} />)}</Rows>

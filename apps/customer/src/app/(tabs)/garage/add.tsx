@@ -559,7 +559,7 @@ export default function AddVehicleScreen() {
         </View>
 
         {step === 2 ? <>
-        <Section name="Already protected?" gap={14}>
+        <Section name="Already protected?" gap={16}>
           <T role="caption" tone="secondary">Optional. Added by you, so we show it as not checked by AutoDeck.</T>
           <View style={{ flexDirection: "row", gap: 8 }}>{PROTECTION_BLOCKS.map(({ kind, name, label }) => <Toggle key={kind} label={name} spoken={label} on={protection[kind].declared === "yes"} onPress={() => updateProtection(kind, "declared", protection[kind].declared === "yes" ? "" : "yes")} />)}</View>
           {PROTECTION_BLOCKS.map(({ kind, label }) => (

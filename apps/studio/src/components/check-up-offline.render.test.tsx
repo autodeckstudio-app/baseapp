@@ -5,7 +5,7 @@ import type { CheckUpDeps, CheckUpOutbox } from "../lib/check-up-outbox";
 
 const h = vi.hoisted(() => ({ box: null as unknown, online: false, onData: null as null | ((i: unknown) => void), send: vi.fn() }));
 vi.mock("expo-router", () => ({ useSegments: () => [], useRouter: () => ({ push: vi.fn(), back: vi.fn(), canGoBack: () => true }), useLocalSearchParams: () => ({ jobId: "j", car: "Tata Nexon" }) }));
-vi.mock("@autodeck/ui/native", () => ({ useOnline: () => h.online, Icon: () => null, Logo: () => null }));
+vi.mock("@autodeck/ui/native", () => ({ glassPane: () => ({}), useOnline: () => h.online, Icon: () => null, Logo: () => null }));
 vi.mock("../hooks/useCheckUps", async () => {
   const { useEffect, useReducer } = await import("react");
   return { useCheckUps: () => { const [, go] = useReducer((n: number) => n + 1, 0); useEffect(() => (h.box as CheckUpOutbox).subscribe(go), []); return h.box; } };

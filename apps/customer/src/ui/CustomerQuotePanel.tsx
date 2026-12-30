@@ -16,7 +16,7 @@ import { QuoteSchedule } from "./QuoteSchedule";
 const HINT = { "Accept this quote": "Accept this exact quote revision", "Inspect my car first": "Ask for an inspection before deciding", "Decline quote": "Decline this exact quote revision" } as const;
 /** One of the three answers. Yes is the black one. */
 function Answer({ word, label, disabled, onPress, main = false }: { word: string; label: keyof typeof HINT; disabled: boolean; onPress: () => void; main?: boolean }) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityHint={HINT[label]} disabled={disabled} onPress={onPress} style={({ pressed }) => ({ flexGrow: 1, minHeight: 44, paddingHorizontal: 12, borderRadius: 22, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: main ? stage.ink : stage.line, backgroundColor: main ? stage.ink : stage.panel, opacity: disabled ? 0.45 : pressed ? 0.75 : 1 })}><Text style={{ fontSize: 13, fontWeight: main ? "600" : "500", color: main ? stage.onNight : stage.ink }}>{word}</Text></Pressable>;
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityHint={HINT[label]} disabled={disabled} onPress={onPress} style={({ pressed }) => ({ flexGrow: 1, minHeight: 44, paddingHorizontal: 16, borderRadius: 22, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: main ? stage.ink : stage.line, backgroundColor: main ? stage.ink : stage.panel, opacity: disabled ? 0.45 : pressed ? 0.75 : 1 })}><Text style={{ fontSize: 14, fontWeight: main ? "600" : "500", color: main ? stage.onNight : stage.ink }}>{word}</Text></Pressable>;
 }
 const workTime = (minutes: number) => (minutes % 60 ? `${minutes} minutes` : `${minutes / 60} ${minutes === 60 ? "hour" : "hours"}`);
 const HEAD: Partial<Record<CustomerQuote["phase"], string>> = { offered: "Review your quote", inspection_confirmed: "Bring your car in", accepted: "Quote accepted" };
@@ -35,7 +35,7 @@ export function CustomerQuotePanel({quote,onChange,vehicleCategory,category,onBo
  const customerTimeline=(quote.history??[]).filter(h=>h.event!=='draft'&&h.event!=='return_draft');
  const title=quote.requestedReference?[quote.requestedReference.brand,quote.requestedReference.name].filter(Boolean).join(' '):serviceName||askedWork(quote.scope.coverage).work||'Service request';
  const ended=priceEnded(quote,Date.now());
- if(compact&&!expanded&&(ended||['requested','inspection_confirmed','inspection_arrived','inspection_completed','declined','visit_booked'].includes(quote.phase)))return <View style={{gap:10}}><QuoteRequestCard quote={quote} title={title} vehicleLabel={vehicleLabel} busy={busy} onInspect={()=>void answer({kind:'request_inspection'})} onReopen={()=>void answer({kind:'reopen'})} onDetails={()=>setExpanded(true)}/>{error?<Notice title="Could not update your request" body="Refresh and try again. What you see above is still true."/>:null}</View>;
+ if(compact&&!expanded&&(ended||['requested','inspection_confirmed','inspection_arrived','inspection_completed','declined','visit_booked'].includes(quote.phase)))return <View style={{gap:8}}><QuoteRequestCard quote={quote} title={title} vehicleLabel={vehicleLabel} busy={busy} onInspect={()=>void answer({kind:'request_inspection'})} onReopen={()=>void answer({kind:'reopen'})} onDetails={()=>setExpanded(true)}/>{error?<Notice title="Could not update your request" body="Refresh and try again. What you see above is still true."/>:null}</View>;
  const offer = quote.offer, reference = quote.requestedReference, asked = askedWork(quote.scope.coverage).answers;
  const head = ended ? "This price has ended" : HEAD[quote.phase] ?? "Your quote request";
  const wanted = reference?.requestedWork?.trim() === ASK_STUDIO ? undefined : reference?.requestedWork || undefined;
@@ -43,13 +43,13 @@ export function CustomerQuotePanel({quote,onChange,vehicleCategory,category,onBo
  // The part and labour lines already say what is included, so the same words are not listed twice.
  const sameWords = !!offer?.lines?.length && offer.included.trim() === offer.lines.map((l) => l.label).join(", ");
  const included = offer && !sameWords ? offer.included.split(/\r?\n/).filter((line) => line.trim()) : [];
- return <View style={{ gap: 14 }}>
-  <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
-   <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
-    <Text accessibilityRole="header" style={{ fontSize: 15, lineHeight: 20, fontWeight: "600", color: stage.ink }}>{compact ? title : head}</Text>
+ return <View style={{ gap: 16 }}>
+  <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
+   <View style={{ flex: 1, minWidth: 0, gap: 0 }}>
+    <Text accessibilityRole="header" style={{ fontSize: 16, lineHeight: 20, fontWeight: "600", color: stage.ink }}>{compact ? title : head}</Text>
     {compact ? <T role="caption" tone="secondary">{[head, vehicleLabel].filter(Boolean).join(", ")}</T> : null}
    </View>
-   {offer && offer.revision > 1 ? <View accessible accessibilityLabel={`Quote version ${offer.revision}`} style={{ flexShrink: 0, paddingTop: 2 }}><T role="caption" tone="secondary">{`Version ${offer.revision}`}</T></View> : null}
+   {offer && offer.revision > 1 ? <View accessible accessibilityLabel={`Quote version ${offer.revision}`} style={{ flexShrink: 0, paddingTop: 4 }}><T role="caption" tone="secondary">{`Version ${offer.revision}`}</T></View> : null}
   </View>
   {ended ? <><T>Prices change, so we hold one for a few days. Ask again and we send you a new one.</T><Button label="Ask again" disabled={busy} onPress={() => void answer({ kind: "reopen" })} /></> : null}
   {quote.phase === "accepted" && !ended ? (quote.scope.serviceId && SERVICE_QUOTE_JOURNEY_READY && vehicleCategory && category && onBooked
@@ -68,7 +68,7 @@ export function CustomerQuotePanel({quote,onChange,vehicleCategory,category,onBo
    <Panel><PanelRow object="document" title="Work and price to be confirmed" sub="The studio checks what is in stock" /><PanelRow object="bookings" title="No slot or bay is reserved." /></Panel>
    <Button kind="quiet" label="Inspect my car first" disabled={busy} onPress={() => void answer({ kind: "request_inspection" })} />
   </> : null}
-  {quote.phase === "offered" && offer && !ended ? <View style={{ gap: 10 }}>
+  {quote.phase === "offered" && offer && !ended ? <View style={{ gap: 8 }}>
    {reference ? <Button kind="quiet" label={referenceConsent ? "Product difference reviewed" : "Review product difference"} onPress={() => setReferenceConsent(!referenceConsent)} /> : null}
    <View style={{ flexDirection: "row", gap: 8 }}>
     <Answer main word="Accept" label="Accept this quote" disabled={busy || (!!reference && !referenceConsent)} onPress={() => void answer({ kind: "answer", decision: "accept", offerRevision: offer.revision, ...(reference ? { acknowledgeReferenceMismatch: referenceConsent } : {}) })} />

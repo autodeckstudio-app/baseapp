@@ -124,7 +124,7 @@ export default function ApprovalDetailScreen() {
         <T>{approval.reason}</T>
         <T role="caption" tone="secondary">{vehicle ? `${vehicle.make} ${vehicle.model}, asked ${formatWhen(approval.createdAt)}` : `Asked ${formatWhen(approval.createdAt)}`}</T>
       </Section>
-      {approval.jobId && approval.photos?.length ? <View style={{ flexDirection: "row", gap: 10 }}>{approval.photos.map((path) => <VisitPhoto key={path} jobId={approval.jobId} path={path} label="What we found" />)}</View> : null}
+      {approval.jobId && approval.photos?.length ? <View style={{ flexDirection: "row", gap: 8 }}>{approval.photos.map((path) => <VisitPhoto key={path} jobId={approval.jobId} path={path} label="What we found" />)}</View> : null}
       {approval.lines?.length ? <Section name="What it covers">
         <Facts rows={approval.lines.map((l) => ({ label: l.label, value: rupees(l.amountPaise) }))} />
         {GST_ENABLED ? <T role="caption" tone="secondary">Before GST. The price below includes it.</T> : null}

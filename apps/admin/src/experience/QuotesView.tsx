@@ -30,7 +30,7 @@ export function QuotesView(p: { show: QuoteShow; onShow: (s: QuoteShow) => void;
   ];
   return (
     <div className="of-page">
-      <h1 className="of-only-read">Quotes</h1>
+      <h1 className="of-name">Quotes</h1>
       <div className="of-tools-row"><Chips label="Show" value={p.show} options={[["price", "To price"], ["answer", "With customers"], ["checkup", "Check-ups"], ["yes", "Said yes"], ["no", "Said no"]]} onPick={p.onShow} /></div>
       {p.error ? <p className="of-error" role="alert">{p.error}</p> : null}
       {rows.length ? <Rows>{rows}</Rows> : loading ? <p className="of-soft" role="status">Loading</p> : p.error ? null : <Note title={EMPTY[p.show][0]}>{EMPTY[p.show][1]}</Note>}

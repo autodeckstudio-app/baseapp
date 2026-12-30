@@ -34,7 +34,7 @@ export function PeopleView(p: { people: Person[] | null; notice?: ReactNode; pla
   const rows = useMemo(() => (p.people ?? []).filter((x) => inFilter(x, filter) && (!q || customerMatches(x, q, plates))), [p.people, filter, q, plates]);
   return (
     <div className="of-page">
-      <h1 className="of-only-read">Customers</h1>
+      <h1 className="of-name">Customers</h1>
       <div className="of-tools-row">
         <Chips label="Show" value={filter} options={FILTERS} onPick={(f) => { setFilter(f); setLimit(PAGE); }} />
         <form className="of-find" role="search" onSubmit={(e) => { e.preventDefault(); if (q && !rows.length) p.onPlate(q); }}>

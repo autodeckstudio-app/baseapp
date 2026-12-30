@@ -174,7 +174,7 @@ export default function PickupsScreen() {
           }) : null}
         </Panel>
         {!retained && !locked && isNew ? (
-          <View style={{ gap: 10 }}>
+          <View style={{ gap: 8 }}>
             {r.kind !== "drop" ? <AgreedTimeInput label="Pickup time agreed on the call" value={agreedPickup[r.id] ?? ""} onChange={(v) => setAgreedPickup((s) => ({ ...s, [r.id]: v }))} /> : null}
             {r.kind !== "pickup" ? <AgreedTimeInput label="Drop time agreed on the call" value={agreedDrop[r.id] ?? ""} onChange={(v) => setAgreedDrop((s) => ({ ...s, [r.id]: v }))} /> : null}
           </View>
@@ -195,7 +195,7 @@ export default function PickupsScreen() {
   }
 
   return (
-    <DeskPage title="Pickup and drop" top={<View style={{ marginTop: 14 }}><Segment tabs label="Which requests to show" value={history ? "past" : "open"} options={[{ id: "open", label: "To do" }, { id: "past", label: "Past" }]} onChange={(v) => setHistory(v === "past")} /></View>}>
+    <DeskPage title="Pickup and drop" top={<View style={{ marginTop: 16 }}><Segment tabs label="Which requests to show" value={history ? "past" : "open"} options={[{ id: "open", label: "To do" }, { id: "past", label: "Past" }]} onChange={(v) => setHistory(v === "past")} /></View>}>
       {broken || waiting ? <NotReady error={broken} onRetry={retry} /> : null}
       {!broken && !waiting && !list.length ? <Quiet>{history ? "Nothing here yet." : "No pickup or drop requests right now."}</Quiet> : null}
       {list.map(card)}

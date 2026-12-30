@@ -38,7 +38,7 @@ export type AdvancePaymentSheetProps = {
 function SheetMoneyRow({ label, value, last }: { label: string; value: string; last?: boolean }) {
   const { colors } = useExperienceTheme();
   return (
-    <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap:16, paddingVertical: 14, borderBottomWidth: last ? 0 : 1, borderBottomColor: colors.borderSubtle }}>
+    <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap:16, paddingVertical: 16, borderBottomWidth: last ? 0 : 1, borderBottomColor: colors.borderSubtle }}>
       <View style={{flex:1}}><T tone="secondary">{label}</T></View>
       <T role="bodyStrong">{value}</T>
     </View>
@@ -66,7 +66,7 @@ export function AdvancePaymentSheet(p: AdvancePaymentSheetProps) {
             <SheetMoneyRow label="Booking advance (20%)" value={rupees(p.advancePaise)} />
             <SheetMoneyRow label="Service balance at studio" value={rupees(p.balancePaise)} last />
           </View>
-          <View style={{ gap: 6 }}>
+          <View style={{ gap: 8 }}>
             <T role="caption" tone="secondary">{ADVANCE_SPLIT_LINE}</T>
             <T role="caption" tone="secondary">{p.terms}</T>
             {p.pickupFees ? <T role="caption" tone="secondary">Pickup and drop charges are added to what you pay at the studio.</T> : null}

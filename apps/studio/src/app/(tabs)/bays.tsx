@@ -10,7 +10,7 @@ import { useMinuteNow } from "@autodeck/ui/clock";
 import { Icon } from "@autodeck/ui/native";
 import { floor as tone, floorArt } from "@autodeck/ui/tokens";
 import { CarPicture } from "../../components/CarPicture";
-import { BAR_SPACE, Chips, Panel, ListRow, Quiet, ScopeSwitch, Section, TopBar, WIDE, mark } from "../../components/floor-kit";
+import { BAR_SPACE, Chips, heading, Panel, ListRow, Quiet, ScopeSwitch, Section, TopBar, WIDE, mark } from "../../components/floor-kit";
 import { useAuth } from "../../hooks/useAuth";
 import { useJobLabels } from "../../hooks/useBayNames";
 import { useFloorScope } from "../../hooks/useFloorScope";
@@ -118,7 +118,7 @@ export default function FloorScreen() {
       <View style={{ position: "absolute", left: 12, right: 12, top: 14, height: 124, borderWidth: 2, borderTopWidth: 0, borderColor: tone.onInk, borderRadius: 3 }} />
     </>
   );
-  const word = (text: string, color: string, bold = true) => <Text numberOfLines={1} style={{ fontSize: bold ? 13 : 12, lineHeight: bold ? 17 : 16, fontWeight: bold ? "700" : "400", color, maxWidth: "100%" }}>{text}</Text>;
+  const word = (text: string, color: string, bold = true) => <Text numberOfLines={1} style={{ fontSize: bold ? 14 : 12, lineHeight: bold ? 17 : 16, fontWeight: bold ? "700" : "400", color, maxWidth: "100%" }}>{text}</Text>;
 
   function bayTile(bay: Bay) {
     if (tomorrow) {
@@ -164,6 +164,8 @@ export default function FloorScreen() {
     );
   }
 
+  const open = (config?.bays ?? []).filter((b) => b.active && shownZones.includes(b.bayType));
+  const freeNow = open.filter((b) => !bayOccupancy(jobs, b.id, now).jobs.length).length;
   const off = (config?.bays ?? []).filter((b) => !b.active && (!scope.types || scope.types.includes(b.bayType)));
   const crowded = ready && !tomorrow ? (config?.bays ?? []).filter((b) => b.active && shownZones.includes(b.bayType)).map((b) => ({ bay: b, ...bayOccupancy(jobs, b.id, now) })).filter((x) => x.conflict) : [];
 
@@ -172,8 +174,11 @@ export default function FloorScreen() {
 
   return (
     <ScrollView {...mark("page", "pull")} accessibilityLabel="Floor" style={{ flex: 1, backgroundColor: tone.ground }} contentContainerStyle={{ paddingBottom: BAR_SPACE, width: "100%", maxWidth: wide ? 1180 : 640, alignSelf: "center" }}>
+      {/* The same soft light from above as every other page, ending before the bays. */}
+      <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: 160, ...({ backgroundImage: floorArt.hallLow } as object) }} />
       <TopBar right={scope.scoped ? <ScopeSwitch showAll={scope.showAll} onChange={scope.setShowAll} /> : null} />
       <View style={{ paddingHorizontal: 16, gap: 24 }}>
+        <Text accessibilityRole="header" style={heading(24)}>{!ready ? "Bays" : tomorrow ? "Tomorrow" : freeNow ? `${freeNow} of ${open.length} free` : open.length ? "Every bay is busy" : "Bays"}</Text>
         <Chips tabs label="Day" value={tomorrow ? "tomorrow" : "now"} options={[{ id: "now", label: "Now" }, { id: "tomorrow", label: "Tomorrow" }]} onChange={(v) => { setTomorrow(v === "tomorrow"); setPicked(null); }} />
         {!ready ? (
           <View accessibilityRole="progressbar" accessibilityLabel="Loading the floor" style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
@@ -184,16 +189,16 @@ export default function FloorScreen() {
           if (!bays.length && i) return null;
           return (
             <View key={z} accessibilityLabel={ZONE[z]} style={{ gap: 8 }}>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                 <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: z === "general" ? tone.garage : tone.studio }} />
-                <Text accessibilityRole="header" style={{ fontSize: 14, fontWeight: "700", color: tone.ink }}>{ZONE[z]}</Text>
+                <Text accessibilityRole="header" style={{ fontSize: 16, lineHeight: 20, fontWeight: "700", color: tone.ink }}>{ZONE[z]}</Text>
               </View>
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
                 {bays.map(bayTile)}
                 {i === 0 && !tomorrow ? (
                   <Pressable accessibilityRole="button" accessibilityLabel="New car" onPress={() => router.push("/(tabs)/walkin")} style={{ ...cell, justifyContent: "center", paddingBottom: 0, gap: 4, borderWidth: 1.5, borderColor: tone.addEdge }}>
-                    <Icon name="plus" size={26} color={tone.ink} />
-                    <Text style={{ fontSize: 13, fontWeight: "600", color: tone.ink }}>New car</Text>
+                    <Icon name="plus" size={24} color={tone.ink} />
+                    <Text style={{ fontSize: 14, fontWeight: "600", color: tone.ink }}>New car</Text>
                   </Pressable>
                 ) : null}
               </View>
@@ -222,9 +227,9 @@ export default function FloorScreen() {
                   const service = labels.services[j.serviceId] ?? j.lines?.[0]?.name ?? "";
                   return (
                     <Pressable key={j.id} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${f.name}, ${f.plate}`} onPress={() => { setProblem(""); if (canPark(j)) setPicked(on ? null : j.id); else router.push(`/(tabs)/jobs/${j.id}`); }}
-                      style={{ width: 164, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 10, backgroundColor: tone.card, ...({ boxShadow: on ? `inset 0 0 0 2.5px ${tone.ink}` : `inset 0 0 0 1px ${tone.edge}` } as object) }}>
-                      <CarPicture look={f.look} view="side" height={36} style={{ marginBottom: 6 }} />
-                      <Text numberOfLines={1} style={{ fontSize: 13, fontWeight: "700", color: tone.ink }}>{f.name}</Text>
+                      style={{ width: 164, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 8, backgroundColor: tone.card, ...({ boxShadow: on ? `inset 0 0 0 2.5px ${tone.ink}` : `inset 0 0 0 1px ${tone.edge}` } as object) }}>
+                      <CarPicture look={f.look} view="side" height={36} style={{ marginBottom: 8 }} />
+                      <Text numberOfLines={1} style={{ fontSize: 14, fontWeight: "700", color: tone.ink }}>{f.name}</Text>
                       <Text numberOfLines={1} style={{ fontSize: 12, color: tone.soft }}>{f.plate || service}</Text>
                       <Text numberOfLines={1} style={{ fontSize: 12, color: tone.soft }}>{quoteBlocksWork(quote) ? STEP_NOW[carStep(j, quote)] : service}</Text>
                     </Pressable>
@@ -232,7 +237,7 @@ export default function FloorScreen() {
                 })}
               </ScrollView>
             ) : <Quiet>Nobody is waiting.</Quiet>}
-            {problem ? <Text accessibilityRole="alert" style={{ fontSize: 13, fontWeight: "600", color: tone.late }}>{problem}</Text> : null}
+            {problem ? <Text accessibilityRole="alert" style={{ fontSize: 14, fontWeight: "600", color: tone.late }}>{problem}</Text> : null}
             {pick ? <Panel><ListRow title={`Tap a free ${ZONE[labels.serviceBayType[pick.serviceId] as BayType]?.toLowerCase() ?? ""} bay`} sub={people.face(pick).name} end="Open car" onPress={() => router.push(`/(tabs)/jobs/${pick.id}`)} /></Panel> : null}
           </Section>
         ) : null}

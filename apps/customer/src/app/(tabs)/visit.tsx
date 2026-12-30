@@ -186,7 +186,7 @@ export default function BookVisit() {
                   {selectedDay.windows.map((w) => <Choice key={w.window} title={VISIT_WINDOW_LABEL[w.window]} sub={w.issue ? VISIT_WINDOW_ISSUE_TEXT[w.issue] : null} on={window === w.window} disabled={!!w.issue} onPress={() => setWindow(w.window)} />)}
                 </Choices>
               </Section> : null}
-              {inspection ? <Section name="What feels wrong?" gap={12}>
+              {inspection ? <Section name="What feels wrong?" gap={16}>
                 <Field label="Tell us (optional)" value={problem} onChangeText={setProblem} placeholder="A noise from the front when I brake" multiline maxLength={VISIT_PROBLEM_MAX} />
                 <FileUploader label="Add a photo" files={photo ? [{ blob: photo, type: photo.type }] : []} onChange={(files) => setPhoto(files[0]?.blob ?? null)} />
               </Section> : null}
@@ -194,9 +194,9 @@ export default function BookVisit() {
           )}
         </>
       ) : null}
-      {rows.length ? <Section name="Your visits" gap={12}>
+      {rows.length ? <Section name="Your visits" gap={16}>
         {rows.map((row) => { const open = row.status === "expected"; return (
-          <View key={row.id} style={{ gap: 10 }}>
+          <View key={row.id} style={{ gap: 8 }}>
             <Panel>
               <PanelRow object="bookings" title={longDay(row.day)} sub={`${row.vehicleLabel}, ${clock(row.window)}`} value={VISIT_STATUS_LABEL[row.status]} />
               {row.lines.map((l) => <PanelRow key={l.serviceId} title={l.name} sub={l.inspection ? "Free check first" : null} />)}

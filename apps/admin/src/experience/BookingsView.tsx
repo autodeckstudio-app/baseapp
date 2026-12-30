@@ -21,7 +21,7 @@ export function BookingsView({ today, filters: f, onFilter, services, waiting, o
   const day = f.date !== "", narrowed = !!(f.status || f.serviceId || f.search.trim());
   return (
     <div className="of-page">
-      <h1 className="of-only-read">Bookings</h1>
+      <h1 className="of-name">Bookings</h1>
       <div className="of-tools-row">
         <Seg label="Show" value={day ? "day" : "all"} options={[["day", "One day"], ["all", "All dates"]]} onPick={(v) => onFilter(v === "day" ? { date: today, status: "", serviceId: "" } : { date: "" })} />
         <input className="of-field of-find of-find--last" type="search" aria-label="Search" placeholder="Name, plate or booking ID" value={f.search} onChange={(e) => onFilter({ search: e.target.value })} />
@@ -33,9 +33,9 @@ export function BookingsView({ today, filters: f, onFilter, services, waiting, o
           <div className="of-filters">
             {day ? <>
               <div className="of-month" role="group" aria-label="Day">
-                <button type="button" className="of-round" aria-label="Day before" onClick={() => onFilter({ date: shiftDay(f.date, -1) })}><OfficeIcon name="back" size={18} /></button>
+                <button type="button" className="of-round" aria-label="Day before" onClick={() => onFilter({ date: shiftDay(f.date, -1) })}><OfficeIcon name="back" size={16} /></button>
                 <b aria-live="polite">{f.date === today ? "Today" : formatDayLong(f.date)}</b>
-                <button type="button" className="of-round" aria-label="Day after" onClick={() => onFilter({ date: shiftDay(f.date, 1) })}><OfficeIcon name="next" size={18} /></button>
+                <button type="button" className="of-round" aria-label="Day after" onClick={() => onFilter({ date: shiftDay(f.date, 1) })}><OfficeIcon name="next" size={16} /></button>
               </div>
               <input className="of-field of-field--date" type="date" aria-label="Pick a date" value={f.date} onChange={(e) => onFilter({ date: e.target.value })} />
             </> : <>

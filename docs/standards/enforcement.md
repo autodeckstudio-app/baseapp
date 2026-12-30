@@ -18,6 +18,7 @@ check` runs it inside the local stack image, plus the emulator suite.
 | No orphan or copied files | `orphans-and-duplicates` | Orphans by import name; copies by identical content |
 | No emoji, arrows or em dashes in copy | `copy-glyphs` | The site has its own guard |
 | One brand | `brand-tokens` | No raw hex or font names in apps/ |
+| One set of sizes | `four-sizes` | Text 24, 16, 14 or 12; spacing in steps of 8, 4 for a tight gap |
 
 A finding that existed when a check was added is listed in
 `scripts/checks/baseline.json`. A check fails on a new finding and on a listed

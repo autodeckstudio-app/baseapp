@@ -117,15 +117,15 @@ export default function InvoiceScreen() {
     return (
       <Screen onBack={originBack} header={<ObjectHeader object="document" title="Bill"/>}>
         <Pane pad="inset">
-          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-            <View style={{ gap: 2 }}>
+          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+            <View style={{ gap: 0 }}>
               <T role="caption" tone="secondary">{visitInvoice.invoiceNumber}</T>
               <T role="title">{rupees(visitInvoice.totalPaise)}</T>
             </View>
             <Chip label="Paid" tone="neutral" />
           </View>
         </Pane>
-        <Pane pad="inset"><View style={{ gap: 12 }}><VisitInvoices invoices={[visitInvoice]} initiallyOpen /></View></Pane>
+        <Pane pad="inset"><View style={{ gap: 16 }}><VisitInvoices invoices={[visitInvoice]} initiallyOpen /></View></Pane>
       </Screen>
     );
   }
@@ -150,8 +150,8 @@ export default function InvoiceScreen() {
   if (Platform.OS === "web") return (
     <Screen onBack={originBack} header={<ObjectHeader object="document" title="Bill"/>}>
       <Pane pad="inset">
-        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-          <View style={{ gap: 2 }}>
+        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+          <View style={{ gap: 0 }}>
             <T role="caption" tone="secondary">{invoice.invoiceNumber}</T>
             <T role="title">{rupees(net)}</T>
           </View>
@@ -159,7 +159,7 @@ export default function InvoiceScreen() {
         </View>
       </Pane>
       <HorizonInvoice html={buildInvoiceHtml({ ...docInput, appearance: "screen" })} />
-      <View testID="invoice-actions" style={{flexDirection:"row",alignItems:"center",gap:12,flexWrap:"wrap"}}>
+      <View testID="invoice-actions" style={{flexDirection:"row",alignItems:"center",gap:8,flexWrap:"wrap"}}>
       <Button icon="download" label={pdfBusy ? "Preparing PDF..." : "Download PDF"} disabled={pdfBusy} onPress={() => {
         // Server PDF when this bill has one, else the bill in its own tab with Save as PDF.
         const id = invoice.id;
@@ -180,8 +180,8 @@ export default function InvoiceScreen() {
 
   return (
     <Screen onBack={originBack} header={<ObjectHeader object="document" title="Bill"/>}>
-      <Pane pad="inset"><View style={{gap:10}}><T role="caption" tone="secondary">{invoice.invoiceNumber}</T><T role="title">{rupees(net)}</T><View style={{alignSelf:"flex-start"}}><Chip label={statusLabel} tone={paid ? "premium" : "neutral"}/></View></View></Pane>
-      <View style={{ backgroundColor: IVORY, borderRadius: 24, padding: compact?20:28, gap: 20, width: "100%", maxWidth: 720, alignSelf: "center" }}>
+      <Pane pad="inset"><View style={{gap:8}}><T role="caption" tone="secondary">{invoice.invoiceNumber}</T><T role="title">{rupees(net)}</T><View style={{alignSelf:"flex-start"}}><Chip label={statusLabel} tone={paid ? "premium" : "neutral"}/></View></View></Pane>
+      <View style={{ backgroundColor: IVORY, borderRadius: 24, padding: compact?16:32, gap: 24, width: "100%", maxWidth: 720, alignSelf: "center" }}>
         {/* Header: brand left, invoice identity right */}
         <View style={{ flexDirection: "column", alignItems: "flex-start", gap: 16 }}>
           <View style={{ gap: 4 }}>
@@ -219,11 +219,11 @@ export default function InvoiceScreen() {
             <T role="caption" style={{ color: INK_SOFT, width: 100, textAlign: "right", letterSpacing: 1 }}>AMOUNT</T>
           </View>:null}
           {invoice.lineItems.map((li, i) => (
-            compact?<View key={i} style={{gap:8,paddingVertical:12,borderBottomWidth:1,borderBottomColor:HAIRLINE}}>
+            compact?<View key={i} style={{gap:8,paddingVertical:8,borderBottomWidth:1,borderBottomColor:HAIRLINE}}>
               <T style={{color:INK}}>{serviceLabel(li,catalogue)}</T>
               <View style={{flexDirection:"row",justifyContent:"space-between",gap:8}}><T role="caption" style={{color:INK_SOFT}}>Qty {li.quantity} × {rupees(li.unitPrice)}</T><T role="bodyStrong" style={{color:INK}}>{rupees(li.total)}</T></View>
             </View>:
-            <View key={i} style={{ flexDirection: "row", alignItems: "baseline", paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: HAIRLINE }}>
+            <View key={i} style={{ flexDirection: "row", alignItems: "baseline", paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: HAIRLINE }}>
               <T role="body" style={{ color: INK, flex: 1, paddingRight: 8 }}>{serviceLabel(li, catalogue)}</T>
               <T role="body" style={{ color: INK_SOFT, width: 40, textAlign: "center" }}>{li.quantity}</T>
               <T role="body" style={{ color: INK_SOFT, width: 90, textAlign: "right" }}>{rupees(li.unitPrice)}</T>
@@ -233,7 +233,7 @@ export default function InvoiceScreen() {
         </View>
 
         {/* Totals */}
-        <View style={{ alignSelf: "flex-end", width: "100%", maxWidth: 320, gap: 6 }}>
+        <View style={{ alignSelf: "flex-end", width: "100%", maxWidth: 320, gap: 8 }}>
           <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
             <T role="body" style={{ color: INK_SOFT }}>Subtotal</T>
             <T role="body" style={{ color: INK }}>{rupees(invoice.subtotal)}</T>
@@ -271,9 +271,9 @@ export default function InvoiceScreen() {
         </View>
 
         {/* Footer: accurate payment status + thank-you */}
-        <View style={{ borderTopWidth: 1, borderTopColor: HAIRLINE, paddingTop: 14, flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+        <View style={{ borderTopWidth: 1, borderTopColor: HAIRLINE, paddingTop: 16, flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
           <T role="caption" style={{ color: INK_SOFT, flex: 1 }}>Thank you for choosing {STUDIO_INFO.name}.</T>
-          <View style={{ borderRadius: 9999, borderWidth: 1, borderColor: invoice.status === "void" ? INK_SOFT : ACCENT, paddingHorizontal: 14, paddingVertical: 6 }}>
+          <View style={{ borderRadius: 9999, borderWidth: 1, borderColor: invoice.status === "void" ? INK_SOFT : ACCENT, paddingHorizontal: 16, paddingVertical: 8 }}>
             <T role="caption" style={{ color: invoice.status === "void" ? INK_SOFT : ACCENT, letterSpacing: 1 }}>{statusLabel.toUpperCase()}</T>
           </View>
         </View>

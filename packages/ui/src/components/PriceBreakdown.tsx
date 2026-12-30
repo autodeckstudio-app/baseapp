@@ -37,7 +37,7 @@ export function PriceBreakdown({ breakdown: pb, baseLabel = "Base price" }: Pric
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
-    <View style={{ flexDirection: "row", justifyContent: "space-between", paddingVertical: spacing.xxs + 2 }}>
+    <View style={{ flexDirection: "row", justifyContent: "space-between", paddingVertical: spacing.xs + 2 }}>
       <Text style={{ ...typography.body, color: colors.textSecondary, flexShrink: 1 }}>{label}</Text>
       <Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}>{value}</Text>
     </View>

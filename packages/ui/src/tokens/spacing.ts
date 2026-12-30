@@ -1,9 +1,7 @@
-// 4px-based spacing scale. Use these instead of ad-hoc margin/padding numbers.
+// Steps of 8. 4 is only for a tight gap on one line. Use these instead of ad-hoc margin/padding numbers.
 export const spacing = {
-  xxs: 2,
   xs: 4,
   sm: 8,
-  md: 12,
   lg: 16,
   xl: 24,
   xxl: 32,

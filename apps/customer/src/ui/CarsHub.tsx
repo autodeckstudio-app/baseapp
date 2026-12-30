@@ -42,12 +42,12 @@ function CarCard({ car, price, onPress }: { car: CarListingView; price: string; 
   const facts = [car.year, car.fuel ? word(car.fuel) : null, kmLabel(car.kmDriven)].filter(Boolean).join(", ");
   return <Pressable accessibilityRole="button" accessibilityLabel={`${car.year} ${car.make} ${car.model}, ${price}`} onPress={onPress} style={({ pressed }) => ({ ...panelBox, overflow: "hidden", opacity: pressed ? 0.85 : 1 })}>
     <Photo car={car} style={{ width: "100%", aspectRatio: 16 / 9 }} />
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 12, paddingVertical: 10 }}>
-      <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
-        <Text numberOfLines={1} style={{ fontSize: 14, lineHeight: 19, fontWeight: "500", color: stage.ink }}>{`${car.make} ${car.model}`}</Text>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 16, paddingVertical: 8 }}>
+      <View style={{ flex: 1, minWidth: 0, gap: 0 }}>
+        <Text numberOfLines={1} style={{ fontSize: 14, lineHeight: 20, fontWeight: "500", color: stage.ink }}>{`${car.make} ${car.model}`}</Text>
         <Text numberOfLines={1} style={{ fontSize: 12, lineHeight: 16, color: stage.soft }}>{car.status === "reserved" ? `Reserved, ${facts}` : facts}</Text>
       </View>
-      <Text style={{ flexShrink: 0, fontSize: 15, lineHeight: 20, fontWeight: "600", color: stage.ink }}>{price}</Text>
+      <Text style={{ flexShrink: 0, fontSize: 16, lineHeight: 20, fontWeight: "600", color: stage.ink }}>{price}</Text>
     </View>
   </Pressable>;
 }
@@ -65,22 +65,22 @@ export function CarsHub({ all, mine, error, mineError = false, onRetry, onOpen, 
     {mineError ? <Notice title="Your listings did not load" body="Check your connection before sending one again." action={<Button kind="quiet" label="Try again" onPress={onRetry} />} /> : null}
     {mine.length ? <Section name="Your cars for sale"><Panel>{mine.map((l) => <PanelRow key={l.id} mark={<Photo car={l} style={{ width: 60, height: 44, borderRadius: 10 }} />} title={`${l.year} ${l.make} ${l.model}`} sub={[STATE[l.status] ?? l.status, l.status === "rejected" ? l.rejectionReason : null].filter(Boolean).join(". ")} value={carPriceText(l, signedIn, inr)} onPress={() => onOpen(l.id)} />)}</Panel></Section> : null}
     {error ? <Notice title="Cars did not load" body="Check your connection and try again." action={<Button kind="quiet" label="Try again" onPress={onRetry} />} /> : null}
-    {!all && !error ? <View accessibilityLabel="Loading" style={{ gap: 12 }}><Skeleton height={210} /><Skeleton height={210} /></View> : null}
+    {!all && !error ? <View accessibilityLabel="Loading" style={{ gap: 16 }}><Skeleton height={210} /><Skeleton height={210} /></View> : null}
     {all && !all.length ? <StatePanel compact icon="garage" title="No cars for sale yet" body="New cars show here first." /> : null}
-    {many ? <View style={{ gap: 10 }}>
-      <View style={{ ...panelBox, borderRadius: 22, flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44, paddingHorizontal: 14 }}>
-        <NavIcon name="search" color={stage.soft} size={18} cut="transparent" />
+    {many ? <View style={{ gap: 8 }}>
+      <View style={{ ...panelBox, borderRadius: 22, flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, paddingHorizontal: 16 }}>
+        <NavIcon name="search" color={stage.soft} size={16} cut="transparent" />
         <TextInput accessibilityLabel="Search cars" value={query} onChangeText={setQuery} placeholder="Make, model, year or area" placeholderTextColor={stage.soft} autoCapitalize="none" maxLength={60} style={{ flex: 1, minWidth: 0, color: stage.ink, fontSize: 16, paddingVertical: 8, ...(Platform.OS === "web" ? ({ outlineStyle: "none" } as object) : {}) }} />
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 20, paddingBottom: 4 }}>
-        {BUDGETS.slice(1).map((b) => { const on = budget === b.id; return <Pressable key={b.id} accessibilityRole="button" accessibilityState={{ selected: on }} hitSlop={4} onPress={() => setBudget(on ? "any" : b.id)} style={{ ...panelBox, minHeight: 38, borderRadius: 19, paddingHorizontal: 14, justifyContent: "center", ...(on ? { backgroundColor: stage.ink } : {}) }}><Text style={{ fontSize: 13, fontWeight: "500", color: on ? stage.onNight : stage.ink }}>{b.label}</Text></Pressable>; })}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingBottom: 4 }}>
+        {BUDGETS.slice(1).map((b) => { const on = budget === b.id; return <Pressable key={b.id} accessibilityRole="button" accessibilityState={{ selected: on }} hitSlop={4} onPress={() => setBudget(on ? "any" : b.id)} style={{ ...panelBox, minHeight: 40, borderRadius: 19, paddingHorizontal: 16, justifyContent: "center", ...(on ? { backgroundColor: stage.ink } : {}) }}><Text style={{ fontSize: 14, fontWeight: "500", color: on ? stage.onNight : stage.ink }}>{b.label}</Text></Pressable>; })}
       </ScrollView>
-      {open ? <View style={{ gap: 10 }}>
+      {open ? <View style={{ gap: 8 }}>
         <SelectField label="Car fuel" value={fuel ?? ""} onChange={(v) => setFuel(v || null)} options={FUELS} />
         <SelectField label="Car body type" value={body ?? ""} onChange={(v) => setBody(v || null)} options={BODIES} />
         <SelectField label="Sort cars" value={sort} onChange={(v) => setSort(v as Sort)} options={SORTS} />
       </View> : null}
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
         <T role="caption" tone="secondary">{`${shown.length} ${shown.length === 1 ? "car" : "cars"}`}</T>
         <View style={{ flexDirection: "row", gap: 16 }}>
           {filtering ? <LinkAction label="Clear all" onPress={clear} /> : null}
@@ -89,7 +89,7 @@ export function CarsHub({ all, mine, error, mineError = false, onRetry, onOpen, 
       </View>
     </View> : null}
     {all?.length && !shown.length ? <StatePanel compact icon="search" title="No cars match" body="Try a wider budget." action={<Button kind="quiet" label="Clear" onPress={clear} />} /> : null}
-    {shown.length ? <View style={{ gap: 12 }}>{shown.map((l) => <CarCard key={l.id} car={l} price={carPriceText(l, signedIn, inr, "Ask price")} onPress={() => onOpen(l.id)} />)}</View> : null}
+    {shown.length ? <View style={{ gap: 16 }}>{shown.map((l) => <CarCard key={l.id} car={l} price={carPriceText(l, signedIn, inr, "Ask price")} onPress={() => onOpen(l.id)} />)}</View> : null}
     <T role="caption" tone="secondary">AutoDeck helps buyers and sellers meet. The sale, papers and transfer are between the two of them.</T>
   </Screen>;
 }

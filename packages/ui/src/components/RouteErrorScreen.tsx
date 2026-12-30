@@ -16,7 +16,7 @@ export function RouteErrorScreen({ onReload, onRetry }: RouteErrorScreenProps) {
   return (
     <View accessibilityRole="alert" style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: spacing.xl, gap: spacing.sm }}>
       <Text style={{ ...typography.title, color: colors.textPrimary, textAlign: "center" }}>This page did not open</Text>
-      <Text style={{ ...typography.caption, color: colors.textMuted, textAlign: "center", maxWidth: 320, marginBottom: spacing.md }}>
+      <Text style={{ ...typography.caption, color: colors.textMuted, textAlign: "center", maxWidth: 320, marginBottom: spacing.lg }}>
         Reload to get the latest version of the app. Nothing you saved is lost.
       </Text>
       <Button label="Reload" onPress={onReload} variant="primary" size="md" fullWidth={false} />

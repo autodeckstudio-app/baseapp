@@ -54,11 +54,11 @@ export function CombinedCashReceipt({ jobId, balancePaise }: { jobId: string; ba
   }
 
   return (
-    <View style={{ gap: 12, marginTop: 12 }}>
+    <View style={{ gap: 16, marginTop: 8 }}>
       <TextInput label="Cash you counted, ₹" value={amount} onChangeText={setAmount} editable={!busy} keyboardType="decimal-pad" accessibilityLabel="Cash you counted, in rupees" />
       <Button label={paise ? `${formatPaise(paise)} cash received` : "Cash received"} size="md" disabled={busy || !paise} loading={busy} onPress={() => void save()} />
-      <Text style={{ fontSize: 13, lineHeight: 18, color: colors.textMuted }}>UPI or bank transfer: the office confirms it.</Text>
-      {note ? <Text accessibilityRole="alert" style={{ fontSize: 13, lineHeight: 20, fontWeight: "600", color: floor.ink }}>{note}</Text> : null}
+      <Text style={{ fontSize: 14, lineHeight: 20, color: colors.textMuted }}>UPI or bank transfer: the office confirms it.</Text>
+      {note ? <Text accessibilityRole="alert" style={{ fontSize: 14, lineHeight: 20, fontWeight: "600", color: floor.ink }}>{note}</Text> : null}
     </View>
   );
 }

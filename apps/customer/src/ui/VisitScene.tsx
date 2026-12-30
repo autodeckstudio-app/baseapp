@@ -110,8 +110,8 @@ function useDrag(move: (far: number) => void, end: () => void) {
 
 /** Four short step names under the light; the one it is on reads bright. */
 function VisitSteps({ step }: { step: number }) {
-  return <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 9 }}>
-    {VISIT_STEPS.map((s, i) => <Text key={s} style={{ fontSize: 13, fontWeight: i === step ? "700" : "500", color: i === step ? stage.onNight : stage.dimOnNight }}>{s}</Text>)}
+  return <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 8 }}>
+    {VISIT_STEPS.map((s, i) => <Text key={s} style={{ fontSize: 14, fontWeight: i === step ? "700" : "500", color: i === step ? stage.onNight : stage.dimOnNight }}>{s}</Text>)}
   </View>;
 }
 
@@ -125,7 +125,7 @@ export function VisitScene({ picture, look, cut, gutter, bar, title, sub, main, 
       : picture === "lit" ? <LitCar look={look} cut={cut} /> : <CarInDark look={look} cut={cut} />;
   return <Scene testID={testID ?? "visit-scene"} kind={tall ? "show" : "low"} gutter={gutter} bar={bar} back={back}>
     <StageWords title={title} sub={sub} main={main} other={other} big={!!big} done={!!done}>
-      {picture === "live" && step !== undefined ? <View accessible accessibilityRole="progressbar" accessibilityLabel={`Step ${Math.max(step + 1, 0)} of ${VISIT_STEPS.length}, ${VISIT_STEPS[step] ?? "Not here yet"}`} style={{ marginTop: 14 }}>
+      {picture === "live" && step !== undefined ? <View accessible accessibilityRole="progressbar" accessibilityLabel={`Step ${Math.max(step + 1, 0)} of ${VISIT_STEPS.length}, ${VISIT_STEPS[step] ?? "Not here yet"}`} style={{ marginTop: 16 }}>
         <Tube value={reached} onNight />
         <VisitSteps step={step} />
       </View> : null}

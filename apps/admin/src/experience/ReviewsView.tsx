@@ -34,7 +34,7 @@ export function ReviewsView({ rows, error, people, reply }: { rows: ReviewRow[] 
   const all = rows ?? [], picked = all.find((r) => r.id === at) ?? null, summary = reviewSummary(all);
   return (
     <div className="of-page">
-      <h1 className="of-only-read">Reviews</h1>
+      <h1 className="of-name">Reviews</h1>
       {summary ? <p className="of-soft">{summary}</p> : null}
       {error ? <p role="alert" className="of-error">{error}</p> : !rows ? <p role="status" className="of-soft">Loading</p> : !all.length ? <Note title="No reviews yet">They show up after a customer collects the car.</Note> : null}
       {all.length ? <Rows>{reviewOrder(all).map((r) => (

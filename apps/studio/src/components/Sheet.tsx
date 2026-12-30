@@ -2,6 +2,7 @@
 import { createElement, useEffect, useRef, useState, type ReactNode } from "react";
 import { Modal, Platform, Pressable, ScrollView, Text, View } from "react-native";
 import { floor } from "@autodeck/ui/tokens";
+import { glassPane } from "@autodeck/ui/native";
 import { installFloorMotion } from "./floor-motion";
 import { dragDown } from "@autodeck/ui/web";
 import { heading, mark } from "./floor-kit";
@@ -28,11 +29,11 @@ export function Sheet({ open, title, onClose, children }: { open: boolean; title
       <View pointerEvents={open ? "auto" : "none"} style={{ flex: 1, justifyContent: "flex-end", alignItems: "center" }}>
         {layer("ad-veil", { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 }, <Pressable accessibilityLabel="Close" focusable={false} onPress={onClose} style={{ width: "100%", height: "100%", backgroundColor: "rgba(26,29,35,.5)" }} />)}
         {layer("ad-sheet", { width: "100%", maxWidth: 520, maxHeight: "92%", display: "flex", flexDirection: "column" }, (
-          <View accessibilityViewIsModal accessibilityLabel={kept.current.title} style={{ flexShrink: 1, borderTopLeftRadius: 26, borderTopRightRadius: 26, backgroundColor: floor.sheet, overflow: "hidden" }}>
-            <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 14, paddingBottom: 28, gap: 14 }}>
-              <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-                <Text accessibilityRole="header" numberOfLines={2} style={{ ...heading(18), flex: 1 }}>{kept.current.title}</Text>
-                <Pressable {...mark("close")} accessibilityRole="button" onPress={onClose} style={{ minHeight: 44, minWidth: 44, justifyContent: "center", alignItems: "flex-end" }}><Text style={{ fontSize: 13, fontWeight: "600", color: floor.soft }}>Close</Text></Pressable>
+          <View accessibilityViewIsModal accessibilityLabel={kept.current.title} style={{ flexShrink: 1, borderTopLeftRadius: 24, borderTopRightRadius: 24, ...glassPane(), borderBottomWidth: 0, overflow: "hidden" }}>
+            <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 32, gap: 16 }}>
+              <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                <Text accessibilityRole="header" numberOfLines={2} style={{ ...heading(16), flex: 1 }}>{kept.current.title}</Text>
+                <Pressable {...mark("close")} accessibilityRole="button" onPress={onClose} style={{ minHeight: 44, minWidth: 44, justifyContent: "center", alignItems: "flex-end" }}><Text style={{ fontSize: 14, fontWeight: "600", color: floor.soft }}>Close</Text></Pressable>
               </View>
               {kept.current.children}
             </ScrollView>

@@ -41,7 +41,7 @@ export function JobServiceEditor({ job, serviceName, owner, tenantId }: { job: S
   const typed = price.trim() === "" ? null : rupeesToPaise(price);
   const badPrice = price.trim() !== "" && typed === null;
   const ok = !!picked && catalogue.isCurrent() && choices.some((s) => s.id === picked.id) && !badPrice && why.trim().length >= 3 && !busy;
-  const input = { ...typography.body, color: colors.textPrimary, backgroundColor: colors.surfaceSunken, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: spacing.md, minHeight: 44 } as const;
+  const input = { ...typography.body, color: colors.textPrimary, backgroundColor: colors.surfaceSunken, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: spacing.lg, minHeight: 44 } as const;
 
   function reset() { pickedId.current = null; setOpen(false); setPicked(null); setCatalogPaise(null); setPrice(""); setWhy(""); setQuery(""); }
 
@@ -95,7 +95,7 @@ export function JobServiceEditor({ job, serviceName, owner, tenantId }: { job: S
           const selected = picked?.id === s.id;
           return (
             <TouchableOpacity key={s.id} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => pick(s)}
-              style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: spacing.md, borderRadius: radius.md, borderWidth: 1.5, borderColor: selected ? colors.accent : colors.border, backgroundColor: selected ? colors.accentMuted : colors.surface }}>
+              style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: spacing.lg, borderRadius: radius.md, borderWidth: 1.5, borderColor: selected ? colors.accent : colors.border, backgroundColor: selected ? colors.accentMuted : colors.surface }}>
               <Text style={{ ...typography.body, color: selected ? colors.accentPressed : colors.textPrimary }} numberOfLines={1}>{s.name}</Text>
             </TouchableOpacity>
           );

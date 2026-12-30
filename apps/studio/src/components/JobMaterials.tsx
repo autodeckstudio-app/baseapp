@@ -50,7 +50,7 @@ export function JobMaterials({ jobId, studioId, locked }: { jobId: string; studi
   if (items === null) return null;
   if (!loadError && items.length === 0 && uses.length === 0) return null; // office has not set up stock yet
 
-  const chip = (on: boolean) => ({ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: on ? colors.accent : colors.divider, backgroundColor: on ? "rgba(236,134,56,.12)" : "transparent" });
+  const chip = (on: boolean) => ({ paddingVertical: 8, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, borderColor: on ? colors.accent : colors.divider, backgroundColor: on ? "rgba(236,134,56,.12)" : "transparent" });
 
   return (
     <View style={{ gap: spacing.sm, marginBottom: spacing.lg }}>
@@ -58,7 +58,7 @@ export function JobMaterials({ jobId, studioId, locked }: { jobId: string; studi
       {loadError ? <Text style={{ ...typography.caption, color: colors.textMuted }}>The stock list did not load.</Text> : null}
       {uses.length === 0 && !loadError ? <Text style={{ ...typography.caption, color: colors.textMuted }}>Nothing noted yet.</Text> : null}
       {uses.map((u, i) => (
-        <View key={`${u.itemId}-${u.at}-${i}`} style={{ flexDirection: "row", justifyContent: "space-between", gap: spacing.md }}>
+        <View key={`${u.itemId}-${u.at}-${i}`} style={{ flexDirection: "row", justifyContent: "space-between", gap: spacing.lg }}>
           <Text style={{ ...typography.body, color: colors.textPrimary, flex: 1 }}>{u.name}{u.wasted ? ", wasted" : ""}</Text>
           <Text style={{ ...typography.body, color: colors.textPrimary }}>{u.qty} {UNIT_LABEL[u.unit] ?? u.unit.toLowerCase()}</Text>
         </View>

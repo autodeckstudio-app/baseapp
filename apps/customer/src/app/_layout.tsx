@@ -68,7 +68,7 @@ function PushBridge() {
       accessibilityRole="button"
       accessibilityLabel={`${banner.title}. Dismiss`}
       onPress={() => setBanner(null)}
-      style={{ position: "absolute", top: 16, left: 16, right: 16, maxWidth: 460, alignSelf: "center", zIndex: 60, backgroundColor: glassSurface.backgroundColor, borderRadius: 16, padding: 14, borderWidth: 1, borderColor: "rgba(236,134,56,0.45)", gap: 2 }}
+      style={{ position: "absolute", top: 16, left: 16, right: 16, maxWidth: 460, alignSelf: "center", zIndex: 60, backgroundColor: glassSurface.backgroundColor, borderRadius: 16, padding: 16, borderWidth: 1, borderColor: "rgba(236,134,56,0.45)", gap: 0 }}
     >
       <T role="bodyStrong">{banner.title}</T>
       {banner.body ? <T role="caption" tone="secondary">{banner.body}</T> : null}
@@ -104,7 +104,7 @@ function ThemedRoot() {
     <View style={{ flex: 1, backgroundColor: GROUND_COLOR, ...(Platform.OS === "web" ? ({ backgroundImage: COALMINE } as object) : null) }}>
       <StatusBar style="light" />
       {LOCAL_TEST_NOTICE ? (
-        <View style={{ backgroundColor: "#FFF3D6", borderBottomWidth: 1, borderColor: "rgba(151,99,18,0.4)", paddingVertical: 5, paddingHorizontal: 12, alignItems: "center" }}>
+        <View style={{ backgroundColor: "#FFF3D6", borderBottomWidth: 1, borderColor: "rgba(151,99,18,0.4)", paddingVertical: 4, paddingHorizontal: 16, alignItems: "center" }}>
           <T role="label" tone="primary" style={{ color: "#6B4A08", fontWeight: "600" }}>{LOCAL_TEST_NOTICE}</T>
         </View>
       ) : null}

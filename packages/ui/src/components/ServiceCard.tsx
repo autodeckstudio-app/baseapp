@@ -18,7 +18,7 @@ export function ServiceCard({ service, onPress }: ServiceCardProps) {
         <Text style={{ ...typography.title, color: colors.textPrimary, flex: 1 }}>{service.name}</Text>
         <Text style={{ ...typography.priceSmall, color: colors.accent }}>from {formatPaise(service.basePrice)}</Text>
       </View>
-      <Text style={{ ...typography.caption, color: colors.textMuted, marginTop: spacing.xxs, textTransform: "capitalize" }}>
+      <Text style={{ ...typography.caption, color: colors.textMuted, marginTop: spacing.xs, textTransform: "capitalize" }}>
         {service.category}
         {service.brand ? ` · ${service.brand}` : ""}
       </Text>

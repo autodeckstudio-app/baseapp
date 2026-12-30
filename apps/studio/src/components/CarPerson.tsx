@@ -44,7 +44,7 @@ export function CarPerson({ job }: { job: ServiceJob }) {
     <>
       <ListRow title={!lead ? "Nobody has this car" : lead.id === myId ? "You have this car" : `${lead.name} has this car`} {...(locked ? {} : { end: lead ? "Change" : "Pick", onPress: () => setOpen(true) })} />
       <Sheet open={open} title="Who has this car?" onClose={() => setOpen(false)}>
-        {note ? <Text accessibilityRole="alert" style={{ fontSize: 13, lineHeight: 20, color: floor.soft }}>{note}</Text> : null}
+        {note ? <Text accessibilityRole="alert" style={{ fontSize: 14, lineHeight: 20, color: floor.soft }}>{note}</Text> : null}
         {people ? (
           <Panel>
             {people.filter((p) => !helper || p.me).map((p) => <ListRow key={p.id} title={p.me ? `${p.name} (you)` : p.name} sub={`${p.does}, ${p.here ? "here now" : "not in"}`} end={p.id === lead?.id ? "Has it" : p.me ? "Take" : "Give"} {...(p.id === lead?.id || busy ? { tone: "ink" as const } : { onPress: () => void give(p.id) })} />)}

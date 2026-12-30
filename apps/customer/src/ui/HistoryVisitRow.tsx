@@ -14,6 +14,6 @@ export function HistoryVisitRow({ at, title, caption, status, onPress, bill, tes
   const state = status === "DELIVERED" ? null : jobStatusLabel(status) ?? null;
   return <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
     <View style={{ flex: 1, minWidth: 0 }}><PanelRow object={pictureOf(title)} title={title} sub={[day(at), state, caption].filter(Boolean).join(", ")} word={onPress && !bill ? "Open" : null} onPress={onPress} {...(testID ? { testID } : {})} /></View>
-    {bill ? <Pressable testID={bill.testID} accessibilityRole="button" accessibilityLabel={bill.label} onPress={bill.onPress} style={({ pressed }) => ({ minHeight: 44, minWidth: 44, alignItems: "flex-end", justifyContent: "center", opacity: pressed ? 0.65 : 1 })}><Text style={{ fontSize: 13, fontWeight: "500", color: stage.word }}>Bill</Text></Pressable> : null}
+    {bill ? <Pressable testID={bill.testID} accessibilityRole="button" accessibilityLabel={bill.label} onPress={bill.onPress} style={({ pressed }) => ({ minHeight: 44, minWidth: 44, alignItems: "flex-end", justifyContent: "center", opacity: pressed ? 0.65 : 1 })}><Text style={{ fontSize: 14, fontWeight: "500", color: stage.word }}>Bill</Text></Pressable> : null}
   </View>;
 }

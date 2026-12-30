@@ -34,7 +34,7 @@ describe("week grid cells", () => {
   });
   it("writes the week, the clock and the Sunday note", () => {
     expect(weekLabel("2026-12-21", "2026-12-27")).toBe("21 to 27 December");
-    expect(weekLabel("2026-12-29", "2027-01-04")).toBe("29 December to 4 January");
+    expect(weekLabel("2026-12-29", "2027-01-04")).toBe("29 Dec to 4 Jan");
     expect(clock("19:00")).toBe("7 pm");
     expect(clock("10:30")).toBe("10:30 am");
     expect(sundayNote(hours)).toBe(" Sunday the studio closes at 7 pm.");

@@ -62,7 +62,7 @@ export default function LoginPage() {
     <ShutterSignIn>
       {message ? <SignInAlert>{message}</SignInAlert> : null}
       {mfaRequired ? (
-        <form onSubmit={handleConfirmCode} style={{ display: "grid", gap: 12 }}>
+        <form onSubmit={handleConfirmCode} style={{ display: "grid", gap: 16 }}>
           <label htmlFor="code">Verification code</label>
           <input id="code" type="text" inputMode="numeric" autoComplete="one-time-code" required value={code} onChange={(e) => setCode(e.target.value)} />
           <button type="submit" className="si-go" disabled={submitting}>{submitting ? "Checking" : "Continue"}</button>

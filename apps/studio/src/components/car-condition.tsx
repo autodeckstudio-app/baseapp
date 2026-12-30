@@ -9,7 +9,7 @@ import { uploadJobPhoto } from "../lib/job-photo-upload";
 import { CarPhotoField } from "./CarPhotoField";
 import { PhotoThumb } from "./PhotoThumb";
 
-const card = { ...panel, padding: 14, gap: 10 };
+const card = { ...panel, padding: 16, gap: 8 };
 const isOpen = (job: ServiceJob) => job.status !== "DELIVERED" && job.status !== "CANCELLED";
 
 export function CarArrivalNote({ job, onEdit }: { job: ServiceJob; onEdit: () => void }) {
@@ -17,7 +17,7 @@ export function CarArrivalNote({ job, onEdit }: { job: ServiceJob; onEdit: () =>
   if (!a && (!isOpen(job) || job.status === "PENDING_VEHICLE")) return null;
   const note = a ? [a.odometer === null ? "Km not noted" : `${a.odometer.toLocaleString("en-IN")} km`, a.damage ?? "no marks"].join(", ") : "No photo, km or marks yet";
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
       {a?.photo ? <PhotoThumb path={a.photo} size={52} /> : null}
       <View style={{ flex: 1, minWidth: 0 }}><ListRow title="When it came in" sub={note} {...(isOpen(job) ? { end: a ? "Change" : "Add", onPress: onEdit } : {})} /></View>
     </View>

@@ -40,7 +40,7 @@ export function Reach({ phone, name, messages, text }: { phone: string | null | 
 
 /** The top of a page about one thing: back, its name, and the one main button. */
 export function Head({ title, sub, onBack, children }: { title: string; sub?: string; onBack: () => void; children?: ReactNode }) {
-  return <div className="of-head"><button type="button" className="of-round" aria-label="Back" onClick={onBack}><OfficeIcon name="back" size={18} /></button><div><h1>{title}</h1>{sub ? <p>{sub}</p> : null}</div>{children}</div>;
+  return <div className="of-head"><button type="button" className="of-round" aria-label="Back" onClick={onBack}><OfficeIcon name="back" size={16} /></button><div><h1>{title}</h1>{sub ? <p>{sub}</p> : null}</div>{children}</div>;
 }
 
 /** A name and an amount over a thin bar, `part` of the longest one. */
@@ -52,4 +52,4 @@ export function Tick({ on, label, disabled, onChange }: { on: boolean; label: st
 /** Details rarely changed, one tap away. */
 export function Fold({ title, children }: { title: string; children: ReactNode }) { return <details className="of-card of-fold"><summary>{title}</summary><div>{children}</div></details>; }
 /** How a customer rated a visit, out of five. */
-export function Stars({ n }: { n: number }) { return <span className="of-stars" role="img" aria-label={`${n} out of 5 stars`}>{[1, 2, 3, 4, 5].map((i) => <i key={i} data-on={i <= n || undefined}><OfficeIcon name="star" size={14} /></i>)}</span>; }
+export function Stars({ n }: { n: number }) { return <span className="of-stars" role="img" aria-label={`${n} out of 5 stars`}>{[1, 2, 3, 4, 5].map((i) => <i key={i} data-on={i <= n || undefined}><OfficeIcon name="star" size={16} /></i>)}</span>; }

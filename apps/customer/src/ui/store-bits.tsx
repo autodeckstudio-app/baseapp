@@ -32,7 +32,7 @@ export function Stepper({ value, min = 1, max = 10, onChange, label }: { value: 
     </Pressable>
   );
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", marginHorizontal: -7 }}>
+    <View style={{ flexDirection: "row", alignItems: "center", marginHorizontal: -8 }}>
       {btn("\u2212", "Less", value - 1, value <= min)}
       <T style={{ minWidth: 18, textAlign: "center", fontWeight: "500" }}>{String(value)}</T>
       {btn("+", "More", value + 1, value >= max)}

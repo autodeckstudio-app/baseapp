@@ -151,7 +151,7 @@ export default function SellScreen() {
     <Field editable={open} label={label} value={f[k]} error={fieldErrors[k]} onBlur={() => setFieldErrors((p) => ({ ...p, [k]: validateSellStep(f, step, photos.length)[k] }))} onChangeText={(v) => up(k, v)} {...more} />
   );
   const select = (k: "fuel" | "gearbox" | "body", label: string, values: string[], none?: string) => (
-    <View style={{ gap: 8 }}><T role="caption" style={{ fontSize: 14, lineHeight: 19, fontWeight: "600" }}>{label}</T>
+    <View style={{ gap: 8 }}><T role="caption" style={{ fontSize: 14, lineHeight: 20, fontWeight: "600" }}>{label}</T>
       <SelectField label={label} value={f[k]} onChange={(v) => up(k, v)} options={[...(none ? [{ value: "", label: none }] : []), ...values.map((x) => ({ value: x, label: /^.uv$/.test(x) ? x.toUpperCase() : x === "cng" ? "CNG" : x.charAt(0).toUpperCase() + x.slice(1) }))]} /></View>
   );
   const back = step > 0 && !uncertain ? { label: "Back", onPress: () => { setError(null); setFieldErrors({}); setStep(step - 1); }, disabled: busy } : null;
@@ -188,7 +188,7 @@ export default function SellScreen() {
       </>}
       {step===2 && <>
         <Facts rows={[{ label: "Car", value: `${f.year} ${f.make} ${f.model}` }, { label: "Asking price", value: `₹${n(f.price).toLocaleString("en-IN")}`, strong: true }, { label: "Driven", value: `${n(f.km).toLocaleString("en-IN")} km` }, { label: "Photos", value: String(uncertain?.photoPaths.length ?? photos.length) }, { label: "Area", value: f.area }]} />
-        <Section name="Only the studio sees these" gap={14}>
+        <Section name="Only the studio sees these" gap={16}>
           {box("name", "Your name", { autoCapitalize: "words", maxLength: 80 })}
           {box("phone", "Your phone", { keyboardType: "phone-pad", maxLength: 15 })}
           {box("reg", "Registration number (optional)", { autoCapitalize: "characters", maxLength: 13 })}

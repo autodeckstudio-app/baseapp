@@ -17,14 +17,14 @@ export function EWarrantyCard({ card, car }: { card: Card; car: string }) {
     try { await Linking.openURL(await warrantyCertificateUrl(id)); } catch { setFailed(true); } finally { setBusy(false); }
   };
   return (
-    <View style={{ gap: 6 }}>
+    <View style={{ gap: 8 }}>
       <WarrantyCard testID={`e-warranty-${card.key}`} type={card.type} product={card.product} detail={card.detail} car={car} covered={card.covered} dates={card.dates}>
-        {card.left !== null || card.certificateFor ? <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-          {card.left !== null ? <View style={{ flex: 1, gap: 6 }}>
-            <Text style={{ fontSize: 13, lineHeight: 18, color: floor.onInk }}>{card.status}</Text>
+        {card.left !== null || card.certificateFor ? <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          {card.left !== null ? <View style={{ flex: 1, gap: 8 }}>
+            <Text style={{ fontSize: 14, lineHeight: 20, color: floor.onInk }}>{card.status}</Text>
             <Tube onNight value={card.left} label={card.status} />
           </View> : <View style={{ flex: 1 }} />}
-          {card.certificateFor ? <Pressable accessibilityRole="button" accessibilityLabel="Open the brand's warranty" accessibilityState={{ busy }} disabled={busy} onPress={() => void open(card.certificateFor!)} style={({ pressed }) => ({ minHeight: 44, justifyContent: "center", opacity: pressed || busy ? 0.7 : 1 })}><View style={{ height: 36, paddingHorizontal: 16, borderRadius: 18, justifyContent: "center", backgroundColor: floor.onInk }}><Text style={{ fontSize: 13, fontWeight: "600", color: floor.ink }}>Brand file</Text></View></Pressable> : null}
+          {card.certificateFor ? <Pressable accessibilityRole="button" accessibilityLabel="Open the brand's warranty" accessibilityState={{ busy }} disabled={busy} onPress={() => void open(card.certificateFor!)} style={({ pressed }) => ({ minHeight: 44, justifyContent: "center", opacity: pressed || busy ? 0.7 : 1 })}><View style={{ height: 40, paddingHorizontal: 16, borderRadius: 18, justifyContent: "center", backgroundColor: floor.onInk }}><Text style={{ fontSize: 14, fontWeight: "600", color: floor.ink }}>Brand file</Text></View></Pressable> : null}
         </View> : null}
       </WarrantyCard>
       {failed ? <T role="caption" tone="danger">It did not open. Check your internet and try again.</T> : null}

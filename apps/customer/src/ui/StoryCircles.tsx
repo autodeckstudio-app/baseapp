@@ -15,7 +15,7 @@ export function StoryCircles({ groups, seen, onOpen, gutter = 0 }: { groups: Sto
   const shown = groups;
   if (shown.length === 0) return null;
   return (
-    <ScrollView testID="home-stories" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.line, paddingHorizontal: gutter, paddingVertical: 4 }}>
+    <ScrollView testID="home-stories" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.gap, paddingHorizontal: gutter, paddingVertical: 4 }}>
       {shown.map((g) => {
         const ring = !g.live || seen.has(seenKeyOf(g)) ? colors.borderSubtle : colors.accent;
         const name = STORY_LABEL[g.title] ?? g.title;
@@ -30,7 +30,7 @@ export function StoryCircles({ groups, seen, onOpen, gutter = 0 }: { groups: Sto
             onPress={() => { if (g.items.length) onOpen(g); }}
             style={{ minWidth: 60, minHeight: 44, alignItems: "center", gap: 4 }}
           >
-            <View style={{ width: 56, height: 56, borderRadius: 9999, borderWidth: 2, borderColor: ring, padding: 2 }}>
+            <View style={{ width: 56, height: 56, borderRadius: 9999, borderWidth: 2, borderColor: ring, padding: 4 }}>
               <View style={{ flex: 1, borderRadius: 9999, overflow: "hidden", backgroundColor: colors.accentHaze, alignItems: "center", justifyContent: "center" }}>
                 <StoryCover key={`${g.key}:${g.cover ?? g.items[g.items.length - 1]?.id}`} group={g} />
               </View>

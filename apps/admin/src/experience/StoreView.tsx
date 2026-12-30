@@ -88,7 +88,7 @@ export function StoreView(p: {
   const add = (label: string, kind: "new-item" | "new-material") => (p.isAdmin ? <button type="button" className="of-link" aria-label={label} onClick={() => p.onOpen({ kind })}>Add</button> : null);
   return (
     <div className="of-page">
-      <h1 className="of-only-read">Store</h1>
+      <h1 className="of-name">Store</h1>
       <div className="of-tools-row">
         <Chips label="Show" value={p.filter} options={STORE_FILTERS} onPick={p.onFilter} />
         <input className="of-field" type="search" aria-label="Find an item, order or material" placeholder="Item, order or code" value={search} onChange={(e) => setSearch(e.target.value)} />

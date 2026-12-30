@@ -25,11 +25,11 @@ export function RateCard({ bookingId, serviceName, onDone }: { bookingId: string
   };
   return (
     <Pane pad="inset">
-      <View style={{ gap: 10 }}>
+      <View style={{ gap: 8 }}>
         {state === "ask" ? (
           <>
             <T role="heading">How was your {serviceName}?</T>
-            <View style={{ flexDirection: "row", gap: 10 }}>
+            <View style={{ flexDirection: "row", gap: 8 }}>
               {[1, 2, 3, 4, 5].map((n) => (
                 <Pressable key={n} accessibilityRole="button" accessibilityLabel={`${n} star${n > 1 ? "s" : ""}`} disabled={busy} onPress={() => rate(n)} style={{ minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}>
                   <Icon name="star" color={colors.textTertiary} size={32} />

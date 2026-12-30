@@ -517,7 +517,7 @@ export default function BookingConfirmScreen() {
       <Facts testID="visit-facts" rows={[
         { label: extraNames.length ? "Services" : "Service", value: [service?.name ?? "-", ...extraNames] },
         { label: "Car", value: vehicle ? [`${vehicle.make} ${vehicle.model}`, formatPlate(vehicle.registrationNumber)] : "-" },
-        { label: "Drop it off", value: [displayDate, params.scheduledTime && clockTime(params.scheduledTime)].filter(Boolean).join(", ") || "-" },
+        { label: "Drop it off", value: [displayDate, params.scheduledTime && clockTime(params.scheduledTime).replace(" ", "\u00A0")].filter(Boolean).join(", ") || "-" },
         stays ? { label: "Stays with us", value: durationLabel } : null,
         { label: stays ? "Goes home" : "Expected ready", value: displayEndDate ? (isMultiDay ? `${displayEndDate}${!stays && params.endTime ? `, ${clockTime(params.endTime)}` : ""}` : `Same day${params.endTime ? `, ${clockTime(params.endTime)}` : ""}`) : "-" },
       ]} />
@@ -534,7 +534,7 @@ export default function BookingConfirmScreen() {
       <Section name="How does the car come?" testID="car-travel">
         <PickupOptions value={pickupKind} price={pickupFeePaise === null ? null : freePickupMembership || pickupFeePaise === 0 ? "Free" : rupees(pickupFeePaise)} onChange={(k) => { if (k !== pickupKind) choosePickupKind(k ?? pickupKind!); }} />
         {pickupKind ? (
-          <View style={{ ...panelBox, padding: 12, gap: 12 }}>
+          <View style={{ ...panelBox, padding: 16, gap: 16 }}>
             <Field
               label="Address"
               value={pickupAddress}
@@ -588,7 +588,7 @@ export default function BookingConfirmScreen() {
         <AdvancePaymentSheet
           visible={advanceSheet}
           serviceName={service?.name ?? "Service"}
-          visitLabel={[displayDate, params.scheduledTime && clockTime(params.scheduledTime)].filter(Boolean).join(", ")}
+          visitLabel={[displayDate, params.scheduledTime && clockTime(params.scheduledTime).replace(" ", "\u00A0")].filter(Boolean).join(", ")}
           serviceTotalPaise={advancePreview.serviceTotalPaise}
           advancePaise={advancePreview.advancePaise}
           balancePaise={advancePreview.serviceTotalPaise - advancePreview.advancePaise}

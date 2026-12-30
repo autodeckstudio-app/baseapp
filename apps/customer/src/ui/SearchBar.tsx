@@ -13,9 +13,9 @@ export function SearchBar({ label, value, onChange, placeholder, onClose }: { la
     setClosing(true);
     setTimeout(onClose, Platform.OS === "web" ? 200 : 0);
   };
-  return <View {...(closing ? mv("open", { close: "1" }) : fresh ? mv("open") : {})} style={{ height: 46, borderRadius: 24, flexDirection: "row", alignItems: "center", paddingLeft: 17, backgroundColor: stage.chip, borderWidth: 1, borderColor: stage.chipEdge }}>
+  return <View {...(closing ? mv("open", { close: "1" }) : fresh ? mv("open") : {})} style={{ height: 48, borderRadius: 24, flexDirection: "row", alignItems: "center", paddingLeft: 16, backgroundColor: stage.chip, borderWidth: 1, borderColor: stage.chipEdge }}>
     <TextInput autoFocus={fresh} accessibilityLabel={label} value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={stage.dimOnNight} autoCapitalize="none" autoCorrect={false} maxLength={60} returnKeyType="search"
       style={{ flex: 1, minWidth: 0, height: 46, fontSize: 16, color: stage.onNight, ...(Platform.OS === "web" ? ({ outlineStyle: "none" } as object) : {}) }} />
-    <Pressable accessibilityRole="button" accessibilityLabel={value ? "Clear" : "Close search"} onPress={close} style={{ width: 46, height: 46, alignItems: "center", justifyContent: "center" }}><NavIcon name="close" size={20} color={stage.onNight} cut={stage.night} /></Pressable>
+    <Pressable accessibilityRole="button" accessibilityLabel={value ? "Clear" : "Close search"} onPress={close} style={{ width: 46, height: 46, alignItems: "center", justifyContent: "center" }}><NavIcon name="close" size={24} color={stage.onNight} cut={stage.night} /></Pressable>
   </View>;
 }
