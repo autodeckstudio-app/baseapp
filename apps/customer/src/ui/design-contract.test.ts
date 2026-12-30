@@ -3,6 +3,7 @@ import type * as PathT from "path";
 import {describe,it,expect} from "vitest";
 import {readFileSync} from "node:fs";
 import {resolve} from "node:path";
+import {customerSurface} from "../lib/customer-surface";
 const read=(p:string)=>readFileSync(resolve(".",p),"utf8");
 describe("unified product design contract",()=>{
   it("keeps user-uploaded service photos untreated",()=>{
@@ -256,7 +257,7 @@ describe("home cars", () => {
   it("shows each car once: no tripled looping list", () => {
     expect(read("src/ui/HomeScene.tsx")).not.toContain("[...cars, ...cars, ...cars]");
   });
-  it('approved pale surfaces have soft raised depth',()=>{expect(read('src/lib/raised.ts')).toContain('backgroundColor: c.surface');expect(read('src/lib/customer-glacier.ts')).toContain("canvas:customerSurface.canvas");expect(read('src/lib/customer-surface.ts')).toContain('canvas: "#FFFFFF"')});
+  it('approved pale surfaces have soft raised depth',()=>{expect(read('src/lib/raised.ts')).toContain('backgroundColor: c.surface');expect(read('src/lib/customer-glacier.ts')).toContain("canvas:customerSurface.canvas");expect(customerSurface.canvas).toBe("#FFFFFF")});
 });
 
 describe("services filters", () => {
