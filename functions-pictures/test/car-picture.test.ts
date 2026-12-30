@@ -56,6 +56,11 @@ describe("the pieces", () => {
     const q = plateCorners(grey, { x1: 100, y1: 100, x2: 420, y2: 218 });
     [[100, 100], [420, 138.4], [420, 218.4], [100, 180]].forEach(([x, y], i) => { expect(Math.abs(q[i][0] - x)).toBeLessThan(3); expect(Math.abs(q[i][1] - y)).toBeLessThan(6); });
   });
+  it("finds a plate that leans steeply, on a car seen from its corner", () => {
+    const top = (x: number) => 300 - (x - 100) * 0.8, grey = (x: number, y: number) => (x > 100 && x < 300 && y > top(x) && y < top(x) + 100 ? 235 : 40);
+    const q = plateCorners(grey, { x1: 100, y1: 140, x2: 300, y2: 400 });
+    [[100, 300], [300, 140], [300, 240], [100, 400]].forEach(([x, y], i) => { expect(Math.abs(q[i][0] - x)).toBeLessThan(3); expect(Math.abs(q[i][1] - y)).toBeLessThan(8); });
+  });
   it("maps the four corners of the old plate to the four corners of ours", () => {
     const q: Quad = [[10, 20], [210, 40], [205, 95], [12, 70]], map = toPlate(q);
     [[0, 0], [1, 0], [1, 1], [0, 1]].forEach(([u, v], i) => { const [a, b] = map(...q[i]); expect(a).toBeCloseTo(u, 6); expect(b).toBeCloseTo(v, 6); });

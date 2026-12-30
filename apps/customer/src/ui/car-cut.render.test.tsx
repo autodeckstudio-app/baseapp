@@ -45,14 +45,15 @@ it("a visit keeps the same real car from work to ready", async () => {
   }
 });
 
+// A car old enough that the photo library never gets one, so adding pictures cannot change this test.
 it("a car we have no photo of gets the shared picture of the same car, once the list is in", async () => {
-  connectCarList(async () => [{ kind: "picture", id: "p1", make: "Hyundai", model: "Creta", year: 2022, paint: "white" }]);
+  connectCarList(async () => [{ kind: "picture", id: "p1", make: "Standard", model: "Herald", year: 2022, paint: "white" }]);
   shared.mockResolvedValue("https://files/shared.webp");
-  const creta = { id: "v", make: "Hyundai", model: "Creta", year: 2022, color: "Polar White", photoUrl: null } as unknown as Vehicle;
-  const r = await show(<><CarMark car={creta} /><CarMark car={{ ...creta, color: "Titan Grey" }} /></>);
+  const herald = { id: "v", make: "Standard", model: "Herald", year: 2022, color: "Polar White", photoUrl: null } as unknown as Vehicle;
+  const r = await show(<><CarMark car={herald} /><CarMark car={{ ...herald, color: "Titan Grey" }} /></>);
   expect(shared).toHaveBeenCalledWith("p1");
   expect(pics(r)).toEqual(["https://files/shared.webp", expect.stringMatching(/^\/cars\/.*side\.webp$/)]);
   // A picture that cannot be read never leaves the row empty.
   shared.mockRejectedValue(new Error("offline"));
-  expect(pics(await show(<CarMark car={creta} />))[0]).toMatch(/^\/cars\/.*side\.webp$/);
+  expect(pics(await show(<CarMark car={herald} />))[0]).toMatch(/^\/cars\/.*side\.webp$/);
 });

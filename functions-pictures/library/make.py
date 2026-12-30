@@ -36,6 +36,9 @@ class Parts:
         back = np.linalg.inv(np.vstack([to, [0, 0, 1]]))[:2].astype(np.float32)
         out = np.zeros((h, w), np.float32)
         for g in groups:
+            if isinstance(g, dict):
+                cv2.fillPoly(out, [np.array([[x * w / 1000, y * h / 750] for x, y in g["shape"]], np.int32)], 1)
+                continue
             points = [(p[0] * w / 1000 * s, p[1] * h / 750 * s) for p in g] + [(0, 0)]
             labels = [p[2] if len(p) > 2 else 1 for p in g] + [-1]
             m = self.dec.run(None, {
@@ -48,7 +51,7 @@ class Parts:
         return cv2.GaussianBlur(cv2.dilate(out, np.ones((3, 3))), (0, 0), .8)
 
 
-def from_red(a, name, keep):
+def from_red(a, name, keep, _):
     """A red or orange car: every pixel is its paint in some light, plus a colourless reflection on top. Swap the paint, keep the reflection."""
     c, seen = linear(a[..., :3] / 255.), a[..., 3] > 200
     light = c.mean(-1, keepdims=True)
@@ -77,24 +80,24 @@ def from_red(a, name, keep):
     return soften(shade[..., None] * np.array(PAINT[name]) + np.clip(rest, 0, None)) * (own > .004)[..., None] + c * (own <= .004)[..., None]
 
 
-def from_white(a, name, keep):
+def from_white(a, name, keep, dark):
     """A white car: the paint is what is left once glass, wheels and lamps are kept out and dark trim is passed over."""
     c = linear(a[..., :3] / 255.)
     light = c.mean(-1)
     full = np.percentile(light[(a[..., 3] > 200) & (keep < .05) & (light > .15)], 70)
     shade = light / full
-    own = np.clip((shade - .12) / .16, 0, 1) * (1 - keep) * (1 - np.clip((np.abs(c - light[..., None]).max(-1) / (light + .02) - .35) / .25, 0, 1))
+    own = np.clip((shade - dark) / (dark + .04), 0, 1) * (1 - keep) * (1 - np.clip((np.abs(c - light[..., None]).max(-1) / (light + .02) - .8) / .3, 0, 1))
     own = cv2.GaussianBlur(own.astype(np.float32), (0, 0), .7)[..., None]
     lit = np.minimum(shade, 1.12)[..., None]
     o = lit * (np.array(PAINT[name]) + (.012 if name in ("black", "grey") else 0)) + (np.maximum(shade - 1.12, 0) * full * .8)[..., None]
     return soften(o) * own + c * (1 - own)
 
 
-def picture(a, name, how, keep):
+def picture(a, name, how, keep, dark=.12):
     if how == name:
         return Image.fromarray(a.astype("uint8"), "RGBA")
     r = a.copy()
-    r[..., :3] = np.clip(screen({"red": from_red, "white": from_white}[how](a, name, keep)), 0, 1) * 255
+    r[..., :3] = np.clip(screen({"red": from_red, "white": from_white}[how](a, name, keep, dark)), 0, 1) * 255
     return Image.fromarray(r.round().astype("uint8"), "RGBA")
 
 
@@ -117,7 +120,7 @@ if __name__ == "__main__":
             a = np.asarray(Image.open(f).convert("RGBA")).astype(float)
             keep = parts.find(a, c.get("keep", []))
             for p in c["paints"]:
-                whole = picture(a, p, c["how"], keep)
+                whole = picture(a, p, c["how"], keep, c.get("dark", .12))
                 whole.resize((1000, 750), Image.LANCZOS).save(OUT / f"{c['id']}-{p}.webp", quality=76, alpha_quality=75, method=6)
                 small = whole.crop(whole.getchannel("A").point(lambda v: 255 if v > 200 else 0).getbbox())
                 small.thumbnail((240, 160))

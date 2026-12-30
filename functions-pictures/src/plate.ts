@@ -37,9 +37,11 @@ export function plateCorners(grey: Grey, box: Box): Quad {
     return found;
   };
   let pick = { score: -1, up: { mean: top, lean: 0 }, down: { mean: bottom, lean: 0 } };
-  for (let i = -21; i <= 21; i++) {
+  // A car seen from its corner leans its plate by up to 45 degrees; a flat box cannot hold such a plate, so it is skipped there.
+  for (let i = -50; i <= 50; i++) {
     const lean = i * 0.02, rise = (Math.abs(lean) * W) / 2;
-    if (Math.abs(lean) * W > h * 0.72) continue;
+    // No plate is close to square, even seen from the side: a tall box means a leaning plate.
+    if (Math.abs(lean) * W > h * 0.72 || h - Math.abs(lean) * W > 0.85 * W) continue;
     const up = best(top + rise, lean, -0.16 * h, 0.2 * h, [-0.02, 0, 0.02]), down = best(bottom - rise, lean, -0.2 * h, 0.16 * h, [-0.04, -0.02, 0, 0.02, 0.04]);
     if (up.score + down.score > pick.score && down.mean - up.mean > 0.3 * (h - 2 * rise)) pick = { score: up.score + down.score, up, down };
   }
