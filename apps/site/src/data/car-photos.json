@@ -1,8 +1,22 @@
 [
  {
+  "car": "Hyundai Creta",
+  "title": "2021 Hyundai Creta SX(O) CRDi (India) front view",
+  "by": "Dairokkan9",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:2021_Hyundai_Creta_SX(O)_CRDi_(India)_front_view.jpg"
+ },
+ {
+  "car": "Kia Sonet",
+  "title": "2021 Kia Sonet 1.5 Premiere (Indonesia) front view 02",
+  "by": "Andra Febrian",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:2021_Kia_Sonet_1.5_Premiere_(Indonesia)_front_view_02.jpg"
+ },
+ {
   "car": "Maruti Suzuki Swift",
   "title": "Suzuki Swift GL+ (IV) – f 04122026",
-  "by": "© M 93",
+  "by": "M 93",
   "licence": "CC BY-SA 3.0 de",
   "page": "https://commons.wikimedia.org/wiki/File:Suzuki_Swift_GL%2B_(IV)_%E2%80%93_f_04122026.jpg"
  }
