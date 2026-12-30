@@ -10,7 +10,9 @@ export { loadCarList };
 
 /** Typed cars and colours waiting to join the list. */
 export const getCarRequests = async (): Promise<CarRequest[]> => (await httpsCallable<unknown, { requests: CarRequest[] }>(functions, "getCarRequests")({})).data.requests;
-export type CarDecision = { id: string } & ({ decision: "ignore" } | { decision: "add_car"; make: string; model: string; sizeKey: string } | { decision: "add_colour"; colour: string; paint: CarPaint });
+/** The studio picture waiting to be shared; a short-lived private address. */
+export const sharedCarUrl = async (id: string): Promise<string> => (await httpsCallable<unknown, { url: string }>(functions, "getPrivateFileUrl")({ kind: "sharedCar", id })).data.url;
+export type CarDecision = { id: string } & ({ decision: "ignore" } | { decision: "add_picture" } | { decision: "add_car"; make: string; model: string; sizeKey: string } | { decision: "add_colour"; colour: string; paint: CarPaint });
 export async function decideCarRequest(answer: CarDecision): Promise<void> {
   await httpsCallable<CarDecision, unknown>(functions, "decideCarRequest")(answer);
   void loadCarList(true);

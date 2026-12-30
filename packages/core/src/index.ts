@@ -138,6 +138,7 @@ export * from "./car-additions.js";
 export * from "./car-models.js";
 export * from "./car-colours.js";
 export * from "./car-shapes.js";
+export * from "./car-library.js";
 export * from "./car-parts.js";
 export * from "./job-progress.js";
 export * from "./car-step.js";

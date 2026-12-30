@@ -1,6 +1,6 @@
 // Pure helpers for invoice display: customer-facing service names, the
 // navigation target, and the print-only A4 document. No React, no Firebase.
-import { invoiceServiceLabel as serviceLabel, type Invoice, type VisitInvoiceRead } from "@autodeck/core";
+import { invoiceServiceLabel as serviceLabel, isClubSale, type Invoice, type VisitInvoiceRead } from "@autodeck/core";
 import { renderInvoiceDoc, type InvoiceDoc } from "./doc.js";
 
 /**
@@ -63,7 +63,7 @@ export function invoiceDocFromJob({ invoice: inv, catalogue, studio, customer, v
     takenOff: inv.removedLines?.map((l) => ({ name: l.name, paise: l.amountPaise })),
     leftPaise: billLeftPaise(inv) || undefined,
     voidReason: inv.status === "void" ? inv.voidedReason ?? null : undefined,
-    historical: !inv.issuerSnapshot || (!inv.storeOrderId && (!inv.customerSnapshot || !inv.vehicleSnapshot)),
+    historical: !inv.issuerSnapshot || (!inv.storeOrderId && !isClubSale(inv) && (!inv.customerSnapshot || !inv.vehicleSnapshot)),
   };
 }
 

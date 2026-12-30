@@ -128,7 +128,7 @@ describe("sizes come from one rulebook",()=>{
     for(const [k,v] of Object.entries(metrics)) expect([k,(SCALE as readonly number[]).includes(v as number)]).toEqual([k,true]);
   });
   it('approved customer surfaces keep compact section spacing and safe navigation clearance',()=>{expect(read('src/ui/kit.tsx')).toContain('gap={tab ? metrics.tabGap : metrics.sectionGap}');expect(read('src/ui/kit.tsx')).toContain('bottom={bottomClearance}');expect(read('src/ui/floor.tsx')).toContain('env(safe-area-inset-bottom)')});
-  it("Home always has a car in the studio: the customer's colour, or the studio's own car before one is added",()=>{const h=read("src/ui/HomeScene.tsx");expect(h).toContain("<CarStage key=");expect(h).toContain("<ScenePhoto src={carShot(");});
+  it("Home always has a car in the studio: the customer's colour, or the studio's own car before one is added",()=>{const h=read("src/ui/HomeScene.tsx");expect(h).toContain("<CarStage key=");expect(h).toContain("<CarInDark look=");});
 });
 describe("surfaces share one radius and one padding",()=>{
   it("every card takes its corner from the rulebook, nothing is tilted",()=>{
@@ -236,7 +236,7 @@ describe("one confirm button", () => {
     expect(c).not.toMatch(/& confirm/);
     expect(c).toMatch(/Pay \$\{rupees\(combinedReview\.payment\.payNowPaise\)\} now/);
     expect(c).toMatch(/Confirm booking/);
-    expect(c).toContain("busy: booking, doing: service?.priceOnRequest === true ? \"Sending\" : \"Booking\", disabled: booking||combinedMode&&(!combinedReview||!combinedNoPayment&&!combinedChoice)");
+    expect(c).toContain("busy: booking, doing: service?.priceOnRequest === true ? \"Sending\" : \"Booking\", disabled: booking||washAsk||combinedMode&&(!combinedReview||!combinedNoPayment&&!combinedChoice)");
     expect(c.match(/<Dock /g)).toHaveLength(1);
     expect(c).not.toContain('label="Go back"');
     expect(c).toMatch(/payMode:/);

@@ -42,20 +42,28 @@ function assertWithinCap(size: number): void {
   if (size > PAYMENT_MONEY_CAP) throw new HttpsError("resource-exhausted", "Too many payments for one report. No part total is shown.");
 }
 
+/**
+ * Club plans and gifts are sold by AutoDeck, not by one studio, so their payments carry no studio. The money is still
+ * in this studio's drawer and bank, so its reports count it. With a second studio, these need a studio of their own first.
+ */
+const studioOf = (d: { studioId?: string | null }, studioId: string) => d.studioId ?? studioId;
+
 /** Every payment received in the period, newest first, including ones refunded later. */
 export async function readReceivedPayments(db: Firestore, tenantId: string, studioId: string, dateOrMonth: string): Promise<Payment[]> {
   const period = istPeriod(dateOrMonth);
-  const snap = await db.collection(COLLECTIONS.payments())
+  const received = (studio: string | null) => db.collection(COLLECTIONS.payments())
     .where("tenantId", "==", tenantId)
-    .where("studioId", "==", studioId)
+    .where("studioId", "==", studio)
     .where("status", "in", [...RECEIVED_STATUSES])
     .where("completedAt", ">=", period.from)
     .where("completedAt", "<", period.to)
     .orderBy("completedAt", "desc")
     .limit(PAYMENT_MONEY_CAP + 1)
     .get();
-  assertWithinCap(snap.size);
-  return snap.docs.map((d) => d.data() as Payment).filter((p) => inPeriod(p.completedAt, period));
+  const docs = (await Promise.all([received(studioId), received(null)])).flatMap((snap) => snap.docs);
+  assertWithinCap(docs.length);
+  return docs.map((d) => d.data() as Payment).filter((p) => inPeriod(p.completedAt, period))
+    .sort((a, b) => (b.completedAt ?? "").localeCompare(a.completedAt ?? ""));
 }
 
 /**
@@ -73,7 +81,7 @@ export async function readRefundsPaid(db: Firestore, tenantId: string, studioId:
   ]);
   for (const snap of [onlineRows, refundedPayments, combinedReturns]) assertWithinCap(snap.size);
 
-  const mine = (d: { tenantId?: string; studioId?: string | null } | undefined) => d?.tenantId === tenantId && d.studioId === studioId;
+  const mine = (d: { tenantId?: string; studioId?: string | null } | undefined) => d?.tenantId === tenantId && studioOf(d, studioId) === studioId;
   const out: RefundPaid[] = [];
 
   // Online and store refunds: one ledger row per refund, so two part refunds stay on their own days.

@@ -249,6 +249,7 @@ export { publicListingPhoto } from "./functions/carsale/listing-photo.js";
 // âââ Push (web, OFF until PUSH_ENABLED=true) ââââââââââââââââââââââââââââââââââ
 export { registerPushToken } from "./functions/push/registerPushToken.js";
 export { onNotificationPush } from "./functions/push/onNotificationPush.js";
+export { onClubPaymentBill } from "./functions/membership/onClubPaymentBill.js";
 export { onBookingWrittenCustomerCopy, onPaymentWrittenCustomerCopy, onApprovalWrittenCustomerCopy, onPaperWrittenCustomerCopy, backfillCustomerCopies } from "./functions/customer-copy/customer-copies.js";
 export { requestPickupDrop, updatePickupRequest } from "./functions/booking/pickupRequests.js";
 export { adminRequestPickupDrop } from "./functions/booking/adminRequestPickupDrop.js";

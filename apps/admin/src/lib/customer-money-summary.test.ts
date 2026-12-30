@@ -17,3 +17,4 @@ it('a service taken off a paid visit stays settled: one payment, two payments, o
  expect(balance(c,[small],[{...a,status:'partially_refunded'}],[{...inv,total:30000,paymentId:'advance'}])).toEqual(ok);
  expect(balance(c,[small],[{...a,amount:49999}],[{...inv,total:30000,paymentId:'advance'}]).needsReview).toBe(1);
 });
+it("a Club plan's bill has no visit and needs no look",()=>{expect(balance(c,[job],[pay],[inv,{...inv,id:"club",jobId:null,membershipId:"m",paymentId:"club-pay"}])).toEqual({duePaise:0,needsReview:0})});

@@ -7,7 +7,7 @@ import { visitAlso, visitServices, visitTitle } from "../../../lib/visit-service
 import { useEffect, useState } from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { doc, getDoc } from "firebase/firestore";
-import type { Invoice, ServiceJob, Vehicle } from "@autodeck/core";
+import { isClubSale, type Invoice, type ServiceJob, type Vehicle } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { Button, Loading, Notice, PageHeader, Screen } from "../../../ui/kit";
 import { Panel, PanelRow, Section } from "../../../ui/floor";
@@ -97,7 +97,7 @@ export default function ServiceHistoryScreen() {
           })}
         </Panel>
       )}
-      {loose.length ? <Section name="Other bills"><Panel>{loose.map((inv) => <PanelRow key={inv.id} object="document" title={`Bill ${inv.invoiceNumber}`} sub={inv.vehicleSnapshot?.registrationNumber ?? "Recorded visit"} word="Open" onPress={() => router.push(invoiceHref(inv.id))} />)}</Panel></Section> : null}
+      {loose.length ? <Section name="Other bills"><Panel>{loose.map((inv) => <PanelRow key={inv.id} object="document" title={`Bill ${inv.invoiceNumber}`} sub={inv.vehicleSnapshot?.registrationNumber ?? (isClubSale(inv) ? "AutoDeck Club plan" : inv.storeOrderId ? "From the store" : "Recorded visit")} word="Open" onPress={() => router.push(invoiceHref(inv.id))} />)}</Panel></Section> : null}
       {CAR_REPORT_RELEASE_ENABLED && vehicleId && vehicle && jobs.length > 0 ? <CarReportShare vehicleId={vehicleId} carName={`${vehicle.make} ${vehicle.model}`.trim()} /> : null}
     </Screen>
   );

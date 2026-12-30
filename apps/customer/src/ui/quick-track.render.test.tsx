@@ -1,3 +1,4 @@
+vi.mock("../lib/vehicle-service", () => ({ resolveVehiclePhotoUrl: async () => null }));
 import React from "react";
 import { describe, expect, it, vi } from "vitest";
 // @ts-expect-error workspace lacks react-dom server types

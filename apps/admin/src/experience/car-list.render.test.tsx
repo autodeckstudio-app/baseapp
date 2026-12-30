@@ -5,10 +5,10 @@ import { setAddedCars } from "@autodeck/core";
 import { CarListPanel } from "./CarListPanel";
 import { CarFields, carFieldsSize, type CarWords } from "../components/car-fields";
 
-const h = vi.hoisted(() => ({ decide: vi.fn(), waiting: vi.fn() }));
+const h = vi.hoisted(() => ({ decide: vi.fn(), waiting: vi.fn(), picture: vi.fn() }));
 vi.mock("next/link", () => ({ default: ({ children, ...props }: { children?: unknown }) => React.createElement("a", props, children as never) }));
 vi.mock("./SidePanel", () => ({ SidePanel: ({ title, children }: { title: string; children: unknown }) => React.createElement("section", null, title, children as never) }));
-vi.mock("../lib/car-list", () => ({ useCarList: () => undefined, getCarRequests: h.waiting, decideCarRequest: h.decide }));
+vi.mock("../lib/car-list", () => ({ useCarList: () => undefined, getCarRequests: h.waiting, decideCarRequest: h.decide, sharedCarUrl: h.picture }));
 
 const row = { id: "r1", kind: "car", make: "Tesla", model: "Model Y", sizeKey: null, times: 2, firstSeenAt: "2026-12-24T00:00:00Z" };
 const text = (r: ReactTestRenderer) => JSON.stringify(r.toJSON());
@@ -39,6 +39,17 @@ it("a colour needs the closest picture", async () => {
   await add(r); expect(h.decide).not.toHaveBeenCalled();
   await type(r, "Closest colour", "orange"); await add(r);
   expect(h.decide).toHaveBeenCalledWith({ id: "c1", decision: "add_colour", colour: "Sunset Glow", paint: "orange" });
+});
+it("one tap shares a customer's studio picture, or leaves it", async () => {
+  h.picture.mockResolvedValue("https://files/p.webp");
+  const pic = { ...row, id: "p1", kind: "picture", make: "Hyundai", model: "Creta", paint: "white", year: 2022 };
+  const press = (r: ReactTestRenderer, words: string) => act(async () => { r.root.findAll((n) => n.type === "button" && n.children.includes(words))[0]!.props.onClick(); });
+  const r = await panel([pic]);
+  expect(r.root.findByType("img").props.src).toBe("https://files/p.webp"); expect(text(r)).toContain("2022, white");
+  await press(r, "Use picture");
+  expect(h.decide).toHaveBeenLastCalledWith({ id: "p1", decision: "add_picture" }); expect(text(r)).toContain("All added");
+  await press(await panel([pic]), "Not needed");
+  expect(h.decide).toHaveBeenLastCalledWith({ id: "p1", decision: "ignore" });
 });
 it("a failed save keeps the car on the list and says so", async () => {
   h.decide.mockRejectedValue(new Error("This was already decided. Refresh."));

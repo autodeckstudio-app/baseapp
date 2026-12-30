@@ -1,5 +1,8 @@
 ---
 import Page from "../layouts/Page.astro";
+import photos from "../data/car-photos.json";
+// "CC BY-SA 4.0" and "CC BY-SA 3.0 de" are the only shapes the photo library uses.
+const terms = (l: string) => { const [, kind = "", version, place] = l.match(/^CC (BY(?:-SA)?) ([\d.]+)(?: (\w+))?$/) ?? []; return kind ? `https://creativecommons.org/licenses/${kind.toLowerCase()}/${version}/${place ? `${place}/` : ""}` : null; };
 // The makers of the 3D cars filmed for the AutoDeck apps. Their licence asks for a name, a link and a note of what changed.
 const cars = [
   ['Tata Punch', 'RahulD', 'rahuld', 'tata-punch-1a85da7678ba4f708cfbee0d9303c5d7'],
@@ -14,10 +17,13 @@ const cars = [
   ['2023 Suzuki Fronx', 'tonielpro520', 'tonielpro520', '2023-suzuki-fronx-abb6d6f2c141452ea7590e2891acd60b'],
 ];
 ---
-<Page title="Credits, AutoDeck" description="The makers of the 3D cars filmed for the AutoDeck website and apps.">
+<Page title="Credits, AutoDeck" description="The photographers and 3D artists behind the cars on the AutoDeck website and apps.">
   <section class="wrap head"><h1>Credits</h1><p>The people who made the cars you see here.</p></section>
   <section class="wrap legal">
     <p>Used under <a href="https://creativecommons.org/licenses/by/4.0/" rel="license noopener">Creative Commons Attribution 4.0 International</a>. Changed by AutoDeck: new paint, glass and tyre finishes, blank number plates, and pictures taken in our own studio light. Car names and badges belong to their makers.</p>
     <ul class="credits">{cars.map(([title, maker, page, model]) => <li><a href={`https://sketchfab.com/3d-models/${model}`} rel="noopener">{title}</a> by <a href={`https://sketchfab.com/${page}`} rel="noopener">{maker}</a></li>)}</ul>
+    <h2>Car photos</h2>
+    <p>Changed by AutoDeck: cut out, repainted, and given our own plate and studio light. Our changed pictures are shared under the same licence as each photo.</p>
+    <ul class="credits">{photos.map((p) => { const to = terms(p.licence); return <li>{p.car}: <a href={p.page} rel="noopener">{p.title}</a> by {p.by}, {to ? <a href={to} rel="license noopener">{p.licence}</a> : p.licence}</li>; })}</ul>
   </section>
 </Page>

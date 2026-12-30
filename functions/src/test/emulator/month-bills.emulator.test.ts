@@ -27,6 +27,7 @@ beforeAll(async () => {
   await bill("mb-1", { lineItems: [line(100_00, "mb-wash"), line(300_00, "mb-ppf")], subtotal: 400_00, discount: 40_01, total: 359_99 });
   await bill("mb-2", { jobId: "mb-job", total: 100_00 });
   await bill("mb-3", { storeOrderId: "o", vehicleId: null, total: 100_00, refundedPaise: 25_00 });
+  await bill("mb-4", { membershipId: "mb-plan", vehicleId: null, total: 999_00 });
   await bill("mb-void", { status: "void" });
   await bill("mb-draft", { status: "draft" });
   await bill("mb-else", { studioId: "mb-other" });
@@ -39,7 +40,7 @@ beforeAll(async () => {
 describe("a month of bills", () => {
   it("lists every bill dated in the month with who and which car, and nothing private", async () => {
     const r = await call(getMonthBills, "admin");
-    expect(r["bills"].map((b: any) => b.invoice.id)).toEqual(["mb-past", "mb-1", "mb-2", "mb-3", "mb-void"]);
+    expect(r["bills"].map((b: any) => b.invoice.id)).toEqual(["mb-past", "mb-1", "mb-2", "mb-3", "mb-4", "mb-void"]);
     expect(r["bills"][1]).toMatchObject({ customerName: "Asha", vehicle: { registrationNumber: "GJ01AB1234" } });
     expect(JSON.stringify(r)).not.toContain("never-send-this");
     expect((await call(getMonthBills, "admin", "2026-11"))["bills"].map((b: any) => b.invoice.id)).toEqual(["mb-nov"]);
@@ -47,7 +48,7 @@ describe("a month of bills", () => {
   });
   it("the report shows the same bills by kind of service", async () => {
     const kinds = (await call(getOfficeReport, "admin"))["billedByKindPaise"];
-    expect(kinds).toEqual({ washing: 90_00, ppf: 269_99 + 100_00, store: 75_00, other: 100_00 });
+    expect(kinds).toEqual({ washing: 90_00, ppf: 269_99 + 100_00, store: 75_00, club: 999_00, other: 100_00 });
   });
   it("the parts always add up to the bill", () => {
     const parts = splitBill(100, [{ kind: "washing", paise: 1 }, { kind: "ppf", paise: 1 }, { kind: "garage", paise: 1 }]);

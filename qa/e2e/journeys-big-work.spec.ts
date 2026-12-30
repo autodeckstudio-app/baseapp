@@ -100,7 +100,7 @@ test("garage: inspected, priced, agreed in the app, repaired, paid", async ({ br
   await c.page.getByText("Your price is ready").filter({ visible: true }).first().click();
   await tap(c.page, "Accept this quote");
   await tap(c.page, /^Pick a time/);
-  await tap(c.page, "Time 11:00 am");
+  await pickTime(c.page);
   await c.page.getByRole("checkbox", { name: /I agree/ }).filter({ visible: true }).click();
   await tap(c.page, "Book this time");
   await expect(c.page).toHaveURL(/\/bookings\/[^/?]+/, { timeout: 30_000 });

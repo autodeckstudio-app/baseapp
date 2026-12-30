@@ -156,6 +156,9 @@ export async function resolveVehiclePhotoUrl(path: string, version?: string | nu
   return readPrivatePhoto('vehiclePhoto', parts[2], path, refresh, version);
 }
 
+/** A picture of the same car that the office lets everyone see. */
+export const sharedCarUrl = (id: string): Promise<string> => readPrivatePhoto("sharedCar", id);
+
 export function normalizePlate(value: string): string {
   return value.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
 }

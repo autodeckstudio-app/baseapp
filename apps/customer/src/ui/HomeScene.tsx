@@ -5,12 +5,12 @@ import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { stage } from "@autodeck/ui/tokens";
 import { homeStage, type HomeAct, type HomeStep } from "../lib/home-stage";
-import { carShot, paintOf } from "../lib/car-shots";
+import { paintOf } from "../lib/car-shots";
 import type { HomeViewProps } from "./home-view";
 import { AppBarView } from "./AppBarView";
 import { CampaignSlot } from "./CampaignSlot";
 import { CareMeters } from "./CareMeters";
-import { CarStage, CarTags } from "./CarStage";
+import { CarInDark, CarStage, CarTags } from "./CarStage";
 import { HomeClub } from "./HomeClub";
 import { ServiceMaterials } from "./ServiceMaterials";
 import { PaintDemo } from "./services/PaintDemo";
@@ -18,7 +18,7 @@ import { NavIcon, type NavIconName } from "./NavIcon";
 import { StudioFooterMockup } from "./StudioFooterMockup";
 import { MoreLine, Panel, PanelRow, Section, panelBox } from "./floor";
 import { besideCar } from "../lib/my-cars";
-import { Scene, ScenePhoto, StageWords } from "./stage";
+import { Scene, StageWords } from "./stage";
 
 /** The scene on top. The page passes it to Screen, so it scrolls away under the floor. */
 export function HomeStageScene({ p, gutter }: { p: HomeViewProps; gutter: number }) {
@@ -34,10 +34,10 @@ export function HomeStageScene({ p, gutter }: { p: HomeViewProps; gutter: number
   const go = p.onSelectCar ? besideCar(p.cars, car?.id, p.onSelectCar) : undefined;
   return <Scene testID="home-scene" kind={s.picture === "dark" ? "low" : "show"} gutter={gutter} onSide={go}
     bar={<AppBarView onBell={p.onBell} onBag={p.onStore} unread={p.unread} />}
-    back={s.picture === "dark" ? <ScenePhoto src={carShot(look, "side-dark")} /> : <CarStage key={`${look}:${s.picture}`} look={look} covered={s.picture === "covered"} onLit={() => setLit(true)} />}
+    back={s.picture === "dark" ? <CarInDark look={look} cut={car?.cut} /> : <CarStage key={`${car?.id}:${s.picture}`} look={look} cut={car?.cut} covered={s.picture === "covered"} onLit={() => setLit(true)} />}
     over={car && s.picture !== "dark" ? <>
       <Pressable testID="home-car-hero" accessibilityRole="button" accessibilityLabel={`Open ${car.title}`} onPress={() => p.onCar(car)} style={{ position: "absolute", left: 0, right: 0, top: "26%", height: "34%" }} />
-      {s.tags ? <CarTags look={look} on={lit} onPart={p.onCategory} /> : null}
+      {s.tags && !car.cut ? <CarTags look={look} on={lit} onPart={p.onCategory} /> : null}
     </> : null}>
     {car && go ? <Pressable testID="home-next-car" accessibilityRole="button" accessibilityLabel={`${car.title}, car ${at + 1} of ${p.cars.length}. Show the next car`} onPress={() => go(1)} style={{ alignSelf: "flex-start", minHeight: 44, justifyContent: "center" }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>

@@ -33,6 +33,7 @@ import { db } from "../../../lib/firebase";
 import { updateVehicle, archiveVehicle, uploadVehiclePhoto, uploadVehicleRc, removeVehicleImage, type VehiclePhotoBody } from "../../../lib/vehicle-service";
 import { metrics } from "../../../lib/metrics";
 import { HeadRow, useSideSwipe } from "../../../ui/stage";
+import { PHOTO_HINT } from "../../../ui/car-cut";
 import { CarThumb } from "../../../ui/CarThumb";
 import { listenToJobsForVehicle } from "../../../lib/job-service";
 import { listenToVehicleProtections, updateMyProtection } from "../../../lib/protection-service";
@@ -629,7 +630,7 @@ export default function VehicleDetailScreen() {
                   <FileUploader iconOnly label={vehicle.photoUrl ? "Replace car photo" : "Add car photo"} compact files={newPhoto && !(newPhoto.blob instanceof Uint8Array)?[{blob:newPhoto.blob,type:newPhoto.contentType}]:[]} nativeEnabled nativeFileCount={newPhoto?1:0} onNativeChange={fs=>{const f=fs[0];setNewPhoto(f?{blob:f.bytes,contentType:f.type,previewUrl:f.previewUri}:null);}} onChange={fs=>{const f=fs[0];setNewPhoto(f?{blob:f.blob,contentType:f.type,previewUrl:URL.createObjectURL(f.blob)}:null);}}/>
 
                   {VEHICLE_IMAGE_REMOVE_ENABLED && vehicle.photoUrl && !newPhoto ? <IconAction kind="delete" label="Remove car photo" onPress={() => setRemoveImage("cover")} /> : null}</View></View>
-                  <T role="caption" tone="tertiary">{newPhoto ? "New photo ready. It uploads when you save." : "Choose a JPEG, PNG or WebP to replace the photo."}</T>
+                  <T role="caption" tone="tertiary">{newPhoto ? "New photo ready. It uploads when you save." : PHOTO_HINT}</T>
                 </View>
               </>
               <>

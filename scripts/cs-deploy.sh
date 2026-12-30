@@ -25,6 +25,13 @@ fi
 sed -i '/workspace:\*/d' functions/package.json
 firebase deploy --only firestore:rules,firestore:indexes,storage,functions --project autodeck-studio --non-interactive
 git checkout -- functions/package.json
+# The car picture maker is its own small codebase (functions-pictures/README.md). If it fails, the rest is still
+# live and correct: photos then stay as they were taken.
+if npm --prefix functions-pictures ci </dev/null; then
+  firebase deploy --config functions-pictures/firebase.json --only functions:pictures --project autodeck-studio --non-interactive || echo "CAR PICTURES NOT DEPLOYED: run this step again"
+else
+  echo "CAR PICTURES NOT DEPLOYED: npm ci failed in functions-pictures"
+fi
 # Post-deploy invoker guardrail (read-only, fail-closed; grants nothing):
 # every callable the apps can reach (scripts/callable-names.mjs) must
 # still have roles/run.invoker on allUsers. A missing binding fails the

@@ -3,7 +3,7 @@
 // Money, bills: every bill, newest first. Presentational; the page owns the data.
 import { useState } from "react";
 import type { Invoice, InvoiceStatus } from "@autodeck/core";
-import { vehicleSnapshotLabel } from "@autodeck/core";
+import { isClubSale, vehicleSnapshotLabel } from "@autodeck/core";
 import { invoiceIsPaid } from "@autodeck/ui/invoice";
 import { readableErrorMessage } from "@autodeck/ui/readable-error";
 import { formatDate, formatPaise } from "../lib/format";
@@ -30,6 +30,7 @@ type BillRow = Pick<Invoice, "id" | "invoiceNumber" | "customerId" | "status" | 
   leftToPayPaise?: number;
   storeOrderId?: string | null;
   settlementKind?: Invoice["settlementKind"];
+  membershipId?: string;
   vehicleSnapshot?: Invoice["vehicleSnapshot"];
   lineItems?: Pick<Invoice["lineItems"][number], "description">[];
 };
@@ -68,7 +69,7 @@ export function InvoicesView(p: {
   const billTo = (i: BillRow) => i.customerName ?? i.customerSnapshot?.name ?? (i.customerId ? p.names[i.customerId] ?? "Customer" : "Counter sale");
   const car = (i: BillRow) => { const v = i.vehicleSnapshot; return v ? (v.model || vehicleSnapshotLabel(v) || v.registrationNumber || "") : ""; };
   const rows = p.invoices.filter((inv) => {
-    if (p.status === "club" ? !isClubBill(inv) : p.status && billState(inv) !== p.status) return false;
+    if (p.status === "club" ? !isClubBill(inv) && !isClubSale(inv) : p.status && billState(inv) !== p.status) return false;
     if (!q) return true;
     return [inv.invoiceNumber, inv.id, billTo(inv), inv.vehicleSnapshot?.registrationNumber, car(inv)].filter(Boolean).join(" ").toLowerCase().includes(q);
   });
@@ -100,7 +101,7 @@ export function InvoicesView(p: {
             </Rows>
             {rows.length > limit ? <button type="button" className="of-more" onClick={() => setLimit((n) => n + PAGE)}>{`Show ${Math.min(rows.length - limit, PAGE)} more`}</button> : null}
           </>
-        ) : <Note title={p.invoices.length ? "Nothing found" : "No bills yet"}>{p.invoices.length ? "Try fewer letters or another filter." : "A bill is made when a car is paid for, or when it goes home to pay later."}</Note>}
+        ) : <Note title={p.invoices.length ? "Nothing found" : "No bills yet"}>{p.invoices.length ? "Try fewer letters or another filter." : "A bill is made when a car or a Club plan is paid for, or when a car goes home to pay later."}</Note>}
       <Rows><Row href="/invoices/past" title="A visit from before the app" sub="Add its bill to the customer's history" end="Add" /></Rows>
     </div>
   );

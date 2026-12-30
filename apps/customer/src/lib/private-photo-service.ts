@@ -1,6 +1,6 @@
 import { httpsCallable } from 'firebase/functions';
 import { auth, functions } from './firebase';
-type Kind='license'|'vehiclePhoto'|'carPhoto';
+type Kind='license'|'vehiclePhoto'|'carPhoto'|'sharedCar';
 type Entry={until:number;pending:Promise<string>};
 const photos=new Map<string,Entry>();
 let session:object|null=null,credential:string|null=null;

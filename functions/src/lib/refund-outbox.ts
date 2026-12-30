@@ -502,8 +502,8 @@ async function projectRefund(db: Firestore, request: RefundRequest & { ref: Fire
       // Invoiced payments keep needing invoice review after a refund; a
       // no-invoice flag (e.g. a late capture on a cancelled booking) is
       // resolved BY this refund, so it clears and leaves the review queue.
-      // A service taken off already changed the bill, so nothing is left to review.
-      invoiceReviewNeeded: payment.invoiceId && !removals ? true : false,
+      // A service taken off already changed the bill, and a Club plan's bill closes by itself (lib/club-bill.ts): nothing is left to review.
+      invoiceReviewNeeded: payment.invoiceId && !removals && payment.targetType !== "membership" ? true : false,
       updatedAt: now,
     });
     // Late money never counted towards the visit, so sending it back changes nothing on the visit or its job.

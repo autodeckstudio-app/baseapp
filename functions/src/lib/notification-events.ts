@@ -15,6 +15,7 @@ import {visitNotification} from './visit-notification.js';
 // Entity references are resolved DOWN to what the customer app can actually
 // navigate to: job- and payment-sourced events resolve to their owning
 // Booking (the customer app has no standalone job/payment detail screen).
+import { isClubSale } from "@autodeck/core";
 import type { Firestore } from "firebase-admin/firestore";
 import { getAuth } from "firebase-admin/auth";
 import { ownerEmail } from "./roleResolver.js";
@@ -385,7 +386,8 @@ export async function buildNotification(
       const invoice = (await db.collection(COLLECTIONS.invoices()).doc(log.entityId).get()).data() as
         | Invoice
         | undefined;
-      if (!invoice?.customerId) return null;
+      // Buying a Club plan already says "You are in". Its bill waits on the Club page.
+      if (!invoice?.customerId || isClubSale(invoice)) return null;
       return {
         userId: invoice.customerId,
         type: "invoice_issued",

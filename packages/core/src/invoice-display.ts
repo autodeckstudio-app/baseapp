@@ -28,3 +28,8 @@ export function invoiceServiceLabel(li: {description?: string | null; serviceId?
   }
   return desc || "Service";
 }
+
+/** The bill for buying a Club plan. A wash the plan covers names the membership too, but it is settled by the plan, not paid. */
+export function isClubSale(inv: { membershipId?: string | null | undefined; settlementKind?: string | null | undefined }): boolean {
+  return !!inv.membershipId && inv.settlementKind !== "membership_covered";
+}

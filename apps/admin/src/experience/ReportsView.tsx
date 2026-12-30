@@ -43,7 +43,7 @@ export function ReportsView(p: {
   const on = days.find((d) => d.day === picked);
   const methods = r ? ([["UPI", r.upiPaise], ["Cash", r.cashPaise], ["Online", r.razorpayPaise], ["Bank", r.bankTransferPaise]] as [string, number][]).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]) : [];
   const kinds = Object.entries(r?.billedByKindPaise ?? {}).filter(([, v]) => v > 0).sort(([, a], [, b]) => b - a);
-  const kindName = (k: string) => (k === "store" ? "Store" : SERVICE_KIND_NAME[k as keyof typeof SERVICE_KIND_NAME] ?? "Other");
+  const kindName = (k: string) => (k === "store" ? "Store" : k === "club" ? "Club" : SERVICE_KIND_NAME[k as keyof typeof SERVICE_KIND_NAME] ?? "Other");
   const out = r ? Object.entries(r.expensesByCategory).filter(([, v]) => v > 0).sort(([, a], [, b]) => b - a) : [];
   const owed = r ? refundsOwedTotalText(r.refundsOwedPaise, r.refundsOwedCount, r.refundsOwedTruncated) : null;
   const top = (list: [string, number][]) => list[0]?.[1] || 1;

@@ -105,11 +105,16 @@ test("Club: joined in the app, a free wash booked, one used", async ({ browser }
   await tap(c.page, "Join");
   await payInTab(c.page, () => tap(c.page, "Pay online"), 999);
   await says(c.page, "You are a member");
+  // Buying the plan makes a bill for the money paid, and the customer can open it.
+  await open(c.page, `${URLS.customer}/membership`);
+  await c.page.getByTestId("club-bill").click();
+  await expect(c.page).toHaveURL(/\/invoice\/INV-/, { timeout: 30_000 });
+  await says(c.page, "₹999");
 
   await open(c.page, `${URLS.customer}/book/${WASH}?vehicleId=${c.car.id}`);
   await pickTime(c.page);
   await tap(c.page, "Continue");
-  await tap(c.page, /^Use$|membership wash/i);
+  await tap(c.page, "Use a Club wash");
   await tap(c.page, "Confirm booking");
   await expect(c.page).toHaveURL(/\/bookings\/[^/?]+/, { timeout: 30_000 });
   await says(c.page, "Covered by your membership");

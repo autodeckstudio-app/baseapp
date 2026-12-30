@@ -20,6 +20,8 @@ import { validate } from "../../middleware/validate.js";
 import { writeAuditLog } from "../../middleware/audit.js";
 import { publishVehiclePhotoSchema } from "../../schemas/vehicle.js";
 import { ownCustomerId } from "../../lib/customer-identity.js";
+import { readyAddedCars } from "../../lib/car-list.js";
+import { pictureTicket } from "../../lib/car-picture-ticket.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 import {
   drainVehiclePhotoReap,
@@ -70,6 +72,7 @@ export const publishVehiclePhoto = onCall({ region: "asia-south1" , enforceAppCh
   // budget is shared by both drains in this invocation, and a path that failed in
   // the first drain is not retried by the second - a publish never does more than
   // REAP_DRAIN_ATTEMPTS delete attempts in total, and never two against one path.
+  if (!isRc) await readyAddedCars(db, user.claims.tenantId);
   const pre = await drainVehiclePhotoReap(data.vehicleId, bucket);
 
   let replay = false;
@@ -120,6 +123,8 @@ export const publishVehiclePhoto = onCall({ region: "asia-south1" , enforceAppCh
       }
     }
     tx.update(ref, updates);
+    // A ticket for makeCarPicture (functions-pictures): it swaps the photo for the clean studio picture a little later.
+    if (!isRc) tx.create(db.collection(COLLECTIONS.carPictures()).doc(), pictureTicket({ ...vehicle, id: data.vehicleId }, data.path));
     if (user.claims.role !== "customer") {
       writeAuditLog(tx, {
         action: "vehicle.photo_added",
