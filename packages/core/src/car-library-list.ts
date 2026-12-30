@@ -4,6 +4,8 @@ export const library: ReadonlyArray<readonly [id: string, make: string, models: 
   ["audi-q3", "Audi", "Q3", 2015, 2019, "silver"],
   ["bmw-3-series", "BMW", "3 Series", 2019, 2022, "blue"],
   ["bmw-x5", "BMW", "X5", 2019, 2023, "black"],
+  ["honda-city-2009", "Honda", "City", 2009, 2011, "white silver grey black red blue"],
+  ["honda-city-2012", "Honda", "City", 2012, 2013, "white silver grey black red blue"],
   ["hyundai-alcazar", "Hyundai", "Alcazar", 2021, 2023, "grey"],
   ["hyundai-creta", "Hyundai", "Creta", 2020, 2023, "grey"],
   ["hyundai-grand-i10-nios", "Hyundai", "Grand i10 Nios", 2019, 2022, "white silver grey black red blue"],
