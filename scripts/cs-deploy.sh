@@ -23,7 +23,14 @@ if ! CI=true pnpm install --frozen-lockfile </dev/null; then
   exit 1
 fi
 sed -i '/workspace:\*/d' functions/package.json
-firebase deploy --only firestore:rules,firestore:indexes,storage,functions --project autodeck-studio --non-interactive
+# Stop here if it fails: the checks and the deployed-functions tag below would call the release done (30 Dec 2026).
+# Never add --force here: it also deletes every function the code no longer has. Firebase asks for it once when a new
+# function retries on failure. Then deploy only that one with it (--only functions:<name> --force) and run this again.
+if ! firebase deploy --only firestore:rules,firestore:indexes,storage,functions --project autodeck-studio --non-interactive; then
+  git checkout -- functions/package.json
+  echo "STOPPED: the server deploy did not finish, nothing was tagged. Read the error above, then run this again"
+  exit 1
+fi
 git checkout -- functions/package.json
 # The car picture maker is its own small codebase (functions-pictures/README.md). If it fails, the rest is still
 # live and correct: photos then stay as they were taken.
