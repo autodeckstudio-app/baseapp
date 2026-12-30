@@ -13,6 +13,7 @@ product, not a scaffold.
 | Admin | `apps/admin` | Next.js | Web app on Vercel |
 | Public site | `apps/site` | Static | Vercel (autodeck.in) |
 | Backend | `functions` | Firebase Cloud Functions (asia-south1) | Firebase project `autodeck-studio` |
+| Car picture maker | `functions-pictures` | One Cloud Function, own package and lockfile (its README) | Firebase project `autodeck-studio` |
 | Shared code | `packages/*` | TypeScript | Bundled into the above |
 
 Native iOS and Android store builds are a later decision. Today every app

@@ -28,6 +28,9 @@ jobs:
       - run: pnpm verify
       # Screen render tests (react-native-web / react-test-renderer) for all three apps.
       - run: pnpm test:render
+      # The car picture maker is its own small package (functions-pictures/README.md).
+      - run: npm ci && npm run typecheck && npm run build && npm test
+        working-directory: functions-pictures
 
   emulator:
     runs-on: ubuntu-latest

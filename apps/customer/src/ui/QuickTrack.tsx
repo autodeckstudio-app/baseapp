@@ -1,4 +1,5 @@
 import { lightReached } from "../lib/visit-stage";
+import { carCut } from "./car-cut";
 import { VisitScene } from "./VisitScene";
 import { ActivityIndicator, View } from "react-native";
 import { useExperienceTheme } from "@autodeck/ui/native";
@@ -30,7 +31,7 @@ export function QuickTrack({ booking, job, onBack }: { booking: Booking; job: Se
   return (
     <Screen
       onBack={onBack}
-      scene={({ bar, gutter }) => <VisitScene testID="quick-track" gutter={gutter} bar={bar} look={carLook(booking.vehicleSnapshot)} picture={view.live ? "live" : "none"} title={view.headline} sub={view.line ?? carLine} reached={lightReached(job?.status ?? "")} step={view.live ? jobStage(job?.status ?? "")?.index ?? 0 : undefined} />}
+      scene={({ bar, gutter }) => <VisitScene testID="quick-track" gutter={gutter} bar={bar} look={carLook(booking.vehicleSnapshot)} cut={carCut(booking.vehicleSnapshot ? { ...booking.vehicleSnapshot, photoUrl: null } : null)} picture={view.live ? "live" : "none"} title={view.headline} sub={view.line ?? carLine} reached={lightReached(job?.status ?? "")} step={view.live ? jobStage(job?.status ?? "")?.index ?? 0 : undefined} />}
     >
       <Pane pad="gap">
         <View accessibilityLiveRegion="polite" style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>

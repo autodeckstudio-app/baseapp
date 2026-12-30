@@ -72,10 +72,11 @@ import { problemHref, tellUsBy } from "../../../lib/problem-report";
 import { readyHero } from "../../../lib/ready-hero";
 import { peekVisit, rememberVisits, visitOwner } from "../../../lib/visit-snapshot";
 import { QuickTrack } from "../../../ui/QuickTrack";
+import { carCut } from "../../../ui/car-cut";
 import { CoverPull, VisitScene, type CoverHandle } from "../../../ui/VisitScene";
 import { Panel, PanelRow, Section } from "../../../ui/floor";
 import { PAY_TO_KEEP, dayWords } from "../../../lib/home-stage";
-import { showItOff } from "../../../lib/show-off";
+import { ShowOff } from "../../../ui/ShowOff";
 import { lightReached, minutesLeft, rememberUnveiled, wasUnveiled } from "../../../lib/visit-stage";
 
 const EXISTING_PAYMENT_PENDING = "Payment is not confirmed yet. This page updates after server verification. Do not pay a second time.";
@@ -146,7 +147,7 @@ export default function BookingDetailScreen() {
   const [inspection, setInspection] = useState<Inspection | null>(null);
   const cover = useRef<CoverHandle>(null);
   const [unveiled, setUnveiled] = useState<string | null>(null);
-  const [shareNote, setShareNote] = useState<string | null>(null);
+  const [showing, setShowing] = useState(false);
   const reviewEdits=useRef(0);
   const [reviewReply,setReviewReply]=useState<string|null>(null);
   const [stars, setStars] = useState(0);
@@ -438,7 +439,7 @@ export default function BookingDetailScreen() {
   // Price-on-request work is not on the menu the customer reads; the booking itself still knows its name.
   const workName = svc?.name ?? booking.lines?.[0]?.name;
   const mustPay = resumeAllowed && !ordered && booking.status === "PENDING" && !!payment;
-  const look = carLook(car ?? booking.vehicleSnapshot);
+  const look = carLook(car ?? booking.vehicleSnapshot), cut = carCut(car ?? (booking.vehicleSnapshot ? { ...booking.vehicleSnapshot, photoUrl: null } : null));
   const showCode = !bookingClosed && !mustPay && !booking.droppedOffAt && !missed && !waits && !ordered && (!job || job.status === "PENDING_VEHICLE");
   const hasFacts = (booking.durationMinutes > 0 && !bookingClosed) || job?.status === "STANDBY" || (job?.status === "READY_FOR_DELIVERY" && !job.visitId) || !!booking.notes?.trim()
     || (!job?.visitId&&!bookingClosed&&!unconfirmedPreArrival&&showsPlannedEnd(vt?.phase) && !!ready);
@@ -446,7 +447,7 @@ export default function BookingDetailScreen() {
   // While the price waits for an answer its own card shows the lines and the total; the bill comes after the yes.
   const quoteOpen = booking.quoteStatus === "quoted" && !bookingClosed && booking.paymentStatus === "unpaid" && !payment && paymentRead !== "error";
   const justNow = unveiled === booking.id;
-  const showOff = { label: "Show it off", icon: "share" as const, onPress: () => void showItOff(look, car ? `${car.make} ${car.model}` : "My car").then((r) => setShareNote(r === "saved" ? "Picture saved" : r === "failed" ? "Try again" : null)) };
+  const showOff = { label: "Show it off", icon: "share" as const, onPress: () => setShowing(true) };
   const reachedNow = sharedProgress?.status ?? job?.status ?? "";
   const liveMinutes = job && !job.visitId && !stay ? minutesLeft(job.estimatedEndAt, minuteNow) : null;
   // The next one is a tap away: the same service and car, opened on the day it is likely due.
@@ -457,12 +458,12 @@ export default function BookingDetailScreen() {
   const again = { label: "Book again", onPress: bookNext };
   const words: Pick<Parameters<typeof VisitScene>[0], "picture" | "title" | "sub" | "main" | "other" | "big" | "step" | "reached" | "cover"> =
     // The cover stays the same picture after it came off here, so the car is never drawn twice.
-    ready_ && (justNow || !wasUnveiled(booking.id)) ? { picture: "covered", cover: <CoverPull look={look} handle={cover} onOff={() => { rememberUnveiled(booking.id); setUnveiled(booking.id); }} />,
-      ...(justNow ? { title: "There it is", sub: shareNote ?? ready_.line, main: showOff } : { title: "Pull the cover", sub: ready_.title, main: { label: "Pull it for me", onPress: () => cover.current?.pull() } }) }
-    : ready_ ? { picture: "lit", title: "There it is", sub: shareNote ?? ready_.line, main: showOff }
+    ready_ && (justNow || !wasUnveiled(booking.id)) ? { picture: "covered", cover: <CoverPull look={look} cut={cut} handle={cover} onOff={() => { rememberUnveiled(booking.id); setUnveiled(booking.id); }} />,
+      ...(justNow ? { title: "There it is", sub: ready_.line, main: showOff } : { title: cut ? "Turn up the light" : "Pull the cover", sub: ready_.title, main: { label: cut ? "Light it up" : "Pull it for me", onPress: () => cover.current?.pull() } }) }
+    : ready_ ? { picture: "lit", title: "There it is", sub: ready_.line, main: showOff }
     : liveStage && reachedNow !== "PENDING_VEHICLE" && booking.quoteStatus === "quoted" && !job?.visitId ? { picture: "live", title: "Your price is ready", sub: "We start only after your yes.", step: jobStage(reachedNow)?.index ?? 0, reached: lightReached(reachedNow) }
     : liveStage && reachedNow !== "PENDING_VEHICLE" ? { picture: "live", title: liveMinutes ? `${liveMinutes} min to go` : liveStage.headline, big: !!liveMinutes, sub: liveMinutes ? liveStage.headline : stay && (jobStage(reachedNow)?.index ?? 0) < 3 ? `Goes home ${dayWords(stay.until, todayIST())}` : svc?.name ?? null, step: jobStage(reachedNow)?.index ?? 0, reached: lightReached(reachedNow), main: { label: "Message us", icon: "chat", onPress: () => router.navigate("/(tabs)/messages") } }
-    : booking.status === "COMPLETED" ? { picture: "lit", title: "All done", sub: shareNote ?? displayDate, main: again, other: showOff }
+    : booking.status === "COMPLETED" ? { picture: "lit", title: "All done", sub: displayDate, main: again, other: showOff }
     : bookingClosed ? { picture: "none", title: booking.status === "EXPIRED" ? "This one ran out" : "Cancelled", sub: neverTimed ? (booking.order ? "This was an order" : "Free check") : `${displayDate}, ${displayTime}`, main: again }
     : ordered ? { picture: "booked", title: ordered.title, sub: ordered.sub, ...(ordered.canPick ? { main: { label: "Pick a time", onPress: () => openReschedule() } } : resumeAllowed && booking.combinedPayment ? { main: { label: `Pay ${rupees(booking.combinedPayment.payNowPaise)}`, onPress: () => void resumePayment() } } : booking.status === "CONFIRMED" ? { main: { label: "Message us", onPress: () => router.navigate("/(tabs)/messages") } } : {}) }
     // The time is only held for a few minutes, so paying is the one thing to do here.
@@ -482,7 +483,7 @@ export default function BookingDetailScreen() {
   return (
     <Screen
       onBack={originBack}
-      scene={({ bar, gutter }) => <VisitScene testID="booking-identity-header" gutter={gutter} bar={bar} look={look} {...words} done={placed === "1" && words.picture === "booked" && booking.status === "CONFIRMED"} />}
+      scene={({ bar, gutter }) => <VisitScene testID="booking-identity-header" gutter={gutter} bar={bar} look={look} cut={cut} {...words} done={placed === "1" && words.picture === "booked" && booking.status === "CONFIRMED"} />}
     >
       {/* A price waiting for a yes comes before everything else on the page. */}
       {(booking.priceOnRequest === true||(booking as Booking & {requiresPriceApproval?:boolean}).requiresPriceApproval===true) && booking.quoteStatus === "quoted" && !["CANCELLED","COMPLETED","EXPIRED"].includes(booking.status) ? (
@@ -746,6 +747,7 @@ export default function BookingDetailScreen() {
           !isMock ? <Button label={ordered ? "Cancel order" : "Cancel booking"} kind="danger" onPress={() => setConfirmingCancel(true)} /> : null
         )
       ) : null}
+      <ShowOff visible={showing} look={look} cut={cut} name={car ? `${car.make} ${car.model}` : vehicleSnapshotLabel(booking.vehicleSnapshot) || "My car"} onClose={() => setShowing(false)} />
     </Screen>
   );
 }

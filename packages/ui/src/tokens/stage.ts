@@ -29,6 +29,9 @@ export const stage = {
   sunk: "#DFE2E7",
 } as const;
 
+/** The studio behind a cut-out car, as parts, so a picture drawn on a canvas gets the same room. */
+export const cutRoom = { wall: "#0C0D10", light: "#3A3E46", pool: "rgba(58,62,70,.62)", clear: "rgba(20,22,26,0)" } as const;
+
 /** The light, shadows and materials that make the flat colours above look like a real studio. */
 export const stageArt = {
   floor: "linear-gradient(#F3F5F7, #DFE2E7 520px, #E8EAEE)",
@@ -44,6 +47,8 @@ export const stageArt = {
   bead: "radial-gradient(#FFF 20%, #FF9A4A 45%, rgba(255,154,74,0) 72%)",
   beam: "linear-gradient(rgba(255,255,255,0), #FFCF9F 30%, #FFCF9F 70%, rgba(255,255,255,0))",
   /** Under a side picture that ends above the floor. */
+  /** The studio behind a cut-out car: soft light on the wall, a lighter pool where it stands, ground at so many per cent. */
+  floorLight: (ground: number) => `radial-gradient(62% 17% at 50% ${ground + 4}%, ${cutRoom.pool}, ${cutRoom.clear} 100%), radial-gradient(72% 34% at 50% ${ground - 18}%, ${cutRoom.light}, ${cutRoom.clear} 100%), linear-gradient(${cutRoom.wall}, #121418 ${ground - 4}%, #0B0C0F ${ground + 1}%, #0B0C0F)`,
   sideFade: "linear-gradient(rgba(8,9,11,0), #08090B 68%)",
   beamGlow: "0 0 18px 3px rgba(255,154,74,.3)",
   ticket: "linear-gradient(140deg, #24262B, #0F1012)",

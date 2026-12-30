@@ -44,6 +44,7 @@ import { visitServices, visitTitle, visitAlso } from "../../../lib/visit-service
 import type { Invoice } from "@autodeck/core";
 import { Button, Loading, Notice, PageHeader, Screen, T, rupees } from "../../../ui/kit";
 import { MoreLine, Panel, PanelRow, Section, Ticket } from "../../../ui/floor";
+import { carCut } from "../../../ui/car-cut";
 import { VisitScene } from "../../../ui/VisitScene";
 import { PAY_TO_KEEP, dayWords, waitsForPay } from "../../../lib/home-stage";
 import { lightReached, minutesLeft } from "../../../lib/visit-stage";
@@ -215,7 +216,7 @@ export default function BookingsScreen() {
     : nothing ? { picture: "none", title: "Nothing booked", main: { label: "Book now", onPress: () => router.navigate("/(tabs)/catalogue") } }
     : { picture: "none", title: failed ? "This did not load" : "Your visits" };
   return (
-    <Screen tab scene={({ bar, gutter }) => <VisitScene testID="bookings-scene" gutter={gutter} bar={bar} look={carLook(stageCar)} {...words} />}>
+    <Screen tab scene={({ bar, gutter }) => <VisitScene testID="bookings-scene" gutter={gutter} bar={bar} look={carLook(stageCar)} cut={carCut(stageCar)} {...words} />}>
       {error ? <Notice title="Can't load bookings" body="Check your connection and try again." action={<Button kind="quiet" icon="refresh" label="Try again" onPress={() => void load()} />} /> : null}
       {error && bookings === null && owner ? <SavedCopyPanel owner={owner} /> : null}
       {jobsError ? <Notice title="Can't load your visits" body="Check your connection and try again." action={<Button kind="quiet" icon="refresh" label="Try again" onPress={() => jobsRetry.current?.()} />} /> : null}

@@ -1,0 +1,26 @@
+{
+  "name": "autodeck-functions-pictures",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "engines": { "node": "22" },
+  "main": "lib/index.js",
+  "scripts": {
+    "build": "esbuild src/index.ts src/tools.ts src/car-picture.ts src/models.ts --bundle --platform=node --target=node22 --format=esm --splitting --packages=external --outdir=lib --log-level=warning",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "gcp-build": "node -e \"import('./lib/models.js').then((m) => m.fetchModels('models'))\""
+  },
+  "dependencies": {
+    "firebase-admin": "^13.0.2",
+    "firebase-functions": "^6.1.2",
+    "onnxruntime-node": "1.23.2",
+    "sharp": "0.34.5"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "esbuild": "^0.21.5",
+    "typescript": "^5.7.3",
+    "vitest": "^2.1.8"
+  }
+}

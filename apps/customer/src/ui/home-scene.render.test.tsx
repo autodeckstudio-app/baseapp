@@ -6,6 +6,7 @@ vi.mock("react-native", async () => ({ ...await vi.importActual<any>("react-nati
 vi.mock("../lib/imagery", () => ({ homeScenes: {}, sceneImagery: {}, serviceImagery: {}, vehicleImagery: {} }));
 vi.mock("./CampaignSlot", () => ({ CampaignSlot: "CampaignSlot" }));
 vi.mock("./StudioFooterMockup", () => ({ StudioFooterMockup: "StudioFooterMockup" }));
+vi.mock("../lib/vehicle-service", () => ({ resolveVehiclePhotoUrl: async () => null }));
 import { HomeScene, HomeStageScene } from "./HomeScene";
 import type { HomeViewProps } from "./home-view";
 

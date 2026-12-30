@@ -22,6 +22,7 @@ import { carFromSite, clearCarFromSite } from "../../../lib/car-from-site";
 import { useAuth } from "../../../hooks/useAuth";
 import { db } from "../../../lib/firebase";
 import { limitRegistrationInput, REG_RAW_MAX } from "../../../lib/registration-input";
+import { PHOTO_HINT } from "../../../ui/car-cut";
 import { createVehicle, restoreVehicle, findVehicleWithPlate, normalizePlate, uploadVehiclePhoto, type VehiclePhotoBody } from "../../../lib/vehicle-service";
 import { listOwnerKey } from "../../../lib/owner-key";
 import { createMyProtection, type MyProtectionKind } from "../../../lib/protection-service";
@@ -596,7 +597,7 @@ export default function AddVehicleScreen() {
 
           <Section name="A photo, if you like">
             <FileUploader files={photo && !(photo.blob instanceof Uint8Array)?[{blob:photo.blob,type:photo.contentType}]:[]} nativeEnabled nativeFileCount={photo?1:0} onNativeChange={fs=>{if(editsFrozen())return;const f=fs[0];setPhoto(f?{blob:f.bytes,contentType:f.type,previewUrl:f.previewUri}:null);setError(null);}} onChange={fs=>pickPhoto(fs[0]?{blob:fs[0].blob,type:fs[0].type}:null)}/>
-            {photo ? <T role="caption" tone="secondary">Sent when you add the car.</T> : null}
+            <T role="caption" tone="secondary">{photo ? "Sent when you add the car." : PHOTO_HINT}</T>
           </Section>
         </> : null}
 

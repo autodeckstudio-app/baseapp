@@ -120,6 +120,8 @@ export const publishVehiclePhoto = onCall({ region: "asia-south1" , enforceAppCh
       }
     }
     tx.update(ref, updates);
+    // A ticket for makeCarPicture (functions-pictures): it swaps the photo for the clean studio picture a little later.
+    if (!isRc) tx.create(db.collection(COLLECTIONS.carPictures()).doc(), { tenantId: vehicle.tenantId, vehicleId: data.vehicleId, path: data.path, createdAt: new Date().toISOString() });
     if (user.claims.role !== "customer") {
       writeAuditLog(tx, {
         action: "vehicle.photo_added",

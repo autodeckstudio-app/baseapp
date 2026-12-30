@@ -9,15 +9,15 @@ vi.mock("firebase-admin/storage", () => ({ getStorage: () => ({ bucket: () => ({
   }),
 }) }) }));
 vi.mock("firebase-admin/firestore", () => ({ getFirestore: () => ({
-  collection: (c: string) => ({ doc: (id: string) => {
+  collection: (c: string) => ({ doc: (id = "new") => {
     const path = `${c}/${id}`;
     return { get: async () => ({ exists: h.rows.has(path), data: () => h.rows.get(path) }), update: async (d: any) => { const cur = h.rows.get(path) ?? {}; const next: any = { ...cur };
         for (const [k, v] of Object.entries(d)) { const parts = k.split("."); let o: any = next; for (let i = 0; i < parts.length - 1; i++) { const kk = parts[i] as string; o[kk] = { ...(o[kk] ?? {}) }; o = o[kk]; } o[parts[parts.length - 1] as string] = v; }
         h.rows.set(path, next); } };
   } }),
-  runTransaction: async (fn: any) => fn({ get: async (ref: any) => ref.get(), update: (ref: any, d: any) => ref.update(d) }),
+  runTransaction: async (fn: any) => fn({ get: async (ref: any) => ref.get(), update: (ref: any, d: any) => ref.update(d), create: (ref: any, d: any) => ref.update(d) }),
 }) }));
-vi.mock("@autodeck/database", () => ({ COLLECTIONS: { customers: () => "customers", vehicles: () => "vehicles" } }));
+vi.mock("@autodeck/database", () => ({ COLLECTIONS: { customers: () => "customers", vehicles: () => "vehicles", carPictures: () => "carPictures" } }));
 import { publishVehiclePhoto } from "../../functions/vehicle/publishVehiclePhoto.js";
 const req = (data: any): any => ({ data, auth: { uid: "me", token: { role: "customer", tenantId: "t" } } });
 const P = (n: string) => `t/vehicles/v1/cover.${n}.jpg`;
@@ -33,6 +33,8 @@ describe("publishVehiclePhoto photo protocol", () => {
     expect(v.photoUrl).toBe(P("new"));
     expect(h.storageDeleted).toEqual([P("old")]);
     expect(v.photoReapQueue).toHaveLength(0);
+    // One ticket for the studio picture of exactly this photo.
+    expect(h.rows.get("carPictures/new")).toMatchObject({ tenantId: "t", vehicleId: "v1", path: P("new") });
   });
   it("rejects a path that is not the pending one (stale-upload)", async () => {
     await expect(publishVehiclePhoto.run(req({ vehicleId: "v1", path: P("other"), publish: true })))
@@ -49,6 +51,7 @@ describe("publishVehiclePhoto photo protocol", () => {
     const res = await publishVehiclePhoto.run(req({ vehicleId: "v1", path: P("new"), publish: true }));
     expect(res.path).toBe(P("new"));
     expect(h.storageDeleted).toHaveLength(0);
+    expect(h.rows.has("carPictures/new")).toBe(false);
   });
   it("legacy car (no protocol fields): one accept, initializes protocol, enqueues previous own-path", async () => {
     h.rows.set("vehicles/v1", { ownerId: "me", tenantId: "t", photoUrl: P("legacy") });
@@ -68,6 +71,7 @@ describe("publishVehiclePhoto photo protocol", () => {
     h.rows.set("vehicles/v1", { ...h.rows.get("vehicles/v1"), rcPhotoUrl: "t/vehicles/v1/rc.old.jpg", pendingPhoto: { cover: { path: P("new") }, rc: { path: "t/vehicles/v1/rc.new.jpg" } } });
     await expect(publishVehiclePhoto.run(req({ vehicleId: "v1", kind: "rc", path: "t/vehicles/v1/rc.new.jpg", publish: true }))).resolves.toBeTruthy();
     expect(h.rows.get("vehicles/v1").rcPhotoUrl).toBe("t/vehicles/v1/rc.new.jpg");
+    expect(h.rows.has("carPictures/new")).toBe(false); // papers never become pictures
     expect(h.rows.get("vehicles/v1").photoUrl).toBe(P("old"));
   });
   it("fails closed when the reap queue is at cap", async () => {

@@ -7,6 +7,7 @@ import {useForegroundRefresh,useContentClock} from '../../hooks/useForegroundRef
 import {withReadDeadline} from '../../lib/foreground-refresh';
 import { invoiceHref } from "../../lib/invoice-display";
 import {homeCategoryTarget} from "../../lib/home-service-navigation";
+import { carCut } from "../../ui/car-cut";
 import { RateCard } from "../../ui/RateCard";
 import { listOwnerKey } from "../../lib/owner-key";
 import { rateCandidate } from "../../lib/rate-card";
@@ -279,7 +280,7 @@ export default function HomeScreen() {
     activeCarId: car?.id,
     onSelectCar: home.selectVehicle,
     onReminders: (r) => (car ? router.push({ pathname: "/(tabs)/garage/[id]", params: { id: car.id, returnTo: "home", tab: r.tab ?? "papers" } }) : undefined),
-    cars: vehicles.map((v) => ({ id: v.id, title: `${v.make} ${v.model}`, plate: v.registrationNumber, look: carLook(v), colour: v.color ?? null })),
+    cars: vehicles.map((v) => ({ id: v.id, title: `${v.make} ${v.model}`, plate: v.registrationNumber, look: carLook(v), cut: carCut(v), colour: v.color ?? null })),
     onStore: STORE_RELEASE_ENABLED ? () => router.navigate("/(tabs)/store") : undefined,
     onMessage: () => router.navigate("/(tabs)/messages"),
   };

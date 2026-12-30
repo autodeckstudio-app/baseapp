@@ -5,6 +5,7 @@ import { Platform, Pressable, Text, View } from "react-native";
 import { shapeOfLook, type CarLook } from "@autodeck/core";
 import { stage } from "@autodeck/ui/tokens";
 import { carShot, coveredCar } from "../lib/car-shots";
+import { CutCarImage, CutFloor, CutScene, useCut, type CarCut } from "./car-cut";
 import { installStageMotion } from "./stage-motion";
 import { ScenePhoto } from "./stage";
 import { CAR_PARTS } from "@autodeck/core";
@@ -14,10 +15,11 @@ const web = Platform.OS === "web";
 let arrived = false;
 const cover = { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" } as const;
 
-export function CarStage({ look, covered = false, onLit }: { look: CarLook; covered?: boolean; onLit?: () => void }) {
+export function CarStage({ look, cut, covered = false, onLit }: { look: CarLook; /** A real photo of it, see carCut. */ cut?: CarCut | null | undefined; covered?: boolean; onLit?: () => void }) {
+  const real = useCut(cut);
   const [here, setHere] = useState<Record<string, boolean>>({});
   const [first] = useState(() => !arrived);
-  const dark = carShot(look, "hero-dark"), lit = carShot(look, "hero");
+  const dark = real.src ?? carShot(look, "hero-dark"), lit = real.src ?? carShot(look, "hero");
   const ready = !!here[lit] && (!first || !!here[dark]);
   useEffect(() => {
     if (!ready || covered) return;
@@ -26,9 +28,26 @@ export function CarStage({ look, covered = false, onLit }: { look: CarLook; cove
     return () => clearTimeout(t);
   }, [ready, covered]);
   if (!web) return null;
-  if (covered) return <ScenePhoto src={coveredCar(look)} position="50% 50%" />;
+  if (covered) return <CarCovered look={look} cut={cut} />;
+  if (real.waiting) return <CutFloor />;
+  if (real.src) {
+    const car = (dim: boolean, motion: string | undefined) => <CutCarImage key={String(dim)} src={lit} dim={dim} motion={ready ? motion : "st-off"} onHere={() => setHere((h) => ({ ...h, [lit]: true }))} />;
+    return <><CutFloor />{first ? car(true, "st-drive") : null}{car(false, first ? "st-strike st-late" : undefined)}</>;
+  }
   const shot = (src: string, motion: string | undefined) => createElement("img", { key: src, src, alt: "", "aria-hidden": true, decoding: "async", draggable: false, fetchPriority: "high", onLoad: () => setHere((h) => ({ ...h, [src]: true })), className: ready ? motion : "st-off", style: cover });
   return <>{first ? shot(dark, "st-drive") : null}{shot(lit, first ? "st-strike st-late" : undefined)}</>;
+}
+
+/** Ready, not yet shown: under its cover, or a real photo with the light still down. */
+export function CarCovered({ look, cut }: { look: CarLook; cut?: CarCut | null | undefined }) {
+  const real = useCut(cut);
+  return real.src || real.waiting ? <CutScene src={real.src} dim /> : <ScenePhoto src={coveredCar(look)} position="50% 50%" />;
+}
+
+/** The car waiting in the dark, seen low. */
+export function CarInDark({ look, cut }: { look: CarLook; cut?: CarCut | null | undefined }) {
+  const real = useCut(cut);
+  return real.src || real.waiting ? <CutScene src={real.src} ground={64} dim /> : <ScenePhoto src={carShot(look, "side-dark")} />;
 }
 
 const TAGS = [
