@@ -10,7 +10,7 @@ const text = async (el: React.ReactElement) => { let r: any; await act(async () 
 it("a plate shows the plan's own name, washes and price, and picking it returns its id", async () => {
   const pick = vi.fn();
   const { r, t } = await text(<ClubPlans cols={[col({})]} picked={null} onPick={pick} />);
-  for (const x of ["Existing plan", "3 washes", "1,234 a month"]) expect(t).toContain(x);
+  for (const x of ["Existing plan", "3 washes", "1,234 / 30 days"]) expect(t).toContain(x);
   expect(t).not.toMatch(/SAVE|Most chosen|Best rate|Your plan/);
   await act(async () => r.root.findAll((n: any) => typeof n.props.onPress === "function")[0].props.onPress());
   expect(pick).toHaveBeenCalledWith("a");
@@ -25,5 +25,5 @@ it("lists only what the plan holds", async () => {
 it("says about only when the rate is rounded, and the starter plan makes no value claim", () => {
   expect(monthLine(col({}))).toContain("about ");
   expect(monthLine(col({ perWash: 40000 }))).not.toContain("about");
-  expect(monthLine(col({ name: "Starter", perWash: 45000 }))).toBe("A month");
+  expect(monthLine(col({ name: "Starter", perWash: 45000 }))).toBe("30 days");
 });

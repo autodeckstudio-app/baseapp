@@ -56,7 +56,7 @@ export function RaisedTabBar({ state, descriptors, navigation, icons }: Props) {
                 </View>
               ) : (
               <View style={{ width: 48, height: 32, borderRadius: 9999, alignItems: "center", justifyContent: "center" }}>
-                <View {...mv("fade")} style={{ opacity: focused ? 0 : 1 }}><NavIcon name={icons[route.name] ?? "services"} color="rgba(255,255,255,0.55)" size={21} cut="#16181C" /></View>
+                <View {...mv("fade")} style={{ opacity: focused ? 0 : 1 }}><NavIcon name={icons[route.name] ?? "services"} color="rgba(255,255,255,0.75)" size={21} cut="#16181C" /></View>
                 <View {...mv("fade")} style={{ position: "absolute", opacity: focused ? 1 : 0, transform: [{ scale: focused ? 1 : 0.7 }] }}><NavIcon name={icons[route.name] ?? "services"} color="#FFFFFF" size={21} filled cut="#16181C" /></View>
               </View>
               )}

@@ -5,10 +5,10 @@ import Compare from "../../components/Compare.astro";
 import { AREAS, pagesOf } from "../../data/service-pages";
 ---
 <Page title="Services and prices, AutoDeck Ahmedabad" description="Every service at AutoDeck in Ahmedabad with its starting price: paint protection film, ceramic coating, detailing, washing, repair, wraps and sun film.">
-  <section class="wrap head"><h1>Everything we do for a car</h1><p>Pick one to see what it does, how it goes and what it costs.</p></section>
+  <section class="wrap head"><h1>Everything we do for a car</h1><p>Pick one to see what it does and starting prices. Get your car’s exact price in the app.</p><button class="line" type="button" data-price-retry hidden>Retry prices</button></section>
   <section class="wrap menu">
     {AREAS.map((area) => { const list = pagesOf(area); return (
-      <div class:list={["area", { single: list.length < 2 }]}><h2>{area}</h2><div>{list.map((p) => <a class="svc" href={`/services/${p.slug}`}><Photo file={p.photo.file} at={p.photo.at} /><div><h3>{p.name}</h3><p>{p.line}</p><b data-starts={p.kinds[0]}></b></div></a>)}</div></div>
+      <div class:list={["area", { single: list.length < 2 }]}><h2>{area}</h2><div>{list.map((p) => <a class="svc" href={`/services/${p.slug}`}><Photo file={p.photo.file} at={p.photo.at} /><div><h3>{p.name}</h3><p>{p.line}</p><b data-starts={p.kinds[0]}>Check in app</b></div></a>)}</div></div>
     ); })}
   </section>
   <section class="wrap block"><h2>Which protection suits your car</h2><Compare /></section>

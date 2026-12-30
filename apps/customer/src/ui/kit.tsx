@@ -27,7 +27,8 @@ import {
 import { useRouter, useSegments, useFocusEffect } from "expo-router";
 // Compact, labelled glass actions. Primary intent keeps a warm rim, never a large orange fill.
 import { useReduceTransparency, type GlassProps, useExperienceTheme, ExperienceThemeProvider, onTabPressed } from "@autodeck/ui/native";
-import { stage, stageArt } from "@autodeck/ui/tokens";
+import { stage } from "@autodeck/ui/tokens";
+import { customerSurface } from "../lib/customer-surface";
 import { Floor, SectionName, panelBox } from "./floor";
 import { Ghost, HeadRow, StageHead } from "./stage";
 import { material, fontFamily, layout, radius, space, type as typeScale, type TypeRole } from "@autodeck/ui/theme";
@@ -199,15 +200,15 @@ export function Screen({
   const myTab = segs[0] === "(tabs)" ? (segs[1] ?? "index") : "";
   useEffect(() => onTabPressed((t) => { if (t === myTab) {restorePending.current=false;offsets.current.set(activeScrollIdentity.current,0);scrollRef.current?.scrollTo({ y: 0, animated: true });} }), [myTab]);
   const appBarRow = bar ? <AppBar onBack={bar.back} trailing={barTrailing} /> : null;
-  const floor = <Floor gutter={gutter} bottom={bottomClearance} gap={tab ? metrics.tabGap : metrics.sectionGap} flat={!!top}>{children}</Floor>;
-  // The dark studio scrolls away with the page; the silver floor slides over it.
+  const floor = <Floor gutter={gutter} bottom={bottomClearance + (Platform.OS === "web" ? 0 : safeInsets?.bottom ?? 0)} gap={tab ? metrics.tabGap : metrics.sectionGap} flat={!!top}>{children}</Floor>;
+  // The dark studio scrolls away with the page; the white floor slides over it.
   const content = <>{top ? null : scene ? scene({ bar: appBarRow, gutter }) : <NightBand><StageHead gutter={gutter} bar={appBarRow}>{header}</StageHead></NightBand>}{floor}</>;
   if (!focused) return null;
   return (
     <FreshPage.Provider value={fresh}><Ambient>
       <View testID="screen-safe-area" {...mark("page")} style={{flex:1,paddingTop:safeTop}}>
       {top ? <NightBand><StageHead gutter={gutter} bar={appBarRow} pinned><View style={{ gap: space.line }}>{header}{top}</View></StageHead></NightBand> : null}
-      {scroll ? <ScrollView {...(tab ? mark("pull") : {})} style={{...(Platform.OS==="web"?{backgroundImage:stageArt.page} as object:{backgroundColor:stage.silver}),...(viewportBottomInset?{marginBottom:viewportBottomInset}:{})}} showsVerticalScrollIndicator={false} testID="screen-scroll" ref={scrollRef} scrollEventThrottle={16} onLayout={restoreOffset} onContentSizeChange={restoreOffset} onScrollBeginDrag={cancelRestore} onTouchStart={cancelRestore} {...(Platform.OS==='web'?{onWheel:cancelRestore}:{})} onScroll={(e) => {if(!scrollActive.current)return;const y=e.nativeEvent.contentOffset.y;const target=offsets.current.get(scrollIdentity)??0;if(restorePending.current){if(Math.abs(y-target)>1)return;restorePending.current=false;}offsets.current.set(scrollIdentity,y)}} contentContainerStyle={{ flexGrow: 1 }}><ScreenScrollCheckpointContext.Provider value={checkpoint}><ScreenScrollContext.Provider value={()=>{restorePending.current=false;offsets.current.set(scrollIdentity,0);scrollRef.current?.scrollTo({y:0,animated:true})}}>{content}</ScreenScrollContext.Provider></ScreenScrollCheckpointContext.Provider></ScrollView> : content}
+      {scroll ? <ScrollView {...(tab ? mark("pull") : {})} style={{...(Platform.OS==="web"?{backgroundImage:customerSurface.page} as object:{backgroundColor:customerSurface.canvas}),...(viewportBottomInset?{marginBottom:viewportBottomInset}:{})}} showsVerticalScrollIndicator={false} testID="screen-scroll" ref={scrollRef} scrollEventThrottle={16} onLayout={restoreOffset} onContentSizeChange={restoreOffset} onScrollBeginDrag={cancelRestore} onTouchStart={cancelRestore} {...(Platform.OS==='web'?{onWheel:cancelRestore}:{})} onScroll={(e) => {if(!scrollActive.current)return;const y=e.nativeEvent.contentOffset.y;const target=offsets.current.get(scrollIdentity)??0;if(restorePending.current){if(Math.abs(y-target)>1)return;restorePending.current=false;}offsets.current.set(scrollIdentity,y)}} contentContainerStyle={{ flexGrow: 1 }}><ScreenScrollCheckpointContext.Provider value={checkpoint}><ScreenScrollContext.Provider value={()=>{restorePending.current=false;offsets.current.set(scrollIdentity,0);scrollRef.current?.scrollTo({y:0,animated:true})}}>{content}</ScreenScrollContext.Provider></ScreenScrollCheckpointContext.Provider></ScrollView> : content}
       {focused ? dock : null}
       </View>
     </Ambient></FreshPage.Provider>

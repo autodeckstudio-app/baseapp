@@ -19,7 +19,7 @@ export function ServiceTimePicker({ slots, picked, onPick, initialDate, onDayCha
     </Section>
     <Section name={titled ? "Drop it off at" : undefined}>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-        {slots.filter((s) => s.date === active).map((s) => { const on = picked?.startAt === s.startAt; return <PickBox key={s.startAt} label={`Time ${clockTime(s.startTime)}`} on={on} third onPress={() => onPick(s)}><Text style={{ fontSize: 14, lineHeight: 19, fontWeight: on ? "600" : "500", color: stage.ink, fontVariant: ["tabular-nums"] }}>{clockTime(s.startTime)}</Text></PickBox>; })}
+        {slots.filter((s) => s.date === active).sort((a, b) => Date.parse(a.startAt) - Date.parse(b.startAt)).map((s) => { const on = picked?.startAt === s.startAt; return <PickBox key={s.startAt} label={`Time ${clockTime(s.startTime)}`} on={on} third onPress={() => onPick(s)}><Text style={{ fontSize: 14, lineHeight: 19, fontWeight: on ? "600" : "500", color: stage.ink, fontVariant: ["tabular-nums"] }}>{clockTime(s.startTime)}</Text></PickBox>; })}
       </View>
     </Section>
   </View>;

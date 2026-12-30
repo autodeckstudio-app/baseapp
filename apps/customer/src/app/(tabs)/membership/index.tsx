@@ -159,7 +159,7 @@ export default function MembershipScreen() {
       {cols.length === 0 ? (
         <StatePanel compact icon="wash" title="No plans right now" body="Plans show here when the studio offers them." />
       ) : <Section name={current ? "All plans" : "Pick a plan"}><ClubPlans cols={cols} picked={chosen?.id ?? null} onPick={current ? buy : setPicked} /></Section>}
-      {chosen ? <Section name={`${chosen.name}, every month`}><PlanHolds plan={chosen} /></Section> : null}
+      {chosen ? <Section name={`${chosen.name}, what is included`}><PlanHolds plan={chosen} /></Section> : null}
       {canInvite ? <Panel testID="bring-a-friend"><PanelRow object="gift" title="Bring a friend" sub="When they join and have their first wash, a Regular Wash is yours" word="Share" onPress={() => void Share.share({ message: friendShareMessage(referralCodeFor(auth.user.uid)) }).catch(() => undefined)} /></Panel> : null}
     </Screen>
   );

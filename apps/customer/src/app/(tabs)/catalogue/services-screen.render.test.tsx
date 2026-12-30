@@ -9,7 +9,7 @@ vi.mock("../../../ui/services/ServicesList", () => ({ ServicesList: (p: any) => 
 vi.mock("../../../ui/services/ServicesVisit", () => ({ ServicesVisit: (p: any) => { h.visit = p; return null; }, useVisitDock: () => null }));
 vi.mock("../../../ui/services/service-pieces", () => ({ VisitBar: ({ count, onPress }: any) => <button data-count={count} onClick={onPress} /> }));
 vi.mock("../../../ui/NavIcon", () => ({ NavIcon: () => null }));
-vi.mock("../../../ui/floor", () => ({ Ghost: () => <i />, Panel: ({ children }: any) => <div>{children}</div>, PanelRow: (p: any) => <a title={p.title} onClick={p.onPress} /> }));
+vi.mock("../../../ui/floor", () => ({ Ghost: () => <i />, Section: ({ children }: any) => <div>{children}</div>, Panel: ({ children }: any) => <div>{children}</div>, PanelRow: (p: any) => <a title={p.title} onClick={p.onPress} /> }));
 vi.mock("../../../ui/stage", () => ({ HeadRow: ({ title }: any) => <h1>{title}</h1> }));
 vi.mock("../../../ui/kit", () => ({ formatPlate: (x: string) => x, Screen: ({ children, dock, header, onBack }: any) => <section data-back={onBack}>{header}{children}{dock}</section> }));
 vi.mock("../../../hooks/useAuth", () => ({ useAuth: () => (h.owner === "guest" ? { status: "unauthenticated" } : { status: "ready", user: { uid: h.owner }, claims: { tenantId: "tenant" } }) }));
@@ -115,4 +115,21 @@ it("a guest sees starting prices and a way to sign in", async () => {
   const r = await mount();
   expect(r.root.findAll((n: any) => n.props.title === "Starting prices").length).toBeGreaterThan(0);
   expect(h.area.car).toBeNull();
+});
+
+it("a plain Services entry shows five care areas rather than defaulting to protection", async () => {
+  h.params = {};
+  const r = await mount();
+  expect(h.area).toBeNull();
+  const rows = r.root.findAllByType("a").filter((n: any) => ["Protect", "Detail", "Wash", "Repair", "Modifications"].includes(n.props.title));
+  expect(rows).toHaveLength(5);
+  rows.find((n: any) => n.props.title === "Wash")!.props.onClick();
+  expect(h.router.setParams).toHaveBeenCalledWith(expect.objectContaining({ home: "washing" }));
+});
+it("a successfully loaded empty menu does not spin forever", async () => {
+  h.rows = [];
+  const r = await mount();
+  await act(async () => h.reads[0]!([]));
+  expect(r.root.findAllByType("a").some((n: any) => n.props.title === "No services available right now")).toBe(true);
+  expect(r.root.findAllByType("i")).toHaveLength(0);
 });

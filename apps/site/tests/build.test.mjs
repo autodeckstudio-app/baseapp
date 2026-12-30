@@ -77,3 +77,14 @@ test("old addresses still lead somewhere", () => {
   assert.equal(to("/store"), "/shop"); assert.equal(to("/visit"), "/#visit"); assert.equal(to("/services/paint-protection-film"), "/services/paint-protection");
   for (const r of cfg.redirects.filter((x) => x.destination.startsWith("/"))) { const [p, h] = r.destination.split("#"), f = at(`dist${p === "/" ? "" : p}/index.html`); assert(existsSync(f), r.source); if (h) assert(text(f).includes(`id="${h}"`), r.destination); }
 });
+
+test("service navigation has readable labels and prices have a no-script fallback", () => {
+  const h = text(at("dist/services/index.html"));
+  assert.match(h, /<span>Services<\/span>/);
+  assert.match(h, /<span>Our work<\/span>/);
+  assert.match(h, /<span>Studio<\/span>/);
+  const spots = [...h.matchAll(/<b[^>]*data-starts[^>]*>([^<]+)<\/b>/g)];
+  assert(spots.length >= 5);
+  assert(spots.every((m) => m[1] === "Check in app"));
+  assert.match(h, /data-price-retry/);
+});

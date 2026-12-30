@@ -94,7 +94,7 @@ export function monthlyLine(s: Service, pricePaise: number | null): string | nul
   const years = makerYears(s);
   if (!years || !pricePaise || pricePaise <= 0) return null;
   const month = Math.round(pricePaise / 100 / (years * 12) / 5) * 5;
-  return month > 0 ? `about \u20b9${month.toLocaleString("en-IN")} a month` : null;
+  return month > 0 ? `About \u20b9${month.toLocaleString("en-IN")}/month over ${years} ${years === 1 ? "year" : "years"} (not EMI)` : null;
 }
 export const asksForPrice = (s: Service): boolean => s.priceOnRequest === true || reviewedQuoteRequired(s);
 const isMatte = (s: Service) => /\bmatte\b/i.test(`${s.name} ${s.description ?? ""}`);

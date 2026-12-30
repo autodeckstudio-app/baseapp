@@ -1,9 +1,10 @@
-// The silver floor under the studio scene, and the few pieces every page is made of:
+// The light floor under the studio scene, and the few pieces every page is made of:
 // a section with a bold name, a light panel with rows, the light tube, the material tiles and the dark ticket.
 import { createElement, useContext, type ReactNode } from "react";
 import { Platform, Pressable, Text, View, type ViewStyle } from "react-native";
 import { stage, stageArt, stageHeading } from "@autodeck/ui/tokens";
 import { L } from "../lib/i18n";
+import { customerSurface } from "../lib/customer-surface";
 import { FloatingObject, type FloatingObjectName } from "./FloatingObject";
 import { FLOOR_LIP } from "./stage";
 import { FreshPage, mv, useRows } from "./touches";
@@ -16,12 +17,12 @@ const shadow = (css: string): ViewStyle => (web ? ({ boxShadow: css } as ViewSty
 
 export function Floor({ children, gutter, gap = 22, bottom, flat = false }: { children: ReactNode; gutter: number; gap?: number; bottom: number; /** Under a pinned bar: no rounded lip. */ flat?: boolean }) {
   const fresh = useContext(FreshPage);
-  return <View testID="floor" style={{ flexGrow: 1, zIndex: 3, marginTop: flat ? 0 : -FLOOR_LIP, borderTopLeftRadius: flat ? 0 : 20, borderTopRightRadius: flat ? 0 : 20, ...art(stageArt.floor, stage.silver), ...(flat ? {} : shadow(stageArt.floorEdge)) }}>
+  return <View testID="floor" style={{ flexGrow: 1, zIndex: 3, marginTop: flat ? 0 : -FLOOR_LIP, borderTopLeftRadius: flat ? 0 : 20, borderTopRightRadius: flat ? 0 : 20, ...art(customerSurface.floor, customerSurface.canvas), ...(flat ? {} : shadow(customerSurface.floorEdge)) }}>
     <View {...(fresh ? mv("page") : {})} style={{ width: "100%", maxWidth: 600, alignSelf: "center", paddingHorizontal: gutter, paddingTop: 18, paddingBottom: (web ? `calc(${bottom}px + env(safe-area-inset-bottom))` : bottom) as unknown as number, gap }}>{children}</View>
   </View>;
 }
 
-export const panelBox: ViewStyle = { borderRadius: 16, backgroundColor: stage.panel, ...shadow(stageArt.panelEdge) };
+export const panelBox: ViewStyle = { borderRadius: 16, backgroundColor: customerSurface.panel, borderWidth: 1, borderColor: customerSurface.outline, ...shadow(customerSurface.panelEdge) };
 
 export function SectionName({ children, side }: { children: string; side?: ReactNode }) {
   return <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 }}>

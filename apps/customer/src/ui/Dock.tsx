@@ -1,6 +1,8 @@
 // The bar at the bottom of a page that ends in one action: the price on the left, one black button on the right.
 // It sits over the navigation, which stays in reach. Only a step (booking, paying, adding a car) takes the whole edge.
-import { useCallback, type ReactNode } from "react";
+import { useCallback, useContext, type ReactNode } from "react";
+import { SafeAreaInsetsContext } from "react-native-safe-area-context";
+import { customerSurface } from "../lib/customer-surface";
 import { Platform, Pressable, Text, View, type ViewStyle } from "react-native";
 import { stage, stageHeading } from "@autodeck/ui/tokens";
 import { useFocusEffect } from "expo-router";
@@ -18,7 +20,8 @@ export const DOCK_ROOM = STEP_ROOM + NAV_ROOM;
 export function DockBar({ children, testID = "dock", step = false }: { children: ReactNode; testID?: string | undefined; step?: boolean | undefined }) {
   // Pages stay in the app while another is open, so this follows the open page, not the bar's life.
   useFocusEffect(useCallback(() => (step ? coverNav() : undefined), [step]));
-  return <View testID={testID} style={{ position: "absolute", left: 0, right: 0, bottom: 0, zIndex: 5, alignItems: "center", backgroundColor: `${stage.panel}F7`, ...css({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" }), borderTopWidth: 1, borderTopColor: stage.line, paddingBottom: (web ? `calc(${step ? 0 : NAV_ROOM}px + env(safe-area-inset-bottom))` : step ? 0 : NAV_ROOM) as unknown as number }}>
+  const safeInsets = useContext(SafeAreaInsetsContext);
+  return <View testID={testID} style={{ position: "absolute", left: 0, right: 0, bottom: 0, zIndex: 5, alignItems: "center", backgroundColor: `${customerSurface.panel}F7`, ...css({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" }), borderTopWidth: 1, borderTopColor: stage.line, paddingBottom: (web ? `calc(${step ? 0 : NAV_ROOM}px + env(safe-area-inset-bottom))` : (step ? 0 : NAV_ROOM) + (safeInsets?.bottom ?? 0)) as unknown as number }}>
     <View style={{ width: "100%", maxWidth: 600, paddingHorizontal: 20, paddingVertical: 10, gap: 8 }}>{children}</View>
   </View>;
 }

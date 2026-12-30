@@ -127,7 +127,7 @@ describe("sizes come from one rulebook",()=>{
   it("keeps every shared size on the scale",()=>{
     for(const [k,v] of Object.entries(metrics)) expect([k,(SCALE as readonly number[]).includes(v as number)]).toEqual([k,true]);
   });
-  it('approved customer surfaces keep compact section spacing and safe navigation clearance',()=>{expect(read('src/ui/kit.tsx')).toContain('gap={tab ? metrics.tabGap : metrics.sectionGap}');expect(read('src/ui/kit.tsx')).toContain('bottom={bottomClearance}');expect(read('src/ui/floor.tsx')).toContain('env(safe-area-inset-bottom)')});
+  it('approved customer surfaces keep compact section spacing and safe navigation clearance',()=>{expect(read('src/ui/kit.tsx')).toContain('gap={tab ? metrics.tabGap : metrics.sectionGap}');expect(read('src/ui/kit.tsx')).toContain('bottom={bottomClearance +');expect(read('src/ui/floor.tsx')).toContain('env(safe-area-inset-bottom)')});
   it("Home always has a car in the studio: the customer's colour, or the studio's own car before one is added",()=>{const h=read("src/ui/HomeScene.tsx");expect(h).toContain("<CarStage key=");expect(h).toContain("<CarInDark look=");});
 });
 describe("surfaces share one radius and one padding",()=>{
@@ -256,7 +256,7 @@ describe("home cars", () => {
   it("shows each car once: no tripled looping list", () => {
     expect(read("src/ui/HomeScene.tsx")).not.toContain("[...cars, ...cars, ...cars]");
   });
-  it('approved pale surfaces have soft raised depth',()=>{expect(read('src/lib/raised.ts')).toContain('backgroundColor: c.surface');expect(read('src/lib/customer-glacier.ts')).toContain("canvas:stage.silver")});
+  it('approved pale surfaces have soft raised depth',()=>{expect(read('src/lib/raised.ts')).toContain('backgroundColor: c.surface');expect(read('src/lib/customer-glacier.ts')).toContain("canvas:customerSurface.canvas");expect(read('src/lib/customer-surface.ts')).toContain('canvas: "#FFFFFF"')});
 });
 
 describe("services filters", () => {

@@ -38,15 +38,17 @@ main:focus { outline: 0; }
 #bar .ad { flex: none; display: grid; place-items: center; height: 44px; padding-right: 8px; }
 #bar .ad svg { max-width: none; }
 #bar nav { display: flex; }
-#bar nav a { display: grid; place-items: center; width: 44px; height: 44px; }
+#bar nav a { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 1px; min-width: 56px; height: 44px; font-size: 10px; font-weight: 500; line-height: 14px; white-space: nowrap; }
 #bar nav [aria-current] { color: var(--orange); }
-#bar .btn { margin-left: 6px; }
+#bar .btn { margin-left: 4px; min-height: 44px; padding-inline: 16px; }
 
 /* One line you can book. */
 .opt { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--line); }
 .opt h3 { font-size: 16px; }
 .opt p { font-size: 14px; line-height: 1.4; margin-top: 2px; }
 .opt b { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.opt b[data-starts] { white-space: normal; text-align: right; font-size: 14px; max-width: 11ch; }
+[data-starts][data-price-state="fallback"] { color: var(--soft); font-weight: 500; }
 .cost { display: flex; align-items: center; gap: 14px; flex: none; }
 .what { display: block; flex: 1; min-width: 0; }
 .go { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 64px; height: 34px; padding: 0 14px; border-radius: 17px; box-shadow: inset 0 0 0 1px var(--edge-ink); font-weight: 500; font-size: 14px; white-space: nowrap; }
@@ -97,7 +99,9 @@ footer nav a { padding: 8px 0; }
 @media (max-width: 799.9px) {
   .cost { flex-direction: column; align-items: flex-end; gap: 7px; }
   html { scroll-padding-top: 24px; }
-  #bar { top: auto; bottom: max(12px, env(safe-area-inset-bottom)); background: var(--glass-low); }
+  #bar { top: auto; bottom: max(12px, env(safe-area-inset-bottom)); background: var(--glass-low); max-width: calc(100% - 16px); padding-left: 10px; gap: 4px; }
+  #bar nav a { min-width: 50px; }
+  #bar .ad { padding-right: 4px; }
   .tape { font-size: 23px; padding: 1px 14px 2px 13px; }
   footer { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
   footer nav { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; width: 100%; gap: 4px 36px; }

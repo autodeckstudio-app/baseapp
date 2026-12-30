@@ -11,7 +11,7 @@ import { ObjectHeader } from "../../../ui/ObjectHeader";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { doc, getDoc } from "firebase/firestore";
 import { COLLECTIONS } from "@autodeck/database";
-import { clubWashLine, pickupsLostOnUpgrade, upgradePaysFullPrice, upgradePricePaise, isNewFriend, normaliseReferralCode, washThatCounts, washesLostOnUpgrade, type Membership, type MembershipPlan, type ServiceJob } from "@autodeck/core";
+import { MEMBERSHIP_DURATION_DAYS, clubWashLine, pickupsLostOnUpgrade, upgradePaysFullPrice, upgradePricePaise, isNewFriend, normaliseReferralCode, washThatCounts, washesLostOnUpgrade, type Membership, type MembershipPlan, type ServiceJob } from "@autodeck/core";
 import { useExperienceTheme } from "@autodeck/ui/native";
 import { washesWaiting } from "../../../ui/ClubToday";
 import { Button, Field, InformationFacts, Loading, Notice, Screen, T, rupees , ButtonRow } from "../../../ui/kit";
@@ -163,7 +163,7 @@ export default function PurchaseMembershipScreen() {
     return (
       <Screen header={plate(`Move to ${plan.name}`, `From ${activePlan?.name ?? active.tier}`)} bottomClearance={STEP_ROOM}
         dock={<Dock step price={rupees(upgradeQuote)} sub="You pay now" main={{ label: "Upgrade", disabled: purchasing, onPress: () => setAskUpgrade(true) }} />}>
-        <Section name="What you get each month"><PlanHolds plan={col} /></Section>
+        <Section name="What is included"><PlanHolds plan={col} /></Section>
         <MembershipUpgradeTerms tier={active.tier} paysFullPrice={upgradePaysFullPrice(active)} late={clubWashLine(rules)}/>
         {error ? <Notice title="Upgrade failed" body={error} /> : null}
         <Modal visible={askUpgrade} transparent animationType={reduce ? "none" : "fade"} onRequestClose={() => {if(!purchasing)setAskUpgrade(false)}}>
@@ -204,7 +204,7 @@ export default function PurchaseMembershipScreen() {
     const isStudio = done === "studio";
     const payCopy = membershipOnlinePayCopy(payOutcome, active?.tier ?? null);
     return (
-      <Screen header={plate(plan.name, `${rupees(col.price)} a month`)}>
+      <Screen header={plate(plan.name, `${rupees(col.price)} for ${MEMBERSHIP_DURATION_DAYS} days`)}>
         <Notice
           title={isStudio ? "Pay at the studio to activate" : payCopy.title}
           body={isStudio ? undefined : payCopy.body}
@@ -227,11 +227,11 @@ export default function PurchaseMembershipScreen() {
 
   return (
     <Screen header={plate(plan.name, "Pay here, or at the studio")} bottomClearance={STEP_ROOM}
-      dock={<Dock step price={rupees(counted?.toPayPaise ?? plan.priceInPaise)} sub={counted ? "Today only" : "A month"}
+      dock={<Dock step price={rupees(counted?.toPayPaise ?? plan.priceInPaise)} sub={counted ? "Today only" : `${MEMBERSHIP_DURATION_DAYS} days`}
         other={{ label: "At studio", busy: purchasing && paymentAction === "cash", disabled: purchasing || friendWrong, onPress: () => void handlePurchase("cash") }}
         main={{ label: "Pay online", busy: purchasing && paymentAction === "razorpay_payment_link", disabled: purchasing || friendWrong, onPress: () => void handlePurchase("razorpay_payment_link") }} />}>
       {counted ? <Panel testID="counted-wash"><PanelRow object="wash" title="Today's wash counts" sub={`It is the first of your ${plan.includedWashes}, and ${washesWaiting(plan.includedWashes - 1)}. Pay today, or the full price applies.`} value={`- ${rupees(counted.paise)}`} /></Panel> : null}
-      <Section name="What you get each month"><PlanHolds plan={col} /></Section>
+      <Section name="What is included"><PlanHolds plan={col} /></Section>
       {newHere ? <Field label="A friend's code (optional)" value={friendText} onChangeText={setFriend} autoCapitalize="characters" placeholder="AD2K7QX" maxLength={12} {...(friendWrong ? { error: "That does not look like a code" } : {})} /> : null}
       <MembershipActivationTerms rollover={carryOverLine()} discounted={plan.discountPercent>0} late={clubWashLine(rules)}/>
       {error ? <Notice title="Purchase failed" body={error} /> : null}

@@ -10,14 +10,14 @@ const here = Astro.url.pathname.replace(/\/$/, "") || "/";
 const items = [
   { href: "/services", name: "Services", icon: "services" },
   { href: "/work", name: "Our work", icon: "picture" },
-  { href: "/studio", name: "The studio and how to find us", icon: "pin" },
+  { href: "/studio", name: "Studio", icon: "pin" },
 ] as const;
 const open = (href: string) => here === href || here.startsWith(`${href}/`);
 ---
 <header id="bar">
   <a class="ad" href="/" aria-label="AutoDeck, home" aria-current={here === "/" ? "page" : undefined} set:html={monogramSvg(site.ink, 38)} />
   <nav aria-label="Main">
-    {items.map((i) => <a href={i.href} aria-label={i.name} title={i.name} aria-current={open(i.href) ? "page" : undefined}><Icon name={i.icon} size={22} /></a>)}
+    {items.map((i) => <a href={i.href} aria-label={i.name} title={i.name} aria-current={open(i.href) ? "page" : undefined}><Icon name={i.icon} size={20} /><span>{i.name}</span></a>)}
   </nav>
   <a class="btn" data-app={bookPath} href={APP + bookPath}>Book</a>
 </header>
