@@ -6,17 +6,22 @@ import sharp from "sharp";
 export type Box = { x1: number; y1: number; x2: number; y2: number };
 export type Point = [number, number];
 export type Quad = [Point, Point, Point, Point];
-type Grey = (x: number, y: number) => number;
+type Light = (x: number, y: number) => number;
 
-/** The finder gives an upright box. The real plate leans with the car, so its top and bottom edges are looked for inside. */
-export function plateCorners(grey: Grey, box: Box): Quad {
+/** The finder gives an upright box. The real plate leans with the car, so its top and bottom edges are looked for inside.
+ *  Every way of measuring light is tried and the clearest edges win: a red plate on a black bumper hardly shows in plain grey. */
+export function plateCorners(lights: Light[], box: Box): Quad {
+  return lights.map((light) => cornersIn(light, box)).reduce((a, b) => (b.score > a.score ? b : a)).corners;
+}
+
+function cornersIn(light: Light, box: Box): { score: number; corners: Quad } {
   const W = 160, w = box.x2 - box.x1, s = W / w, pad = 0.22 * W, h = (box.y2 - box.y1) * s;
   const cols = Math.round(W + 2 * pad), rows = Math.round(h + 2 * pad), left = pad, mid = pad + W / 2, top = pad, bottom = pad + h;
   // A small picture of the plate and a little around it; each pixel is the average of what it covers.
   const n = Math.max(1, Math.min(6, Math.round(1 / s))), g = new Float32Array(cols * rows);
   for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
     let sum = 0;
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) sum += grey(box.x1 + (x - pad + (i + 0.5) / n) / s, box.y1 + (y - pad + (j + 0.5) / n) / s);
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) sum += light(box.x1 + (x - pad + (i + 0.5) / n) / s, box.y1 + (y - pad + (j + 0.5) / n) / s);
     g[y * cols + x] = sum / (n * n) / 255;
   }
   const at = Array.from({ length: 48 }, (_, i) => left + W * (0.04 + (0.92 * i) / 47));
@@ -46,7 +51,7 @@ export function plateCorners(grey: Grey, box: Box): Quad {
     if (up.score + down.score > pick.score && down.mean - up.mean > 0.3 * (h - 2 * rise)) pick = { score: up.score + down.score, up, down };
   }
   const back = (x: number, line: { mean: number; lean: number }): Point => [box.x1 + (x - pad) / s, box.y1 + (line.mean + line.lean * (x - mid) - pad) / s];
-  return [back(left, pick.up), back(left + W, pick.up), back(left + W, pick.down), back(left, pick.down)];
+  return { score: pick.score, corners: [back(left, pick.up), back(left + W, pick.up), back(left + W, pick.down), back(left, pick.down)] };
 }
 
 /** Maps picture points to plate points (0 to 1), so every pixel of the picture asks the plate for its colour. */

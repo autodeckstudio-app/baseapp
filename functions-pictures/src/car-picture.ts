@@ -144,8 +144,10 @@ export async function carPicture(photo: Buffer, tools: Tools): Promise<CarPictur
   for (const b of await findPlates(near, tools)) {
     const cx = Math.round((b.x1 + b.x2) / 2), cy = Math.round((b.y1 + b.y2) / 2);
     if (!(edge[cy * near.width + cx] > 128) || b.x2 - b.x1 < 30) continue;
-    const grey = (x: number, y: number) => { const i = (Math.min(near.height - 1, Math.max(0, Math.floor(y))) * near.width + Math.min(near.width - 1, Math.max(0, Math.floor(x)))) * 3; return near.data[i] * 0.299 + near.data[i + 1] * 0.587 + near.data[i + 2] * 0.114; };
-    await paintPlate(near.data, near.width, near.height, plateCorners(grey, b));
+    const at = (x: number, y: number) => (Math.min(near.height - 1, Math.max(0, Math.floor(y))) * near.width + Math.min(near.width - 1, Math.max(0, Math.floor(x)))) * 3;
+    const grey = (x: number, y: number) => { const i = at(x, y); return near.data[i] * 0.299 + near.data[i + 1] * 0.587 + near.data[i + 2] * 0.114; };
+    const strongest = (x: number, y: number) => { const i = at(x, y); return Math.max(near.data[i], near.data[i + 1], near.data[i + 2]); };
+    await paintPlate(near.data, near.width, near.height, plateCorners([grey, strongest], b));
     plate = true;
   }
   return { ok: true, plate, webp: await stand(near, edge) };

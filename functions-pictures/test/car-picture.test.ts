@@ -53,13 +53,19 @@ describe("the pieces", () => {
   });
   it("finds the lean of a plate inside its upright box", () => {
     const top = (x: number) => 100 + (x - 100) * 0.12, grey = (x: number, y: number) => (x > 100 && x < 420 && y > top(x) && y < top(x) + 80 ? 240 : 30);
-    const q = plateCorners(grey, { x1: 100, y1: 100, x2: 420, y2: 218 });
+    const q = plateCorners([grey], { x1: 100, y1: 100, x2: 420, y2: 218 });
     [[100, 100], [420, 138.4], [420, 218.4], [100, 180]].forEach(([x, y], i) => { expect(Math.abs(q[i][0] - x)).toBeLessThan(3); expect(Math.abs(q[i][1] - y)).toBeLessThan(6); });
   });
   it("finds a plate that leans steeply, on a car seen from its corner", () => {
     const top = (x: number) => 300 - (x - 100) * 0.8, grey = (x: number, y: number) => (x > 100 && x < 300 && y > top(x) && y < top(x) + 100 ? 235 : 40);
-    const q = plateCorners(grey, { x1: 100, y1: 140, x2: 300, y2: 400 });
+    const q = plateCorners([grey], { x1: 100, y1: 140, x2: 300, y2: 400 });
     [[100, 300], [300, 140], [300, 240], [100, 400]].forEach(([x, y], i) => { expect(Math.abs(q[i][0] - x)).toBeLessThan(3); expect(Math.abs(q[i][1] - y)).toBeLessThan(8); });
+  });
+  it("finds a red plate on a black bumper, and is not fooled by its lettering", () => {
+    const on = (y: number, plate: number, words: number, bumper: number) => (y > 100 && y < 200 ? (y > 130 && y < 170 ? words : plate) : bumper);
+    const inside = (light: (y: number) => number) => (x: number, y: number) => (x > 100 && x < 420 ? light(y) : 40);
+    const q = plateCorners([inside((y) => on(y, 62, 220, 40)), inside((y) => on(y, 200, 235, 40))], { x1: 100, y1: 100, x2: 420, y2: 200 });
+    [100, 100, 200, 200].forEach((y, i) => expect(Math.abs(q[i][1] - y)).toBeLessThan(6));
   });
   it("maps the four corners of the old plate to the four corners of ours", () => {
     const q: Quad = [[10, 20], [210, 40], [205, 95], [12, 70]], map = toPlate(q);
