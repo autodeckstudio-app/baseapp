@@ -73,6 +73,8 @@ export interface Vehicle {
   color: string;
   category: VehicleCategory | null; // used for service pricing; null if not yet set
   photoUrl: string | null;
+  /** The photo the picture maker was last asked about, so it is asked only once per photo. Server only. */
+  pictureAsked?: string;
   /** Storage path of the registration certificate (RC) photo. */
   rcPhotoUrl?: string | null;
   odometer: number | null; // km

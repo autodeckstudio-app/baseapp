@@ -9,6 +9,9 @@ cut out, standing in the AutoDeck studio, with the AutoDeck name on its number p
 3. The car's `photoUrl` moves to the new picture, only if that photo is still the car's photo. The first photo, which
    shows the real plate, is deleted.
 
+A photo from before this existed is sent here once, the first time its owner opens the car (`askForPicture` in
+`functions/src/lib/car-picture-ticket.ts`). Such a picture is never offered to other customers.
+
 A photo with no car, a very small car, or a car that runs out of the frame stays as it is.
 
 It lives apart from `functions` because its tools are large (about 230 MB of models, fetched while it is being built and
