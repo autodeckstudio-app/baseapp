@@ -77,3 +77,9 @@ test("old addresses still lead somewhere", () => {
   assert.equal(to("/store"), "/shop"); assert.equal(to("/visit"), "/#visit"); assert.equal(to("/services/paint-protection-film"), "/services/paint-protection");
   for (const r of cfg.redirects.filter((x) => x.destination.startsWith("/"))) { const [p, h] = r.destination.split("#"), f = at(`dist${p === "/" ? "" : p}/index.html`); assert(existsSync(f), r.source); if (h) assert(text(f).includes(`id="${h}"`), r.destination); }
 });
+test("a price that cannot be read sends people to the app, never a blank", () => {
+  const h = text(at("dist/services/index.html")), spots = [...h.matchAll(/<b[^>]*data-starts[^>]*>([^<]*)<\/b>/g)];
+  assert(spots.length >= 5);
+  assert(spots.every((m) => m[1] === "Check in app"));
+  assert.match(h, /data-price-retry[^>]*hidden/);
+});

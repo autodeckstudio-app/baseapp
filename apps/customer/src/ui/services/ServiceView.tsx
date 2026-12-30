@@ -11,7 +11,7 @@ import { needsFreeCheck } from "../../lib/service-cart";
 import { serviceManufacturerFacts } from "../../lib/service-manufacturer-facts";
 import { presentationCare, presentationScope } from "../../lib/service-presentation";
 import { servicePlacement, type ServicesPath } from "../../lib/services-navigation";
-import { AREAS, areaOf, asksForPrice, fitsOf, kindPath, headlineOf, kindWords, makerYears, monthlyLine, ofKinds, plainName, productName, protectsPaint, visitSteps } from "../../lib/services-area";
+import { AREAS, areaOf, asksForPrice, fitsOf, kindPath, headlineOf, kindWords, makerYears, ofKinds, plainName, productName, protectsPaint, visitSteps } from "../../lib/services-area";
 import { rupees, Screen } from "../kit";
 import { Panel, PanelRow, Section } from "../floor";
 import { ServiceReviewsRail } from "../service-detail-sections";
@@ -84,10 +84,10 @@ export function serviceDock(p: ServiceViewProps): { price: string | null; sub: s
   const leave: DockAction | null = cart.can(s) ? { label: inVisit ? "Remove" : "Add", onPress: () => cart.toggle(s) } : null;
   if (check || (inVisit && checks)) return { price: check && !others ? "Free check" : p.visit.total === null ? null : rupees(p.visit.total), sub: others ? "Repair priced after a free check" : "You see the price before any work", main: { label: "Choose a day", onPress: () => p.onVisit(inVisit ? cart.ids : [s.id]), disabled: p.visit.loading }, other: leave };
   if (p.visit.failed) return { price: null, sub: "The price did not load", main: { label: "Try again", onPress: p.visit.retry }, other: null };
-  const total = p.visit.total, month = monthlyLine(s, total ?? (count ? null : p.amount));
+  const total = p.visit.total;
   return {
     price: total === null ? p.menuPrice : rupees(total),
-    sub: count > 1 && inVisit ? `${count} services, one visit` : month ? month.replace(/^a/, "A") : p.car ? `For your ${p.car.model}` : null,
+    sub: count > 1 && inVisit ? `${count} services, one visit` : p.car ? `For your ${p.car.model}` : null,
     main: { label: p.supply === "order" ? "Order it" : "Pick a time", onPress: () => (inVisit && cart.state.scopeIssue ? p.onReview() : p.onBook(inVisit ? cart.ids : [s.id])), disabled: total === null },
     other: leave,
   };

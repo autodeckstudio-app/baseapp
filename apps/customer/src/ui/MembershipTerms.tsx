@@ -1,3 +1,4 @@
+import { MEMBERSHIP_DURATION_DAYS } from "@autodeck/core";
 import { Facts } from "./choices";
 import { Panel, PanelRow, Section } from "./floor";
 
@@ -17,7 +18,7 @@ export function MembershipUpgradeTerms({ tier, paysFullPrice, late }: { tier: st
 export function MembershipActivationTerms({ rollover, discounted = false, late }: { rollover?: string | null; discounted?: boolean; late: string }) {
   return <Section name="Before you pay" testID="when-benefits-start">
     <Panel>
-      <PanelRow object="club" title="Starts once your payment is confirmed" sub="Online is confirmed on its own. At the studio, pay the front desk." />
+      <PanelRow object="club" title={`${MEMBERSHIP_DURATION_DAYS} days, from when you pay`} sub="You pay once, online or at the front desk. It never renews by itself." />
       {rollover ? <PanelRow object="wash" title={rollover} /> : null}
       <PanelRow object="bookings" title="If you cancel late" sub={late} />
       {discounted ? <PanelRow object="gift" title="Your discount is taken off when you book" sub="On everything except washes" /> : null}

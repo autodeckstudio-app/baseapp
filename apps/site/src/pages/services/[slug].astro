@@ -28,11 +28,11 @@ const four = pagesOf("Protect"), protects = page.area === "Protect", next = SERV
     <div class="wrap"><h1>{page.title}</h1><p>{page.headline}. {page.line}</p><BookButton path={app} /></div></section>
   {protects && <nav class="wrap tabs" aria-label="Protection">{four.map((p) => <a href={`/services/${p.slug}`} aria-current={p === page ? "page" : undefined}>{p.name}</a>)}</nav>}
 
-  <section class="wrap block pair"><div><h2>Your choices</h2>{page.time && <p>{page.time}</p>}</div>
+  <section class="wrap block pair"><div><h2>Your choices</h2>{page.time && <p>{page.time}</p>}<button class="line" type="button" data-price-retry hidden>Retry prices</button></div>
     <div class="kinds" data-kinds>
       {kinds.map((k, i) => (
         <details class="kind" id={k} data-kind={k} open={i === 0}>
-          <summary class="opt"><span class="what"><h3>{SERVICE_WORDS[k].name}</h3><p>{SERVICE_WORDS[k].why}</p></span><b data-starts={k}></b><i class="fold" aria-hidden="true"></i></summary>
+          <summary class="opt"><span class="what"><h3>{SERVICE_WORDS[k].name}</h3><p>{SERVICE_WORDS[k].why}</p></span><b data-starts={k}>Check in app</b><i class="fold" aria-hidden="true"></i></summary>
           <div class="kind-in">
             {page.asks?.map((a) => <Option {...a} href={APP + app} app={app} />)}
             <div data-products></div>

@@ -40,7 +40,7 @@ export default function ServicesScreen() {
   const ownerNow = useRef(owner), turn = useRef(0);
   ownerNow.current = owner;
   // The last menu shows at once; a menu read for one account is never shown to the next.
-  const [menu, setMenu] = useState<{ owner: string | null; list: Service[] } | null>(() => { const list = peekCatalogue(); return list ? { owner, list } : null; });
+  const [menu, setMenu] = useState<{ owner: string | null; list: Service[] } | null>(() => { const list = peekCatalogue(); return list?.length ? { owner, list } : null; });
   const [failed, setFailed] = useState(false);
   const load = useCallback(async () => {
     const mine = ownerNow.current, n = ++turn.current;
@@ -82,7 +82,10 @@ export default function ServicesScreen() {
   const review = params.review === "1", dock = useVisitDock(visit, review);
   const picker = <CarPicker visible={carPicker} cars={cars.vehicles} selectedId={car?.id ?? null} onPick={cars.choose} onAdd={addCar} onClose={() => setCarPicker(false)} />;
   const trouble = failed ? <Panel><PanelRow title="The menu did not refresh" sub={all.length ? "This is the last one we have" : "Check your connection"} word="Try again" onPress={() => void load()} /></Panel> : null;
-  const waiting = !all.length && !failed ? <View accessibilityLabel="Loading" style={{ gap: 12 }}><Ghost height={44} radius={22} /><Ghost height={124} /><Ghost height={150} /></View> : null;
+  // A menu that came back with nothing in it says so. Only a menu still on its way shows as loading.
+  const loaded = menu !== null && menu.owner === owner;
+  const empty = loaded && !all.length && !failed ? <Panel><PanelRow title="No services right now" sub="Please try again in a while" word="Refresh" onPress={() => void load()} /></Panel> : null;
+  const waiting = !loaded && !failed ? <View accessibilityLabel="Loading" style={{ gap: 12 }}><Ghost height={44} radius={22} /><Ghost height={124} /><Ghost height={150} /></View> : null;
 
   if (review) return <>{picker}<Screen appBar="Services" onBack={() => (router.canGoBack() ? router.back() : visit.onMore())} scrollIdentity="visit" bottomClearance={dock ? DOCK_ROOM : 96} header={<HeadRow title="Your visit" sub="Nothing is booked or charged yet" object="bookings" />} dock={dock}>{trouble}{waiting ?? <ServicesVisit {...visit} />}</Screen></>;
 
@@ -95,7 +98,7 @@ export default function ServicesScreen() {
     };
     const film: AskRow[] = list.kinds.includes("film") && !path.brand ? PPF_CUSTOMER_OPTIONS.filter((o) => o.key !== "full_body").map((o) => ({ key: o.key, title: o.label, sub: null, onPress: () => help(`PPF: ${o.label}`) })) : [];
     const refs: AskRow[] = referenceChoices([...all], catalogueReferences()).filter((r) => { const at = referencePlacement(r); return at.home === list.home && at.family === list.family && (!path.brand || sameBrand(r.brand, path.brand)); }).map((r) => ({ key: r.key, title: r.name, sub: r.brand || null, onPress: () => router.push({ pathname: "/(tabs)/catalogue/enquiry", params: { id: r.key } }) }));
-    return <Screen appBar="Services" onBack={back} scrollIdentity={here} header={<HeadRow title={path.brand ?? list.title} sub={path.brand && list.family === protectionLevel(view.level).name ? `${protectionLevel(view.level).long}, lowest price first` : "Lowest price first"} object={list.object} />} bottomClearance={bar ? 150 : 96} dock={bar}>{trouble}{waiting ?? <ServicesList key={here} p={p} list={list} brand={path.brand} asks={[...film, ...refs]} />}</Screen>;
+    return <Screen appBar="Services" onBack={back} scrollIdentity={here} header={<HeadRow title={path.brand ?? list.title} sub={path.brand && list.family === protectionLevel(view.level).name ? `${protectionLevel(view.level).long}, lowest price first` : "Lowest price first"} object={list.object} />} bottomClearance={bar ? 150 : 96} dock={bar}>{trouble}{waiting ?? empty ?? <ServicesList key={here} p={p} list={list} brand={path.brand} asks={[...film, ...refs]} />}</Screen>;
   }
   const now = { ...view, level: level ?? view.level };
   const search = <Pressable accessibilityRole="button" accessibilityLabel="Search services" onPress={() => router.navigate("/(tabs)/search")} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center", ...(guest ? { marginRight: 8 } : {}) }}><NavIcon name="search" size={22} color={stage.onNight} cut={stage.night} /></Pressable>;
@@ -103,7 +106,7 @@ export default function ServicesScreen() {
     scene={({ bar: top, gutter }) => <ServicesAreaScene view={now} look={look} waiting={cars.waiting} tried={tried} gutter={gutter} bar={top} onArea={toArea} onTry={setTried} onSide={besideCar(cars.vehicles, car?.id, cars.choose)} />}>
     {trouble}
     {guest ? <Panel testID="guest-bar"><PanelRow object="club" title="Starting prices" sub="Sign in for your car’s price" word="Sign in" onPress={() => requireSignIn(router)} /></Panel> : null}
-    {waiting ?? <ServicesArea p={p} view={now} car={guest ? null : car?.model || null} paint={paint} colour={car?.color ?? null}
+    {waiting ?? empty ?? <ServicesArea p={p} view={now} car={guest ? null : car?.model || null} paint={paint} colour={car?.color ?? null}
       onLevel={setLevel} onArea={toArea} onClub={() => router.navigate("/(tabs)/membership")}
       onTell={() => { const s = checkupService(all); if (s) router.push({ pathname: "/(tabs)/checkup", params: { serviceId: s.id } }); else { const check = all.find(needsFreeCheck); if (check) router.push({ pathname: "/(tabs)/visit", params: { services: check.id } }); else help("Garage check-up"); } }} />}
   </Screen>;
