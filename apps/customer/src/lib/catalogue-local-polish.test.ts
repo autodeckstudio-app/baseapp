@@ -2,7 +2,7 @@ import { describe,it,expect } from 'vitest';
 import fs from 'node:fs';
 describe('unified local navigation spacing',()=>{
  const read=(p:string)=>fs.readFileSync(new URL(p,import.meta.url),'utf8');
- it('one shared safe-area bottom reserve replaces nested100px fillers',()=>{expect(read('../ui/floor.tsx')).toContain('env(safe-area-inset-bottom)');expect(read('../ui/kit.tsx')).toContain('bottom={bottomClearance}');expect(read('../ui/HomeScene.tsx')).not.toContain('paddingBottom: 100');expect(read('../app/(tabs)/garage/index.tsx')).not.toContain('paddingBottom: 100');});
+ it('one shared safe-area bottom reserve replaces nested100px fillers',()=>{expect(read('../ui/floor.tsx')).toContain('env(safe-area-inset-bottom)');expect(read('../ui/kit.tsx')).toContain('bottom={bottomClearance + (Platform.OS === "web" ? 0 : safeInsets?.bottom ?? 0)}');expect(read('../ui/HomeScene.tsx')).not.toContain('paddingBottom: 100');expect(read('../app/(tabs)/garage/index.tsx')).not.toContain('paddingBottom: 100');});
  
  it('the one gifts page preserves the native gift gates',()=>{const gifts=read('../app/(tabs)/gifts.tsx');expect(gifts).toContain('NATIVE_GIFT_PAYMENT_ENABLED');expect(gifts).toContain('if (!GIFT_LIVE)');});
 });
