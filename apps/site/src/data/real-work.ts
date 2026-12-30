@@ -24,6 +24,6 @@ export const JOBS: readonly Job[] = [
   { id: "service", car: "Kia", did: "Service, with a new air filter", href: "/services/garage", shots: [
     { file: "air-old", alt: "Air filter grey with dust, held over the open engine bay", note: "what came out" }, { file: "air-new", alt: "Clean white air filter before it goes in", note: "what went in" }] },
   { id: "roof", car: "Volkswagen Virtus", did: "Gloss black film for the roof", href: "/services/modifications", shots: [
-    { file: "roof", alt: "White Volkswagen Virtus in the studio with a roll of gloss black film beside it" }] },
+    { file: "roof", alt: "White Volkswagen Virtus in the studio, its roof and mirrors in gloss black" }] },
 ];
 export const jobOf = (id: string): Job => JOBS.find((j) => j.id === id)!;

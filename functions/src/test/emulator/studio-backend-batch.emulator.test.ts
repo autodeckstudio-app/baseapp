@@ -508,6 +508,9 @@ describe("inspection photos — addPhotos path validation", () => {
     await ready();
     now = (await jobRef.get()).data() as ServiceJob;
     expect(now.readyPhoto?.path).toBe(after);
+    // The car has no picture yet, so this photo is on its way to become one.
+    const ticket = (await db.collection(COLLECTIONS.carPictures()).where("vehicleId", "==", now.vehicleId).get()).docs.map((d) => d.data());
+    expect(ticket).toEqual([expect.objectContaining({ tenantId: TENANT_A, path: after, ready: { jobId: job.id, ownerId: customerId } })]);
     await jobRef.update({ status: "DELIVERED" });
     await expectErr(save({ odometer: 5 }), "failed-precondition", "closed");
   }, 30000);

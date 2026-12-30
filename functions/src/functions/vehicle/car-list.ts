@@ -2,6 +2,8 @@
 // then on every app and the server offer it like any other car, with its size.
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
+import { getStorage } from "firebase-admin/storage";
+import { logger } from "firebase-functions/v2";
 import { CAR_PAINTS, STAFF_SEGMENTS, carPaint, findCarModel, squashCar, type CarAddition, type CarRequest, type Vehicle } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { extractUser, assertRole, assertTenant } from "../../middleware/auth.js";
@@ -11,6 +13,7 @@ import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import { decideCarRequestSchema, getCarListSchema, getCarRequestsSchema } from "../../schemas/car-list.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 import { forgetAddedCars, loadAddedCars } from "../../lib/car-list.js";
+import { sharedPicturePath } from "../../lib/car-picture-ticket.js";
 
 const options = { region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() } as const;
 type Stored = CarRequest & { tenantId: string; status: "new" | "added" | "ignored"; sizedByCustomer?: string[] };
@@ -31,8 +34,8 @@ export const getCarRequests = onCall(options, async (request): Promise<{ request
   validate(getCarRequestsSchema, request.data ?? {});
   await enforceRateLimit(subjectFrom(user), "carList.read");
   const rows = await getFirestore().collection(COLLECTIONS.carRequests()).where("tenantId", "==", user.claims.tenantId).where("status", "==", "new").limit(200).get();
-  const requests = rows.docs.map((d) => d.data() as Stored).map(({ id, kind, make, model, colour, sizeKey, times, firstSeenAt }): CarRequest =>
-    ({ id, kind, make, model, ...(colour ? { colour, paint: carPaint(colour) } : {}), sizeKey, times, firstSeenAt }));
+  const requests = rows.docs.map((d) => d.data() as Stored).map(({ id, kind, make, model, colour, paint, year, sizeKey, times, firstSeenAt }): CarRequest =>
+    ({ id, kind, make, model, ...(colour ? { colour, paint: carPaint(colour) } : {}), ...(kind === "picture" && paint && year ? { paint, year } : {}), sizeKey, times, firstSeenAt }));
   return { requests: requests.sort((a, b) => b.times - a.times || a.firstSeenAt.localeCompare(b.firstSeenAt)) };
 });
 
@@ -56,7 +59,8 @@ export const decideCarRequest = onCall(options, async (request): Promise<{ id: s
       return fixed;
     };
     if (data.decision === "ignore") return close("ignored", null, 0);
-    if ((data.decision === "add_car") !== (row.kind === "car")) throw new HttpsError("invalid-argument", "This answer does not fit. Refresh and try again.");
+    if (data.decision !== `add_${row.kind}`) throw new HttpsError("invalid-argument", "This answer does not fit. Refresh and try again.");
+    if (data.decision === "add_picture") return close("added", { kind: "picture", id: row.id, make: row.make, model: row.model, year: row.year!, paint: row.paint! }, 0);
     if (data.decision === "add_colour") return close("added", { kind: "colour", make: row.make, model: row.model, colour: data.colour, paint: CAR_PAINTS.find((p) => p === data.paint) ?? "silver" }, 0);
 
     // The right spelling may be a car we already know: then its own name and size count.
@@ -78,5 +82,7 @@ export const decideCarRequest = onCall(options, async (request): Promise<{ id: s
     return close("added", added, fixed);
   });
   forgetAddedCars();
+  // A picture nobody will see is not kept.
+  if (data.decision === "ignore") await getStorage().bucket().file(sharedPicturePath(user.claims.tenantId, data.id)).delete({ ignoreNotFound: true }).catch((error: unknown) => logger.warn("car-list: picture not removed", { id: data.id, error: String(error) }));
   return { id: data.id, sizesFixed };
 });

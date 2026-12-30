@@ -1,3 +1,4 @@
+vi.mock("../../lib/vehicle-service", () => ({}));
 vi.mock('../../lib/service-quote',()=>({getServiceQuotes:async()=>({quotes:[],limited:false,nextCursor:null})}));vi.mock("../../ui/ClubToday",()=>({ClubToday:()=>null}));
 
 vi.mock('../../hooks/useCataloguePublication',()=>({useCataloguePublication:(cb:any)=>{h.publication=cb;return 0}}));

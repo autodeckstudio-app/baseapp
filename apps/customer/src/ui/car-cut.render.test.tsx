@@ -1,9 +1,12 @@
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { beforeEach, expect, it, vi } from "vitest";
 
-const read = vi.hoisted(() => vi.fn());
-vi.mock("../lib/vehicle-service", () => ({ resolveVehiclePhotoUrl: read }));
+const { read, shared } = vi.hoisted(() => ({ read: vi.fn(), shared: vi.fn() }));
+vi.mock("../lib/vehicle-service", () => ({ resolveVehiclePhotoUrl: read, sharedCarUrl: shared }));
+import type { Vehicle } from "@autodeck/core";
+import { connectCarList } from "@autodeck/ui/car-list";
 import { carCut } from "./car-cut";
+import { CarMark } from "./CarMark";
 import { CarInDark } from "./CarStage";
 import { VisitScene } from "./VisitScene";
 
@@ -40,4 +43,16 @@ it("a visit keeps the same real car from work to ready", async () => {
     const all = pics(await show(<VisitScene picture={picture} look="punch-white" cut={carCut(seltos)} gutter={16} title="x" />));
     expect(new Set(all), picture).toEqual(new Set(["/cars/real/kia-seltos-white.webp"]));
   }
+});
+
+it("a car we have no photo of gets the shared picture of the same car, once the list is in", async () => {
+  connectCarList(async () => [{ kind: "picture", id: "p1", make: "Hyundai", model: "Creta", year: 2022, paint: "white" }]);
+  shared.mockResolvedValue("https://files/shared.webp");
+  const creta = { id: "v", make: "Hyundai", model: "Creta", year: 2022, color: "Polar White", photoUrl: null } as unknown as Vehicle;
+  const r = await show(<><CarMark car={creta} /><CarMark car={{ ...creta, color: "Titan Grey" }} /></>);
+  expect(shared).toHaveBeenCalledWith("p1");
+  expect(pics(r)).toEqual(["https://files/shared.webp", expect.stringMatching(/^\/cars\/.*side\.webp$/)]);
+  // A picture that cannot be read never leaves the row empty.
+  shared.mockRejectedValue(new Error("offline"));
+  expect(pics(await show(<CarMark car={creta} />))[0]).toMatch(/^\/cars\/.*side\.webp$/);
 });

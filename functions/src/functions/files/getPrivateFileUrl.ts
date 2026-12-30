@@ -17,10 +17,11 @@ import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 import { requireCustomerDocId } from "../../lib/customer-identity.js";
 
+import { sharedPicturePath } from "../../lib/car-picture-ticket.js";
 import { assertPhotoProvenance } from "../../lib/photo-provenance.js";
 
 const schema = z.object({
-  kind: z.enum(["paper", "license", "vehiclePhoto", "inspectionPhoto", "carPhoto", "visitPhoto"]),
+  kind: z.enum(["paper", "license", "vehiclePhoto", "inspectionPhoto", "carPhoto", "visitPhoto", "sharedCar"]),
   id: z.string().min(1).max(120),
   path: z.string().min(1).max(300).optional(),
 }).strict();
@@ -65,6 +66,13 @@ export const getPrivateFileUrl = onCall({ region: "asia-south1", invoker: "publi
   if (data.kind === "inspectionPhoto" || data.kind === "carPhoto") {
     await assertInspectionRead();
     path = data.path ?? null;
+  } else if (data.kind === "sharedCar") {
+    // A studio picture with our plate and no names: every customer once the office said yes, the office before that.
+    const row = (await db.collection(COLLECTIONS.carRequests()).doc(data.id).get()).data() as { tenantId: string; kind: string; status: string } | undefined;
+    if (!row || row.kind !== "picture") throw new HttpsError("not-found", "Picture not found.");
+    assertTenant(user, row.tenantId);
+    if (row.status !== "added" && user.claims.role !== "admin") throw new HttpsError("permission-denied", "This picture is not shared.");
+    path = sharedPicturePath(row.tenantId, data.id);
   } else if (data.kind === "visitPhoto") {
     // The photo a customer sent with a planned visit: that customer and the studio they booked.
     const row = (await db.collection(VISIT_REQUESTS).doc(data.id).get()).data() as { tenantId: string; studioId: string; customerId: string; photo?: string | null } | undefined;

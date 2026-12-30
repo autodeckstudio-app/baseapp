@@ -10,6 +10,8 @@ import { validate } from "../../middleware/validate.js";
 import { writeAuditLog } from "../../middleware/audit.js";
 import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import { issueCarPhotoUploadUrlSchema, saveCarArrivalSchema, saveCarReadyPhotoSchema } from "../../schemas/job.js";
+import { readyAddedCars } from "../../lib/car-list.js";
+import { pictureTicket } from "../../lib/car-picture-ticket.js";
 import { assertPhotoPaths, assertPhotosUploaded, issueJobPhotoUpload, jobPhotoPrefix } from "../../lib/private-photos.js";
 
 const options = { region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() };
@@ -81,12 +83,18 @@ export const saveCarReadyPhoto = onCall(options, async (request) => {
   const first = readJob(user, await ref.get());
   assertPhotoPaths([data.photo], jobPhotoPrefix(first.tenantId, first.id));
   await assertPhotosUploaded([data.photo], first.customerId);
+  await readyAddedCars(db, first.tenantId);
   return db.runTransaction(async (tx) => {
     const job = readJob(user, await tx.get(ref));
     if (!READY.includes(job.status)) throw new HttpsError("failed-precondition", "Add this photo once the work is done.");
+    const car = (await tx.get(db.collection(COLLECTIONS.vehicles()).doc(job.vehicleId))).data() as Vehicle | undefined;
     const updatedAt = laterThan(job.updatedAt);
     const readyPhoto = { at: updatedAt, path: data.photo };
     tx.update(ref, { readyPhoto, updatedAt });
+    // A car without a picture gets this one, clean and finished. The photo itself stays with the visit.
+    if (car && !car.photoUrl && !car.deletedAt && car.tenantId === job.tenantId && car.ownerId === job.customerId) {
+      tx.create(db.collection(COLLECTIONS.carPictures()).doc(), pictureTicket({ ...car, id: job.vehicleId }, data.photo, { jobId: job.id }));
+    }
     writeAuditLog(tx, { action: "job.ready_photo_saved", entityType: "ServiceJob", entityId: job.id, user, studioId: job.studioId, before: { photo: Boolean(job.readyPhoto) }, after: { photo: true } });
     return { readyPhoto, updatedAt };
   });

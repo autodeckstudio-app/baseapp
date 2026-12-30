@@ -90,7 +90,7 @@ export function needsYou({ counts: c, ready, refundsOwedText, garageQuote }: Wai
       !!q.ordersToDo && { title: `${n(q.ordersToDo, "order", "orders")} for you`, sub: "To order, late or not available", href: "/orders", action: "Order", now: true },
       !!q.stockLow && { title: `${n(q.stockLow, "product", "products")} running low`, sub: "Film and coatings", href: "/orders?show=stock", action: "Restock" },
       !!c.lowStock && { title: `${n(c.lowStock, "item", "items")} running low`, href: "/store?show=workshop", action: "Restock" },
-      !!q.carsToList && { title: `${n(q.carsToList, "new car name", "new car names")} to add`, panel: "cars", action: "Check" },
+      !!q.carsToList && { title: `${n(q.carsToList, "new car", "new cars")} to add`, panel: "cars", action: "Check" },
     ]),
   ].filter((g) => g.needs.length > 0);
 }

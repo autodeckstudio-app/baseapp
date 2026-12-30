@@ -173,6 +173,7 @@ button.of-row { cursor: pointer; }
 .of-go, button.of-go[type] { flex: 1; min-height: 44px; border: 0; border-radius: 22px; display: grid; place-items: center; background: var(--of-ink); color: var(--of-on-ink); font: 600 14px/1 var(--ad-font-body), sans-serif; text-decoration: none; cursor: pointer; }
 button.of-go[type]:hover:not(:disabled) { background: var(--of-ink); }
 .of-paint { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; } .of-paint:not(:has(.of-car)) { grid-template-columns: minmax(0, 1fr); } .of-paint .of-car { width: 92px; }
+.of-shared-car { aspect-ratio: 4 / 3; border-radius: 12px; background: linear-gradient(var(--of-card), var(--of-line)); overflow: hidden; } .of-shared-car img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .of-back > :not(:first-child) { margin-top: 10px; }
 .of-pair--dates { grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); }
 .of-head { display: flex; align-items: center; gap: 14px; } .of-head > div { flex: 1 1 0; min-width: 0; } .of-head h1 { margin: 0; font: 700 19px/1.2 var(--ad-font-display), sans-serif; letter-spacing: -.2px; overflow-wrap: anywhere; } .of-head p { margin: 0; color: var(--of-soft); }

@@ -1,0 +1,18 @@
+[
+ {"id": "mahindra-thar", "make": "Mahindra", "models": ["Thar"], "from": 2020, "paints": ["white", "silver", "grey", "black", "red", "blue", "green"], "how": "red", "keep": [[[185, 410]], [[340, 210]], [[850, 180]]], "photo": {}},
+ {"id": "hyundai-tucson", "make": "Hyundai", "models": ["Tucson"], "from": 2022, "paints": ["white", "silver", "grey", "black", "red", "blue"], "how": "red", "keep": [[[80, 435]]], "photo": {}},
+ {"id": "maruti-suzuki-swift", "make": "Maruti Suzuki", "models": ["Swift"], "from": 2024, "paints": ["white", "silver", "grey", "red", "blue", "orange"], "how": "white", "keep": [[[430, 150], [330, 170]], [[720, 140], [730, 300, 0]], [[820, 140]], [[890, 130]], [[585, 470]], [[530, 440], [550, 560]], [[940, 380]], [[920, 440]], [[440, 330]], [[40, 310]], [[180, 380], [180, 420]], [[180, 310]], [[415, 455]], [[38, 420]], [[605, 125]]], "photo": {"title": "Suzuki Swift GL+ (IV) – f 04122026", "by": "© M 93", "licence": "CC BY-SA 3.0 de", "page": "https://commons.wikimedia.org/wiki/File:Suzuki_Swift_GL%2B_(IV)_%E2%80%93_f_04122026.jpg"}},
+ {"id": "mahindra-scorpio-n", "make": "Mahindra", "models": ["Scorpio N"], "from": 2022, "paints": ["white"], "how": "white", "photo": {}},
+ {"id": "toyota-fortuner", "make": "Toyota", "models": ["Fortuner"], "from": 2016, "to": 2020, "paints": ["white"], "how": "white", "photo": {}},
+ {"id": "hyundai-verna", "make": "Hyundai", "models": ["Verna"], "from": 2020, "to": 2022, "paints": ["white"], "how": "white", "photo": {}},
+ {"id": "kia-carnival", "make": "Kia", "models": ["Carnival"], "from": 2024, "paints": ["black"], "how": "black", "photo": {}},
+ {"id": "skoda-superb", "make": "Skoda", "models": ["Superb"], "from": 2020, "to": 2023, "paints": ["grey"], "how": "grey", "photo": {}},
+ {"id": "land-rover-defender", "make": "Land Rover", "models": ["Defender"], "from": 2020, "paints": ["grey"], "how": "grey", "photo": {}},
+ {"id": "range-rover-evoque", "make": "Land Rover", "models": ["Range Rover Evoque"], "from": 2011, "to": 2015, "paints": ["red"], "how": "red", "photo": {}},
+ {"id": "bmw-3-series", "make": "BMW", "models": ["3 Series"], "from": 2019, "to": 2022, "paints": ["blue"], "how": "blue", "photo": {}},
+ {"id": "bmw-x5", "make": "BMW", "models": ["X5"], "from": 2019, "to": 2023, "paints": ["black"], "how": "black", "photo": {}},
+ {"id": "mercedes-e-class", "make": "Mercedes-Benz", "models": ["E-Class"], "from": 2024, "paints": ["grey"], "how": "grey", "photo": {}},
+ {"id": "audi-q3", "make": "Audi", "models": ["Q3"], "from": 2015, "to": 2019, "paints": ["silver"], "how": "silver", "photo": {}},
+ {"id": "audi-a5", "make": "Audi", "models": ["A5"], "from": 2017, "to": 2020, "paints": ["white"], "how": "white", "photo": {}},
+ {"id": "kia-seltos", "make": "Kia", "models": ["Seltos"], "from": 2023, "paints": ["white", "silver", "grey", "black", "red", "blue"], "how": "white", "photo": {}}
+]

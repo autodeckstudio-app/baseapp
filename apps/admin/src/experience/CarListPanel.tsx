@@ -1,10 +1,10 @@
 "use client";
 
 // "Other": cars and colours typed by hand, from any app. Put the spelling and size right once, tap Add, and every
-// app offers it from then on.
+// app offers it from then on. A customer's studio picture waits here too, for a car we have no picture of.
 import { useEffect, useState } from "react";
 import { carLook, CAR_PAINTS, STAFF_SEGMENTS, findCarModel, type CarPaint, type CarRequest } from "@autodeck/core";
-import { decideCarRequest, getCarRequests, type CarDecision } from "../lib/car-list";
+import { decideCarRequest, getCarRequests, sharedCarUrl, type CarDecision } from "../lib/car-list";
 import { SidePanel } from "./SidePanel";
 import { CarPic, Note } from "./office-kit";
 
@@ -59,6 +59,33 @@ function Asked({ row, onDone }: { row: CarRequest; onDone: () => void }) {
   );
 }
 
+/** One tap: everyone with the same model and colour sees this picture until they add their own. */
+function Picture({ row, onDone }: { row: CarRequest; onDone: () => void }) {
+  const [src, setSrc] = useState<string | null>(null), [busy, setBusy] = useState(false), [problem, setProblem] = useState("");
+  useEffect(() => {
+    let live = true;
+    sharedCarUrl(row.id).then((url) => { if (live) setSrc(url); }, () => { if (live) setProblem("The picture did not load. Close this and try again."); });
+    return () => { live = false; };
+  }, [row.id]);
+  async function send(decision: "add_picture" | "ignore") {
+    setBusy(true); setProblem("");
+    try { await decideCarRequest({ id: row.id, decision }); onDone(); }
+    catch (e) { setProblem(e instanceof Error && e.message ? e.message : "That was not saved. Try again."); setBusy(false); }
+  }
+  const name = `${row.make} ${row.model}`;
+  return (
+    <div className="of-card of-answer" role="group" aria-label={`Picture of ${name}`}>
+      <b>{name}</b><small>{`${row.year}, ${row.paint}. For everyone with this car, until they add their own.`}</small>
+      <div className="of-shared-car">{src ? <img src={src} alt={`${name} in ${row.paint}`} /> : null}</div>
+      <div className="of-reach">
+        <button type="button" disabled={busy} onClick={() => void send("ignore")}>Not needed</button>
+        <button type="button" data-main disabled={busy || !src} onClick={() => void send("add_picture")}>{busy ? "Saving" : "Use picture"}</button>
+      </div>
+      {problem ? <p role="alert" className="of-error">{problem}</p> : null}
+    </div>
+  );
+}
+
 export function CarListPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [rows, setRows] = useState<CarRequest[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -73,8 +100,11 @@ export function CarListPanel({ open, onClose }: { open: boolean; onClose: () => 
     <SidePanel open={open} title="New cars to add" sub="Every app offers what you add" onClose={onClose}>
       {failed ? <div role="alert"><Note title="Could not load the list">Close this and try again.</Note></div>
         : !rows ? <p role="status">Loading</p>
-        : rows.length ? rows.map((r) => <Asked key={r.id} row={r} onDone={() => setRows((all) => all?.filter((x) => x.id !== r.id) ?? null)} />)
-        : <Note title="All added">New cars typed by hand show up here.</Note>}
+        : rows.length ? rows.map((r) => {
+          const Row = r.kind === "picture" ? Picture : Asked;
+          return <Row key={r.id} row={r} onDone={() => setRows((all) => all?.filter((x) => x.id !== r.id) ?? null)} />;
+        })
+        : <Note title="All added">New cars and car pictures show up here.</Note>}
     </SidePanel>
   );
 }

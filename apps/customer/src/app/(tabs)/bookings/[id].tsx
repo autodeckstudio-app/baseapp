@@ -72,7 +72,7 @@ import { problemHref, tellUsBy } from "../../../lib/problem-report";
 import { readyHero } from "../../../lib/ready-hero";
 import { peekVisit, rememberVisits, visitOwner } from "../../../lib/visit-snapshot";
 import { QuickTrack } from "../../../ui/QuickTrack";
-import { carCut } from "../../../ui/car-cut";
+import { carCut, useSharedPictures } from "../../../ui/car-cut";
 import { CoverPull, VisitScene, type CoverHandle } from "../../../ui/VisitScene";
 import { Panel, PanelRow, Section } from "../../../ui/floor";
 import { PAY_TO_KEEP, dayWords } from "../../../lib/home-stage";
@@ -266,6 +266,7 @@ export default function BookingDetailScreen() {
   const resumeEpoch=resumeLatest.current.epoch;
   async function resumePayment(){if(resumeLatest.current.epoch!==resumeEpoch||!resumeLatest.current.allowed||mockWriteBlocked()||resumeLock.current||payingNow||!resumeAllowed||!payment)return;resumeLock.current=true;const generation=paymentGeneration.current;setPayingNow(true);setActionError(null);try{const outcome=await payWithPaymentLink(payment.id,payment.paymentUrl??null,{webSameTab:true});if(generation===paymentGeneration.current){if(outcome==='pending')setAwaitingLinkId(payment.id);setActionError(outcome==='paid'?null:EXISTING_PAYMENT_PENDING);}}catch{if(generation===paymentGeneration.current)setActionError(EXISTING_PAYMENT_OPEN_FAILED);}finally{if(generation===paymentGeneration.current){resumeLock.current=false;setPayingNow(false)}}}
   const [car, setCar] = useState<Vehicle | null>(null);
+  useSharedPictures([car ?? booking?.vehicleSnapshot]);
   useEffect(() => {
     setCar(null);if (authB.status !== "ready" || !booking||!ownerVerified) return;let alive=true;
     const stop=listenToMyVehicles(booking.customerId, authB.claims.tenantId, (vs) => {if(alive)setCar(vs.find((v) => v.id === booking.vehicleId) ?? null)}, () => {});return()=>{alive=false;stop()};

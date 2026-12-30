@@ -27,7 +27,7 @@ import { listenToVehiclePapers, type MyPaper } from "../../../lib/paper-service"
 import {customerErrorCopy} from '../../../lib/server-error';
 import { MyCarsScene, MyCarsView, carSub } from "../../../ui/MyCarsView";
 import { CarPicker } from "../../../ui/CarPicker";
-import { carCut } from "../../../ui/car-cut";
+import { carCut, useSharedPictures } from "../../../ui/car-cut";
 import { ShowOff } from "../../../ui/ShowOff";
 import { besideCar, comingUp, paperRows } from "../../../lib/my-cars";
 import { carLine } from "../../../lib/car-line";
@@ -103,6 +103,7 @@ export default function GarageScreen() {
   // The car chosen anywhere in the app; a choice that is not one of these cars is ignored.
   const car = list.find((v) => v.id === preferred) ?? list[0] ?? null;
   const carId = car?.id ?? null;
+  useSharedPictures([car]);
   const [warranties, setWarranties] = useState<Warranty[]>([]);
   useEffect(() => {
     setWarranties([]);

@@ -44,7 +44,7 @@ import { visitServices, visitTitle, visitAlso } from "../../../lib/visit-service
 import type { Invoice } from "@autodeck/core";
 import { Button, Loading, Notice, PageHeader, Screen, T, rupees } from "../../../ui/kit";
 import { MoreLine, Panel, PanelRow, Section, Ticket } from "../../../ui/floor";
-import { carCut } from "../../../ui/car-cut";
+import { carCut, useSharedPictures } from "../../../ui/car-cut";
 import { VisitScene } from "../../../ui/VisitScene";
 import { PAY_TO_KEEP, dayWords, waitsForPay } from "../../../lib/home-stage";
 import { lightReached, minutesLeft } from "../../../lib/visit-stage";
@@ -73,6 +73,7 @@ export default function BookingsScreen() {
   const cancelLock=useRef(false),loadVersion=useRef(0);
   const [cancelError, setCancelError] = useState<string | null>(null);
   const [cars, setCars] = useState<Record<string, Vehicle>>({});
+  useSharedPictures(Object.values(cars));
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [extraNames, setExtraNames] = useState<Record<string, string>>({});
   const [svcs, setSvcs] = useState<Record<string, Service>>({});

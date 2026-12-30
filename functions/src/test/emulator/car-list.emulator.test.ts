@@ -4,7 +4,8 @@ import { getFirestore } from "firebase-admin/firestore";
 import { setAddedCars } from "@autodeck/core";
 import { createVehicle } from "../../functions/vehicle/createVehicle.js";
 import { decideCarRequest, getCarList, getCarRequests } from "../../functions/vehicle/car-list.js";
-import { forgetAddedCars } from "../../lib/car-list.js";
+import { getPrivateFileUrl } from "../../functions/files/getPrivateFileUrl.js";
+import { carRequestId, forgetAddedCars } from "../../lib/car-list.js";
 
 const db = getFirestore();
 beforeAll(() => { if (!process.env["FIRESTORE_EMULATOR_HOST"] || !process.env["GCLOUD_PROJECT"]?.startsWith("demo-")) throw new Error("demo emulator required"); });
@@ -66,4 +67,23 @@ it("only the office decides, only in its own studio group, and a bad answer chan
   expect(await waiting(t)).toHaveLength(1);
   await call(decideCarRequest, "admin", t, { decision: "ignore", id: row!.id }); await add(t, {});
   expect(await waiting(t)).toEqual([]);
+});
+
+it("a shared picture opens for customers only after the office said yes, and carries nothing about the owner", async () => {
+  const t = tenant(), id = carRequestId(t, "picture", "Hyundai", "Creta", "2022", "white");
+  const row = { id, tenantId: t, status: "new", kind: "picture", make: "Hyundai", model: "Creta", year: 2022, paint: "white", sizeKey: null, times: 1, firstSeenAt: "2026-12-30T00:00:00.000Z" };
+  await db.doc(`carRequests/${id}`).set(row);
+  const open = async (role: string, tenantId = t) => {
+    const uid = `cl-open-${n++}`;
+    if (role === "customer") await db.doc(`customers/${uid}`).set({ id: uid, authUid: uid, tenantId, deletedAt: null });
+    return (getPrivateFileUrl as unknown as Fn).run({ data: { kind: "sharedCar", id }, auth: { uid, token: { role, tenantId, studioId: role === "studio" ? "s" : null } }, rawRequest: {} } as never);
+  };
+  await expect(open("customer")).rejects.toThrow("not shared"); await expect(open("studio")).rejects.toThrow("not shared");
+  expect(await waiting(t)).toEqual([expect.objectContaining({ kind: "picture", year: 2022, paint: "white" })]);
+  await expect(call(decideCarRequest, "admin", t, { decision: "add_car", id, make: "A", model: "B", sizeKey: "suv" })).rejects.toThrow("does not fit");
+  await call(decideCarRequest, "admin", t, { decision: "add_picture", id });
+  expect(await call(getCarList, "customer", t)).toEqual({ added: [{ kind: "picture", id, make: "Hyundai", model: "Creta", year: 2022, paint: "white" }] });
+  await expect(open("customer", tenant())).rejects.toMatchObject({ code: "permission-denied" });
+  // Allowed now: it gets as far as the file, which this test never stored.
+  await expect(open("customer")).rejects.toThrow("The stored file is gone.");
 });
