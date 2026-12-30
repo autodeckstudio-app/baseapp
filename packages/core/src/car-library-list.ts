@@ -13,6 +13,7 @@ export const library: ReadonlyArray<readonly [id: string, make: string, models: 
   ["land-rover-defender", "Land Rover", "Defender", 2020, 0, "grey"],
   ["mahindra-scorpio-n", "Mahindra", "Scorpio N", 2022, 0, "white"],
   ["mahindra-thar", "Mahindra", "Thar", 2020, 0, "white silver grey black red blue green"],
+  ["maruti-suzuki-fronx", "Maruti Suzuki", "Fronx", 2023, 0, "white silver grey black red blue"],
   ["maruti-suzuki-swift", "Maruti Suzuki", "Swift", 2024, 0, "white silver grey red blue orange"],
   ["mercedes-e-class", "Mercedes-Benz", "E-Class", 2024, 0, "grey"],
   ["range-rover-evoque", "Land Rover", "Range Rover Evoque", 2011, 2015, "red"],
