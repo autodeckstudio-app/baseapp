@@ -44,6 +44,7 @@ import { getServiceCatalogue} from "../../lib/catalogue-service";
 import { getStories, type StoryGroup } from "../../lib/story-service";
 import { homeStoryGroups, seenKeyOf } from "../../lib/story-groups";
 import type { HomeLive, HomeReminder, HomeViewProps } from "../../ui/home-view";
+import { InstallPrompt } from "../../ui/InstallPrompt";
 import { HomeScene, HomeStageScene } from "../../ui/HomeScene";
 import { Ghost } from "../../ui/floor";
 import { Scene, StageGhost } from "../../ui/stage";
@@ -282,6 +283,7 @@ export default function HomeScreen() {
 
   return (
     <Screen tab bottomClearance={84} scene={(frame) => <HomeStageScene p={view} gutter={frame.gutter} />}>
+      {!live && !reminders.length && !view.banner && !open ? <InstallPrompt home /> : null}
       <HomeScene p={view} gutter={layout.screenInset} />
       <StoryViewer
         identityKey={ready ? `${auth.user.uid}:${auth.claims.tenantId}` : null}

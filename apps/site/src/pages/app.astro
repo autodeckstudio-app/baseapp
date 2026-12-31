@@ -1,16 +1,17 @@
 ---
+import { APP } from "../data/studio";
 import Page from "../layouts/Page.astro";
 import VisitPhone from "../components/VisitPhone.astro";
 const also = [["Your price first", "See the price for your own car before you book."], ["Move or cancel", "Change the time yourself, from the booking."], ["Warranty card", "Kept with your car after film or coating."], ["AutoDeck Club", "A plan of washes for 30 days."], ["Gifts", "Send a wash or a service to someone."], ["Cars for sale", "Buy or list a car the studio has reviewed."]];
 const phones = [
-  { key: "iphone", name: "On an iPhone", steps: ["Open the app in Safari", "Tap Share", "Tap Add to Home Screen"] },
-  { key: "android", name: "On Android", steps: ["Open the app in Chrome", "Tap the menu, the three dots", "Tap Add to Home screen"] },
+  { key: "iphone", name: "On an iPhone", steps: ["Open app.autodeck.in in Safari", "Tap Share, then Add to Home Screen", "Turn on Open as Web App if offered, then tap Add"] },
+  { key: "android", name: "On Android", steps: ["Open app.autodeck.in in Chrome", "Tap the menu, the three dots", "Choose Install app or Add to Home screen, then Install if offered"] },
 ];
 ---
 <Page title="The AutoDeck app" description="Book car care, follow the work and keep bills and photos with your car. The AutoDeck app opens in your browser, with nothing to download." bookPath="/" tones={["steel", "graphite"]}>
   <VisitPhone first />
   <section class="wrap block"><h2>Also in the app</h2><div class="also">{also.map(([a, b]) => <div><h3>{a}</h3><p>{b}</p></div>)}</div></section>
-  <section class="wrap block"><h2>Keep it on your home screen</h2><div class="install" data-install>
+  <section class="wrap block"><h2>Keep it on your home screen</h2><p>First <a href={APP}>open the customer app</a> in Safari or Chrome. Add that app, not this website, to your home screen. If your old icon opens a browser tab, remove it and add the app again.</p><div class="install" data-install>
     {phones.map((p) => <section data-phone={p.key} aria-label={p.name}><h3>{p.name}</h3><ol class="steps">{p.steps.map((s) => <li>{s}</li>)}</ol></section>)}
     <figure class="code"><img src="/assets/app-code.svg" alt="Code that opens app.autodeck.in on your phone" width="132" height="132" loading="lazy" /><figcaption>Point your phone here</figcaption></figure>
   </div></section>
