@@ -13,10 +13,3 @@ export function endingThisWeek(members: Membership[], today: string, weekEnd: st
     .filter((m) => m.status === "active" && m.endDate && m.endDate.slice(0, 10) >= today && m.endDate.slice(0, 10) <= weekEnd)
     .sort((a, b) => (a.endDate ?? "").localeCompare(b.endDate ?? ""));
 }
-
-/** "22 Dec" for a date in this year, otherwise "22 Dec 2027". */
-export function shortDay(iso: string, today: string): string {
-  const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
-  const month = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][(m ?? 1) - 1];
-  return `${d} ${month}${String(y) === today.slice(0, 4) ? "" : ` ${y}`}`;
-}

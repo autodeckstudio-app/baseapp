@@ -2,8 +2,6 @@ import { membershipDay, type CarStay } from "@autodeck/core";
 import { dayWords } from "./home-stage";
 // Garage helpers: the live job on one car and the care-plan ring. Pure, no hidden numbers.
 
-export const LIVE_PROGRESS: Record<string, number> = { PENDING_VEHICLE: 10, VEHICLE_RECEIVED: 25, IN_PROGRESS: 50, QUALITY_CHECK: 75, READY_FOR_DELIVERY: 100, DELIVERED: 100 };
-/** Progress values chosen so liveStep(LIVE_PROGRESS[status]) lands on the same step the booking screen shows (job-stage.ts is the source). */
 const LIVE = ["VEHICLE_RECEIVED", "IN_PROGRESS", "QUALITY_CHECK", "READY_FOR_DELIVERY"];
 
 type JobLite = { id: string; status: string; vehicleId?: string; bookingId?: string | null; estimatedEndAt?: string | null; stay?: CarStay | null };
@@ -20,4 +18,3 @@ export function readyBy(job: { estimatedEndAt?: string | null; stay?: CarStay | 
   const t = new Date(job.estimatedEndAt).getTime();
   return Number.isFinite(t) && t > now ? new Date(t).toLocaleString("en-IN", { weekday: "short", hour: "numeric", minute: "2-digit" }) : null;
 }
-

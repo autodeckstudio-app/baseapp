@@ -1,4 +1,4 @@
-import{assertVisitCancellationChargesSettled}from'./visit-cancellation-charge.js';
+import{assertVisitCancellationChargesSettled}from'./visit-cancellation-settled.js';
 import type {Firestore,Transaction} from 'firebase-admin/firestore';
 import {HttpsError} from 'firebase-functions/v2/https';
 import {mayGoHomeUnpaid,sharedVisitState,type Booking,type SharedVisit} from '@autodeck/core';

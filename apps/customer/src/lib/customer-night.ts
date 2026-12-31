@@ -22,12 +22,6 @@ export const customerNight = {
   ink: "#393D42",
   onInk: "#EEEAE4",
 };
-export const nightAction = {
-  background: "#B9A58C",
-  text: "#231E18",
-  selected: "#665A4B",
-  selectedText: "#F5EDE2",
-};
 export function applyCustomerSoftNight() {
   Object.assign(nightColors, customerNight);
   Object.assign(darkColors, customerNight);

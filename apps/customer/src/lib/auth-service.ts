@@ -20,7 +20,6 @@ import {
   signInWithRedirect,
   getRedirectResult,
   signOut as firebaseSignOut,
-  onAuthStateChanged as firebaseOnAuthStateChanged,
   onIdTokenChanged as firebaseOnIdTokenChanged,
   type User,
   type Unsubscribe,
@@ -354,10 +353,6 @@ export async function signOut(): Promise<void> {
   stopGuestBrowsing();
   forgetVisits();
   await firebaseSignOut(auth);
-}
-
-export function onAuthStateChanged(callback: (user: User | null) => void): Unsubscribe {
-  return firebaseOnAuthStateChanged(auth, callback);
 }
 
 /**

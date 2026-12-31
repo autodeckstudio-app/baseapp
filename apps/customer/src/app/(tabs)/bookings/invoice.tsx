@@ -31,6 +31,17 @@ function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 }
 
+/** One line of the bill's sums: what it is on the left, how much on the right. */
+function TotalLine({ label, value }: { label: string | null | undefined; value: string }) {
+  const { colors } = useExperienceTheme();
+  return (
+    <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+      <T role="body" style={{ color: colors.textSecondary }}>{label}</T>
+      <T role="body" style={{ color: colors.textPrimary }}>{value}</T>
+    </View>
+  );
+}
+
 export default function InvoiceScreen() {
   // Canonical entry: ?invoiceId=<exact invoice>. jobId/tenantId/customerId is
   // the legacy form, still honoured for old links.
@@ -234,34 +245,15 @@ export default function InvoiceScreen() {
 
         {/* Totals */}
         <View style={{ alignSelf: "flex-end", width: "100%", maxWidth: 320, gap: 8 }}>
-          <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-            <T role="body" style={{ color: INK_SOFT }}>Subtotal</T>
-            <T role="body" style={{ color: INK }}>{rupees(invoice.subtotal)}</T>
-          </View>
-          {invoice.discount ? (
-            <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-              <T role="body" style={{ color: INK_SOFT }}>{invoice.discountDescription ?? "Discount"}</T>
-              <T role="body" style={{ color: INK }}>{`- ${rupees(invoice.discount)}`}</T>
-            </View>
-          ) : null}
+          <TotalLine label="Subtotal" value={rupees(invoice.subtotal)} />
+          {invoice.discount ? <TotalLine label={invoice.discountDescription ?? "Discount"} value={`- ${rupees(invoice.discount)}`} /> : null}
           {gstSplitOn ? (
             <>
-              <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-                <T role="body" style={{ color: INK_SOFT }}>CGST 9%</T>
-                <T role="body" style={{ color: INK }}>{rupees(cgst)}</T>
-              </View>
-              <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-                <T role="body" style={{ color: INK_SOFT }}>SGST 9%</T>
-                <T role="body" style={{ color: INK }}>{rupees(sgst)}</T>
-              </View>
+              <TotalLine label="CGST 9%" value={rupees(cgst)} />
+              <TotalLine label="SGST 9%" value={rupees(sgst)} />
             </>
-          ) : invoice.tax > 0 ? (
-            <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-              <T role="body" style={{ color: INK_SOFT }}>{invoice.taxDescription}</T>
-              <T role="body" style={{ color: INK }}>{rupees(invoice.tax)}</T>
-            </View>
-          ) : null}
-          {invoice.roundOffPaise ? <View style={{ flexDirection: "row", justifyContent: "space-between" }}><T role="body" style={{ color: INK_SOFT }}>Round off</T><T role="body" style={{ color: INK }}>{rupees(invoice.roundOffPaise)}</T></View> : null}
+          ) : invoice.tax > 0 ? <TotalLine label={invoice.taxDescription} value={rupees(invoice.tax)} /> : null}
+          {invoice.roundOffPaise ? <TotalLine label="Round off" value={rupees(invoice.roundOffPaise)} /> : null}
           <View style={{ height: 1, backgroundColor: HAIRLINE, marginVertical: 4 }} />
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" }}>
             <T role="heading" style={{ color: INK }}>Total</T>

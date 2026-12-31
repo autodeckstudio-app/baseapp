@@ -3,7 +3,6 @@ import { nextDue, type FinishedJob } from "./care-due";
 
 /** What the empty Bookings page can offer, from real history and the live catalogue only. Every function returns null or [] when there is no data, so the block is hidden. */
 export type Day = "today" | "tomorrow" | "weekend";
-export const DAYS: Array<{ key: Day; label: string }> = [{ key: "today", label: "Today" }, { key: "tomorrow", label: "Tomorrow" }, { key: "weekend", label: "Weekend" }];
 
 /** The service of the most recent completed booking on this car. */
 export function lastServiceFor(bookings: Array<{ vehicleId?: string; serviceId?: string | null; status: string; scheduledAt: string }>, vehicleId: string | null): string | null {

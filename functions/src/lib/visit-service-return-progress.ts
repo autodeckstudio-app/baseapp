@@ -1,7 +1,7 @@
 import { readVisitOnlineReturnClaim,type VisitOnlineReturn } from './visit-online-return-state.js';
 import type {Firestore,Transaction} from 'firebase-admin/firestore';
 import {HttpsError} from 'firebase-functions/v2/https';
-import {visitReturnHash} from './visit-service-return-state.js';
+import {visitReturnHash} from './visit-return-hash.js';
 import { COLLECTIONS } from "@autodeck/database";
 const fail=():never=>{throw new HttpsError('failed-precondition','Service return approval or actual-return evidence needs review.');};
 export type VisitReturnEntry={key:string;paymentId:string|null;method:string;capturedPaise:number;retainedPaise:number;returnPaise:number;providerPaymentId:string|null;originalReceiptId:string|null};

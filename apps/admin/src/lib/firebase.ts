@@ -1,7 +1,6 @@
 "use client";
 
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "firebase/app-check";
-import { getStorage } from "firebase/storage";
 import { getApps, initializeApp } from "firebase/app";
 import { getAuth, connectAuthEmulator, browserLocalPersistence, setPersistence } from "firebase/auth";
 import { getFirestore, initializeFirestore, connectFirestoreEmulator } from "firebase/firestore";
@@ -32,7 +31,7 @@ const firebaseConfig = {
   appId: process.env["NEXT_PUBLIC_FIREBASE_APP_ID"] ?? "1:000000000000:web:demo",
 };
 
-const app = getApps()[0] ?? initializeApp(firebaseConfig);
+export const app = getApps()[0] ?? initializeApp(firebaseConfig);
 
 export const auth = getAuth(app);
 // Live listeners must keep streaming behind proxies, VPNs and some Safari/mobile
@@ -47,14 +46,8 @@ function openFirestore() {
 }
 export const db = openFirestore();
 export const functions = getFunctions(app, "asia-south1");
-export const storage = getStorage(app);
 
 export const useEmulator = process.env["NEXT_PUBLIC_USE_FIREBASE_EMULATOR"] === "true";
-
-// HTTPS (onRequest) functions are called by URL, so they need the same emulator switch as callables.
-export const functionsHttpOrigin = useEmulator
-  ? `http://${process.env["NEXT_PUBLIC_FIREBASE_EMULATOR_HOST"] ?? "localhost"}:5001/${firebaseConfig.projectId}/asia-south1`
-  : "https://asia-south1-autodeck-studio.cloudfunctions.net";
 
 if (useEmulator) {
   const host = process.env["NEXT_PUBLIC_FIREBASE_EMULATOR_HOST"] ?? "localhost";

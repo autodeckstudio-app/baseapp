@@ -2,7 +2,8 @@ import React from "react";
 import { expect, it, vi } from "vitest";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import type { ServiceJob } from "@autodeck/core";
-import { CustomerView, type CustomerData } from "./CustomerView";
+import type { CustomerData } from "./customer-data";
+import { CustomerView } from "./CustomerView";
 
 vi.mock("../lib/firebase", () => ({ db: {}, functions: {} }));
 vi.mock("next/link", () => ({ default: ({ children, ...p }: { children?: unknown }) => React.createElement("a", p, children as never) }));

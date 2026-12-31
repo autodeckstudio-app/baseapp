@@ -11,9 +11,11 @@ export function createForegroundRefresh({refresh,now=Date.now,minGapMs=1000}:{re
   };
 }
 
-/** Refresh signed media before its one-hour server URL expires; filter content expiry separately. */
+/** A refresh that brings the same answer keeps the old one, so the page is not drawn again for nothing. */
+export function sameAnswer<T>(before:T,next:T):T{return JSON.stringify(before)===JSON.stringify(next)?before:next;}
+
+/** How long a public read stays fresh. Content expiry is filtered separately. */
 export const PUBLIC_READ_STALE_MS=5*60_000;
-export const MEDIA_READ_STALE_MS=50*60_000;
 export function nextContentBoundary(values:readonly(string|null|undefined)[],now=Date.now()):number|null {
   const future=values.map(v=>v?Date.parse(v):NaN).filter(t=>Number.isFinite(t)&&t>now);
   return future.length?Math.min(...future):null;

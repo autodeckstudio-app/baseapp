@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { assertRole } from '../middleware/auth.js';
 import { assertCustomerNotErasing } from './customer-erasure-guard.js';
 import { readVisitServiceReturnReview } from './visit-service-return-review.js';
-import { visitReturnHash as hash } from './visit-service-return-state.js';
+import { visitReturnHash as hash } from './visit-return-hash.js';
 import { COLLECTIONS } from "@autodeck/database";
 
 const id = z.string().min(1).max(120).regex(/^[A-Za-z0-9_-]+$/);

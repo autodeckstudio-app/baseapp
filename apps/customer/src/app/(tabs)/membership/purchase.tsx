@@ -26,6 +26,8 @@ import { membershipOnlinePayCopy, type OnlinePayOutcome } from "../../../lib/nat
 import { upgradeConfirmCopy } from "../../../lib/upgrade-copy";
 import {customerErrorCopy} from '../../../lib/server-error';
 
+type PayMethod = "razorpay_payment_link" | "cash";
+
 export default function PurchaseMembershipScreen() {
   const { planId } = useLocalSearchParams<{ planId: string }>();
   const router = useRouter();
@@ -104,14 +106,17 @@ export default function PurchaseMembershipScreen() {
   const pendingIsUpgrade = existing?.status === "pending" && Boolean(existing.upgradeFromMembershipId);
 
   // Reachable only from the Confirm upgrade button in the pop-up.
-  async function confirmUpgrade(method: "razorpay_payment_link" | "cash") {
+  const confirmUpgrade = (method: PayMethod) => pay(method, (id) => upgradeMembership(id, method, idempotencyKey.current, rulesVersion));
+
+  /** Buying and upgrading pay the same way: one attempt at a time, and an answer for an account or plan left behind is ignored. */
+  async function pay(method: PayMethod, start: (planId: string) => ReturnType<typeof purchaseMembership>) {
     if (!plan || purchasing) return;
     if(purchaseBusy.current)return;
     const scope=scopeKey,gen=generation.current;const current=()=>scopeRef.current===scope&&generation.current===gen;purchaseBusy.current=true;
     setPaymentAction(method);setPurchasing(true);
     setError(null);
     try {
-      const result = await upgradeMembership(plan.id, method, idempotencyKey.current, rulesVersion);
+      const result = await start(plan.id);
       if(!current())return;
       if (method === "razorpay_payment_link") {
         if (!result.paymentId) throw new Error("Payment is not ready. Please try again.");
@@ -127,29 +132,13 @@ export default function PurchaseMembershipScreen() {
     }
   }
 
-  async function handlePurchase(method: "razorpay_payment_link" | "cash") {
-    if (!plan || purchasing) return;
-    if(purchaseBusy.current)return;
-    const scope=scopeKey,gen=generation.current;const current=()=>scopeRef.current===scope&&generation.current===gen;purchaseBusy.current=true;
-    setPaymentAction(method);setPurchasing(true);
-    setError(null);
-    try {
+  function handlePurchase(method: PayMethod) {
+    return pay(method, async (id) => {
       // A pending upgrade is paid again through the same call (the server replays it, never makes a second one).
-      const result = pendingIsUpgrade ? await upgradeMembership(plan.id, method, idempotencyKey.current, rulesVersion) : await purchaseMembership(plan.id, method, idempotencyKey.current, rulesVersion, { ...(counted ? { countWash: { jobId: counted.jobId, toPayPaise: counted.toPayPaise } } : {}), ...(friendCode ? { friendCode } : {}) });
+      const result = pendingIsUpgrade ? await upgradeMembership(id, method, idempotencyKey.current, rulesVersion) : await purchaseMembership(id, method, idempotencyKey.current, rulesVersion, { ...(counted ? { countWash: { jobId: counted.jobId, toPayPaise: counted.toPayPaise } } : {}), ...(friendCode ? { friendCode } : {}) });
       if (friendCode) forgetFriendCode();
-      if(!current())return;
-      if (method === "razorpay_payment_link") {
-        if (!result.paymentId) throw new Error("Payment is not ready. Please try again.");
-        if (!result.paymentUrl) throw new Error("Your membership payment needs checking. Contact the studio before trying again; do not start another payment.");
-        const outcome=await payWithPaymentLink(result.paymentId, result.paymentUrl);if(!current())return;setPayOutcome(outcome);
-      }
-      setDone(method === "cash" ? "studio" : "online");
-    } catch (err) {
-      if (rulesChanged(err)) reloadRules();
-      if(current())setError(rulesChanged(err) ? "Our Club terms changed just now. Look at them once more, then pay." : customerErrorCopy(err instanceof Error ? err.message : "", "Please try again."));
-    } finally {
-      if(current()){purchaseBusy.current=false;setPurchasing(false);setPaymentAction(null);}
-    }
+      return result;
+    });
   }
 
   const col = plan ? compareCols([{ ...plan, active: true }], null)[0] : undefined;

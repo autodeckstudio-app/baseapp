@@ -5,6 +5,7 @@ const nextConfig: NextConfig = {
   // Admin is white theme only: the shared palette code reads this at build time.
   env: { NEXT_PUBLIC_THEME_LOCK: "light" },
   devIndicators: false,
+  experimental: { optimizePackageImports: ["@autodeck/core", "@autodeck/ui", "@autodeck/database", "@autodeck/auth"] },
   // Lets the built-in optimizer serve small thumbnails of listing photos.
   images: {
     remotePatterns: [

@@ -22,7 +22,6 @@ export const orderProductSchema = z.object({
   /** At the counter: the customer, and how the half was paid. Staff take cash, the Office also UPI. */
   counter: z.object({ customerId: id, method: z.enum(["cash", "upi_manual"]) }).strict().optional(),
 }).strict();
-export type OrderProductInput = z.infer<typeof orderProductSchema>;
 
 /** One step on one product of an order. Every step tells the customer. */
 export const updateProductOrderSchema = z.object({

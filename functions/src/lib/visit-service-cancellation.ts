@@ -9,7 +9,7 @@ import { assertRole } from '../middleware/auth.js';
 import { writeAuditLog } from '../middleware/audit.js';
 import { assertCustomerNotErasing } from './customer-erasure-guard.js';
 import { commandSchema, readCurrentVisitServiceReturnPlan } from './visit-service-return-plan.js';
-import { visitReturnHash } from './visit-service-return-state.js';
+import { visitReturnHash } from './visit-return-hash.js';
 import { COLLECTIONS } from "@autodeck/database";
 const schema = commandSchema.extend({ cancelled:z.literal(true) }).strict();
 const fail = (message='Service cancellation needs a fresh original-method review.'): never => { throw new HttpsError('failed-precondition',message); };

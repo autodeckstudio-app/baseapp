@@ -1,4 +1,4 @@
-import {reviewedStartingPrice} from './reviewed-starting-prices';
+import {reviewedStartingPrice} from '@autodeck/core';
 import {useForegroundRefresh,useForegroundNow} from '../hooks/useForegroundRefresh';
 import {priceCache,onPriceCacheScopeChange,PRICE_CACHE_MS} from './price-cache';
 import { getCatalogueDisplayTotals, cachedServiceTotal, priceLabel } from "./catalogue-service";

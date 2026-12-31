@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canVisit, homeFor, isStudioPath } from "./staff-access";
+import { canVisit, homeFor } from "./staff-access";
 
 describe("staff access", () => {
   it("denies Studio role on every Admin-host route", () => {
@@ -19,7 +19,6 @@ describe("staff access", () => {
   it("sends each role home", () => {
     expect(homeFor("studio")).toBe("/login");
     expect(homeFor("admin")).toBe("/dashboard");
-    expect(isStudioPath("/bookings/1")).toBe(true);
   });
 });
 

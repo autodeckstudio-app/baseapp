@@ -11,7 +11,7 @@ import { Chips } from "./floor-view";
 import { SidePanel } from "./SidePanel";
 import { Said, useSaving } from "./use-saving";
 import { KIND_LABEL, expiryWords } from "./VehiclesView";
-import type { CustomerData } from "./CustomerView";
+import type { CustomerData } from "./customer-data";
 
 export type CarSize = "hatchback" | "sedan" | "suv" | "luxury" | "commercial" | "van";
 export interface NewCar { registrationNumber: string; make: string; model: string; year: number; color: string; category?: CarSize }

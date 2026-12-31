@@ -10,7 +10,7 @@ export type { PushPermission } from "@autodeck/ui/web";
 const FIREBASE_VAPID_PUBLIC_KEY =
   "BM4fcynnn84IEkH5nCi_VSAqUBVvS_xqOUW8Vsf-VAxKNXxVWfTZ-NjebGh5LLZzWjnlO0T_x4Y_-QjdHY8M9vc";
 
-export const { pushAvailable, pushPermission, enablePush, syncPushRegistration, onForegroundPush } = createWebPush({
+export const { pushPermission, enablePush, syncPushRegistration, onForegroundPush } = createWebPush({
   vapidKey: process.env["EXPO_PUBLIC_FIREBASE_VAPID_KEY"] ?? FIREBASE_VAPID_PUBLIC_KEY,
   loadMessaging: async () => {
     const { getMessaging, getToken, onMessage } = await import("firebase/messaging");

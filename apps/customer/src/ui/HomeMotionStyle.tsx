@@ -22,7 +22,5 @@ const CSS = `@media (prefers-reduced-motion: no-preference){
 export type HomeMotionPart = "float" | "card" | "glow" | "light" | "tilelight";
 /** Marks a layer to move. */
 export const moves = (part: HomeMotionPart, moving: boolean): object => (web && moving ? { dataSet: { hm: part } } : {});
-/** Neighbours start one after another, so the light travels along the row. Goes in the layer's style. */
-export const startAfter = (seconds: number): object => (web && seconds ? { animationDelay: `${seconds}s` } : {});
 export const rises = (moving: boolean): object => (web && moving ? { dataSet: { hmIn: "1" } } : {});
 export function HomeMotionStyle({ moving }: { moving: boolean }) { return web && moving ? createElement("style", null, CSS) : null; }

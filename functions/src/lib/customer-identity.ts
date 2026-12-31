@@ -1,7 +1,5 @@
 import { HttpsError } from "firebase-functions/v2/https";
 
-export function verifiedCustomerEmail(token:Record<string,unknown>):string|null{if(typeof token['email']!=='string'||!token['email'])return null;if(token['email_verified']!==true)throw Error('Verified email ownership required');return token['email'].trim().toLowerCase();}
-
 /**
  * Resolves the customer DOCUMENT id bound to an Auth uid.
  *

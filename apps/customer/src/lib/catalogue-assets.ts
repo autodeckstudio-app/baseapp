@@ -139,7 +139,6 @@ const MENU_REVIEW_BY_ID:Record<string,Asset>={
  "svc_57564b783ee465d5aeefe9a6fd286e74": {source:require("../../assets/imagery/service-menu-review/kovalent-restore_OFFICIAL.jpg"),product:true},
 };
 export function catalogueAsset(s:{id?:string}):Asset|undefined{return s.id?(MENU_REVIEW_BY_ID[s.id]??BY_ID[s.id]):undefined;}
-export function hasCataloguePhoto(s:{id?:string;imageUrl?:string|null}):boolean{return !!catalogueAsset(s)||!!s.imageUrl;}
 
 const BOTTLES:Record<string,number>={
  'menu-coat-kovalent-prolong':require('../../assets/imagery/brands/kovalent-prolong.png'),

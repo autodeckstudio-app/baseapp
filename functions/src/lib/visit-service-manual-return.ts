@@ -6,7 +6,7 @@ import {assertRole} from '../middleware/auth.js';
 import {assertCustomerNotErasing} from './customer-erasure-guard.js';
 import {writeAuditLog} from '../middleware/audit.js';
 import {readVisitBilling} from './visit-billing.js';
-import {visitReturnHash} from './visit-service-return-state.js';
+import {visitReturnHash} from './visit-return-hash.js';
 import { COLLECTIONS } from "@autodeck/database";
 const id=z.string().min(1).max(120).regex(/^[A-Za-z0-9_-]+$/),token=z.string().regex(/^[a-f0-9]{64}$/),note=z.string().min(3).max(500).refine(s=>s.trim()===s);
 const base=z.object({visitId:id,jobId:id,progressToken:token,note}).strict();

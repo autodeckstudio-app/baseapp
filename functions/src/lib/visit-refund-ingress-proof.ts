@@ -3,7 +3,7 @@ import type{Firestore,Transaction}from'firebase-admin/firestore';
 import { COLLECTIONS } from "@autodeck/database";
 import{readVisitBilling}from'./visit-billing.js';
 import{readVisitOnlineReturnClaim,exactVisitRefundEvidence,type VisitOnlineReturn}from'./visit-online-return-state.js';
-import{visitReturnHash}from'./visit-service-return-state.js';
+import{visitReturnHash}from'./visit-return-hash.js';
 const fail=():never=>{throw Error('Refund ingress needs independently verified original return proof.');};
 export const refundIngressId=(eventId:string)=>'vri_'+createHash('sha256').update(eventId).digest('hex');
 export async function readIngressOriginalRequest(tx:Transaction,db:Firestore,referenceId:string){

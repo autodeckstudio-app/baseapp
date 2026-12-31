@@ -1,4 +1,4 @@
-import{assertVisitCancellationChargesSettled}from'../../lib/visit-cancellation-charge.js';
+import{assertVisitCancellationChargesSettled}from'../../lib/visit-cancellation-settled.js';
 import{assertVisitMemberInvoice}from'../../lib/visit-invoice-settlement.js';
 import{readVisitBilling}from'../../lib/visit-billing.js';
 import {visitWorkReview} from '../../lib/visit-work-review.js';

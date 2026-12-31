@@ -10,7 +10,7 @@ import{writeAuditLog}from'../../middleware/audit.js';
 import{assertCustomerNotErasing}from'../../lib/customer-erasure-guard.js';
 import{readVisitBilling}from'../../lib/visit-billing.js';
 import{prepareCancellationChargeInvoice}from'../../lib/visit-cancellation-charge.js';
-import{visitReturnHash}from'../../lib/visit-service-return-state.js';
+import{visitReturnHash}from'../../lib/visit-return-hash.js';
 const id=z.string().regex(/^[A-Za-z0-9_-]{1,120}$/),schema=z.object({visitId:id,jobId:id,reviewToken:z.string().regex(/^[a-f0-9]{64}$/),operationId:z.string().uuid(),receivedPaise:z.number().int().positive().max(Number.MAX_SAFE_INTEGER),method:z.enum(['cash','upi_manual','bank_transfer']),reference:z.string().trim().max(200),confirmActualReceipt:z.literal(true)}).strict();
 /** Actual separate charge receipt. Neither cancelled-service payment state nor
  * surviving-service funding is changed. A stale counted-money decision is

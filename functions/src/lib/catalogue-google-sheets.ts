@@ -5,7 +5,6 @@ const tabs=new Set(['Ceramic','Coatings','Garage','Modifications and wraps','Pai
  * writer. No arbitrary URLs/book IDs, structural mutations, retries or formulas.
  * This adapter does not create/authorize a runtime or claim Sheets supports CAS.
  */
-export function sameCatalogueRowRange(actual:unknown,expected:string){if(typeof actual!=='string')return false;const parse=(v:string)=>{const m=/^(?:'([^']+)'|([^'!]+))!A([1-9][0-9]*):E([1-9][0-9]*)$/.exec(v);if(!m)return null;const tab=m[1]??m[2];return tab&&tabs.has(tab)&&m[3]===m[4]&&Number(m[3])<=1001?[tab,Number(m[3])]:null};const a=parse(actual),b=parse(expected);return!!a&&!!b&&JSON.stringify(a)===JSON.stringify(b);}
 export function googleCatalogueSheetsTransport(auth:Pick<GoogleAuth,'getAccessToken'>=new GoogleAuth({scopes:['https://www.googleapis.com/auth/spreadsheets']}),transport:typeof fetch=fetch):SheetsTransport{
  const base='https://sheets.googleapis.com/v4/spreadsheets/'+CATALOGUE_PUBLIC_BOOK;
  async function request(url:string,method:string,body?:unknown){const token=await auth.getAccessToken();if(!token)throw Error('Attached writer token unavailable');const r=await transport(url,{method,redirect:'error',signal:AbortSignal.timeout(20000),headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});if(!r.ok)throw Error('Sheets outcome unknown; recovery readback required');const text=await r.text();if(text.length>2_000_000)throw Error('Sheet response exceeds bound');return JSON.parse(text)as any;}

@@ -1,5 +1,4 @@
 import {parentPath,type ServicesPath} from './services-navigation';
-export type HomeEntry='wash'|'coat'|'garage'|'inspect'|'mods'|'area-washing'|'area-paint'|'area-detailing'|'area-garage';
 export const homeEntryPath=(entry:unknown):ServicesPath|null=>entry==='area-washing'?{home:'washing'}:entry==='area-paint'?{home:'paint'}:entry==='area-detailing'?{home:'detailing'}:entry==='area-garage'?{home:'garage'}:entry==='wash'?{home:'washing',family:'Exterior wash'}:entry==='coat'?{home:'paint',family:'Ceramic'}:entry==='garage'?{home:'garage'}:entry==='inspect'?{home:'garage',family:'Inspection'}:entry==='mods'?{home:'modifications'}:null;
 /** Deterministic app Back survives refresh. Only a fixed, app-owned Home origin is accepted. */
 export function homeCatalogueBack(path:ServicesPath,entry:unknown):ServicesPath|null{

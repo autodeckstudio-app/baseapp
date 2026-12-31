@@ -5,7 +5,7 @@ import{readVisitRetainedTransportChargeCandidate}from'../../lib/visit-service-re
 import{enforceRateLimit,subjectFrom}from'../../middleware/rateLimit.js';
 import{readVisitCoveredCancellationReview,cancelVisitCoveredService}from'../../lib/visit-covered-cancellation.js';
 import{readVisitGiftCancellationReview,cancelVisitGiftService}from'../../lib/visit-gift-cancellation.js';
-import{visitReturnHash}from'../../lib/visit-service-return-state.js';
+import{visitReturnHash}from'../../lib/visit-return-hash.js';
 import{readVisitTransportReturnReview}from'../../lib/visit-transport-return-review.js';
 import{onCall,HttpsError,type CallableRequest}from'firebase-functions/v2/https';import{getFirestore}from'firebase-admin/firestore';import{z}from'zod';import{extractUser,assertRole}from'../../middleware/auth.js';import{shouldEnforceAppCheck}from'../../lib/environment.js';import{readVisitBilling}from'../../lib/visit-billing.js';import{readVisitServiceReturnReview}from'../../lib/visit-service-return-review.js';import{prepareVisitServiceReturnPlan}from'../../lib/visit-service-return-plan.js';import{cancelReviewedVisitService}from'../../lib/visit-service-cancellation.js';import{approveVisitServiceReturn,recordVisitServiceManualReturn}from'../../lib/visit-service-manual-return.js';import{sendVisitOnlineReturns}from'../../lib/visit-online-refunds.js';import{getVisitRefundPort}from'../../lib/visit-refund-port.js';
 const REFUND_SECRETS=['RAZORPAY_KEY_ID','RAZORPAY_KEY_SECRET','RAZORPAY_WEBHOOK_SECRET'];

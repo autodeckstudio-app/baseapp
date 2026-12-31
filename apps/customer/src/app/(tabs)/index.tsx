@@ -4,7 +4,7 @@ import {useSharedVisit} from '../../hooks/useSharedVisit';
 import {visitProgress} from '@autodeck/core';
 import{useCataloguePublication}from'../../hooks/useCataloguePublication';
 import {useForegroundRefresh,useContentClock} from '../../hooks/useForegroundRefresh';
-import {withReadDeadline} from '../../lib/foreground-refresh';
+import {sameAnswer,withReadDeadline} from '../../lib/foreground-refresh';
 import { invoiceHref } from "../../lib/invoice-display";
 import {homeCategoryTarget} from "../../lib/home-service-navigation";
 import { carCut, useSharedPictures } from "../../ui/car-cut";
@@ -84,7 +84,7 @@ export default function HomeScreen() {
   const [retryTick,setRetryTick]=useState(0);
   const [catalogueTick,setCatalogueTick]=useState(0);
   const [catalogueSource,setCatalogueSource]=useState<{owner:string|null;rows:Service[];failed:boolean}>({owner:null,rows:[],failed:false});
-  const [publicSource,setPublicSource]=useState<{owner:string|null;stories:Awaited<ReturnType<typeof getStories>>;offers:OfferView[];cars:CarListingView[]|null;info:Awaited<ReturnType<typeof getStudioInfo>>|null;failed:string[];lastSuccess:number|null}>({owner:null,stories:[],offers:[],cars:null,info:null,failed:[],lastSuccess:null});
+  const [publicSource,setPublicSource]=useState<{owner:string|null;stories:Awaited<ReturnType<typeof getStories>>;offers:OfferView[];cars:CarListingView[]|null;info:Awaited<ReturnType<typeof getStudioInfo>>|null;failed:string[]}>({owner:null,stories:[],offers:[],cars:null,info:null,failed:[]});
   const usable=publicSource.owner===owner;
   const catalogue=catalogueSource.owner===owner?catalogueSource.rows:EMPTY_HOME_CATALOGUE;
   const offers=usable?publicSource.offers:[];
@@ -108,7 +108,7 @@ export default function HomeScreen() {
     if(!ready||!owner)return;
     let active=true;
     void withReadDeadline(()=>getServiceCatalogue(undefined,{fresh:true})).then(rows=>{
-      if(active)setCatalogueSource({owner,rows,failed:false});
+      if(active)setCatalogueSource(previous=>sameAnswer(previous,{owner,rows,failed:false}));
     }).catch(()=>{
       if(active)setCatalogueSource(previous=>({owner,rows:previous.owner===owner?previous.rows:[],failed:true}));
     });
@@ -118,25 +118,19 @@ export default function HomeScreen() {
     if(!ready||!owner)return;
     let active=true;
     const tasks=[['stories',()=>getStories({throwOnError:true})],['offers',()=>getOffers({throwOnError:true})],['cars',()=>getCarListings(false)],['info',()=>getStudioInfo(FIRST_STUDIO_ID)]] as const;
-    let pending=tasks.length;
-    const failed=new Set<string>();
     // Render each public section as soon as its own read settles. A slower car
     // listing must not hold back studio hours, stories, or offers.
     const settle=(key:typeof tasks[number][0],ok:boolean,value?:unknown)=>{
       if(!active)return;
-      pending-=1;
-      if(!ok)failed.add(key);
-      const allSucceeded=pending===0&&failed.size===0;
       setPublicSource(previous=>{
-        const next=previous.owner===owner?{...previous}:{owner,stories:[],offers:[],cars:null,info:null,failed:[],lastSuccess:null} as typeof previous;
+        const next=previous.owner===owner?{...previous}:{owner,stories:[],offers:[],cars:null,info:null,failed:[]} as typeof previous;
         next.failed=next.failed.filter(source=>source!==key);
         if(ok)Object.assign(next,{[key]:value});
         else{
           next.failed.push(key);
           if(key==='stories'||key==='offers')Object.assign(next,{[key]:[]});
         }
-        if(allSucceeded)next.lastSuccess=Date.now();
-        return next;
+        return sameAnswer(previous,next);
       });
     };
     tasks.forEach(([key,read])=>{

@@ -3,7 +3,7 @@
 import type { Firestore } from "firebase-admin/firestore";
 import type { AuditLog, Booking, Payment, ServiceJob, SharedVisit } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
-import type { NotificationDraft } from "./notification-events.js";
+import type { NotificationDraft } from "./notification-draft.js";
 
 export const rupees = (paise: number) => `₹${(paise / 100).toLocaleString("en-IN", { minimumFractionDigits: paise % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
 const paise = (v: unknown): number => (typeof v === "number" && Number.isSafeInteger(v) && v > 0 ? v : 0);

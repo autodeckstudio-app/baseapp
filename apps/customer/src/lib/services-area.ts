@@ -3,7 +3,6 @@
 import { PROTECTION_LEVELS, SERVICE_AREAS, SERVICE_WORDS, isQuickVacuum, serviceArea, serviceFits, serviceKind, stayDays, type Service, type ServiceArea, type ServiceHomeKey, type ServiceKind, type ServicePicture, type ServiceWords, type ProtectionCosmeticKind } from "@autodeck/core";
 import type { FloatingObjectName } from "../ui/FloatingObject";
 import type { Material } from "../ui/floor";
-import { reviewedQuoteRequired } from "./reviewed-starting-prices";
 import { makerWarranty } from "@autodeck/core";
 import { productDisplayName } from "./product-display-name";
 import type { ServicesPath } from "./services-navigation";
@@ -96,7 +95,9 @@ export function monthlyLine(s: Service, pricePaise: number | null): string | nul
   const month = Math.round(pricePaise / 100 / (years * 12) / 5) * 5;
   return month > 0 ? `about \u20b9${month.toLocaleString("en-IN")} a month` : null;
 }
-export const asksForPrice = (s: Service): boolean => s.priceOnRequest === true || reviewedQuoteRequired(s);
+/** The four reviewed window tints are priced by the studio for each car. A saved menu choice wins. */
+const TINTS = new Set(["svc_27492a910747236a1fbfeeffa84f4017", "svc_2f341c450be046784da9d4e9e0174a4f", "svc_b020022e661acabd1a65ca79886fae98", "svc_c92af73f10c3107a395e31fb65b1ce5c"]);
+export const asksForPrice = (s: Service): boolean => s.priceOnRequest === true || (s.customerMenu ? s.customerMenu.priceMode === "inspection" : TINTS.has(s.id));
 const isMatte = (s: Service) => /\bmatte\b/i.test(`${s.name} ${s.description ?? ""}`);
 /** Cheapest first; work priced on request comes last, in menu order. */
 export const byPrice = (list: readonly Service[]): Service[] => [...list].sort((a, b) => Number(asksForPrice(a)) - Number(asksForPrice(b)) || a.basePrice - b.basePrice || a.name.localeCompare(b.name));

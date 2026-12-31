@@ -1,4 +1,4 @@
-import type{Firestore}from'firebase-admin/firestore';import type{Booking,SharedVisit}from'@autodeck/core';import{sharedVisitState}from'@autodeck/core';import{readVisitMember}from'./shared-visit-members.js';import{readCustomerNotificationTarget}from'./customer-notification-target.js';import type{NotificationDraft}from'./notification-events.js';
+import type{Firestore}from'firebase-admin/firestore';import type{Booking,SharedVisit}from'@autodeck/core';import{sharedVisitState}from'@autodeck/core';import{readVisitMember}from'./shared-visit-members.js';import{readCustomerNotificationTarget}from'./customer-notification-target.js';import type{NotificationDraft}from'./notification-draft.js';
 import { COLLECTIONS } from "@autodeck/database";
 /** One checked schedule message per exact revision, never a delayed obsolete
  * per-service announcement or a staged customer-document notification. */

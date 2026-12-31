@@ -38,16 +38,6 @@ import catModsWeb from "../../assets/imagery/category/modifications.webp";
 const catMods = Platform.OS === "web" ? catModsWeb : catModsOriginal;
 import genPickup from "../../assets/imagery/generated/pickup.jpg";
 import genCoating from "../../assets/imagery/generated/ai-coat-apply.jpg";
-import homeGiftWeb from "../../assets/imagery/home/gift-wash.webp";
-import homeGiftOriginal from "../../assets/imagery/generated/ai-wash-foam.jpg";
-import homeHandoverWeb from "../../assets/imagery/home/car-handover.webp";
-import homeGiftBoxWeb from "../../assets/imagery/home/gift-box.webp";
-import homeGiftBoxOriginal from "../../assets/floating/gift.webp";
-
-/** The two film-style cards that close Home. Light web copies of photos already in the studio set. */
-export const homeScenes = Platform.OS === "web"
-  ? { gift: homeGiftWeb, handover: homeHandoverWeb, giftBox: homeGiftBoxWeb }
-  : { gift: homeGiftOriginal, handover: genPickup, giftBox: homeGiftBoxOriginal };
 
 /** One photograph per service category, shown on catalogue cards and detail heroes. */
 /** Approved category photographs. Detailing has no category of its own: it is the Complete detailing type under Wash & Care. */

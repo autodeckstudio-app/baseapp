@@ -4,7 +4,7 @@ import type{Firestore}from'firebase-admin/firestore';
 import type{AuditLog,VisitIntake}from'@autodeck/core';
 import { COLLECTIONS } from "@autodeck/database";
 import{visitIntakeTotal}from'@autodeck/core';
-import type{NotificationDraft}from'./notification-events.js';
+import type{NotificationDraft}from'./notification-draft.js';
 const stable=(v:unknown):unknown=>Array.isArray(v)?v.map(stable):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).sort(([a],[b])=>a<b?-1:a>b?1:0).map(([k,value])=>[k,stable(value)])):v;
 const hash=(v:unknown)=>createHash('sha256').update(JSON.stringify(stable(v))).digest('hex');
 /** Do not let delayed audit delivery announce an expired, changed or already

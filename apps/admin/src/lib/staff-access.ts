@@ -3,12 +3,6 @@ import type { UserRole } from "@autodeck/auth";
 
 export const OFFICE_HOME = "/dashboard";
 
-export const STUDIO_PATHS = ["/jobs", "/bookings", "/attendance"] as const;
-
-export function isStudioPath(pathname: string): boolean {
-  return STUDIO_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
-}
-
 export function canSeeOffice(role: UserRole | undefined | null): boolean {
   return role === "admin";
 }

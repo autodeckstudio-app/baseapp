@@ -4,29 +4,17 @@
 // Anything that changes something opens in the side panel (customer-panels.tsx).
 import { useState, type ReactNode } from "react";
 import { orderWord } from "./booking-needs";
-import { warrantyView, needsNewTime, noTimeYet, orderOnItsWay, toCollect, carLook, type AuditLog, type Booking, type Customer, type Invoice, type Membership, type Notification, type Payment, type Protection, type Service, type ServiceJob, type Vehicle, type Warranty } from "@autodeck/core";
+import { warrantyView, needsNewTime, noTimeYet, orderOnItsWay, toCollect, carLook, type Booking, type Service, type ServiceJob, type Vehicle } from "@autodeck/core";
 import { customerServiceBalance } from "../lib/customer-money-summary";
 import { formatDate, formatDateTime, formatPaise, formatPlate, studioToday } from "../lib/format";
 import { methodLabel, statusLabel } from "../lib/status-label";
 import { CarPanel, ClubPanel, DetailsPanel, FetchPanel, GiftPanel, MovePanel, PrivatePhotoRow, type CarActions, type ContactPatch, type PaidBy, type PickupAsk, type Plan, type Slot } from "./customer-panels";
+import type { CustomerData } from "./customer-data";
 import { billWord } from "./InvoicesView";
 import { CarPic, Fold, Head, Note, Reach, Row, Rows, Sec, Way } from "./office-kit";
 import { Said, useSaving } from "./use-saving";
 
 export type { ContactPatch, NewCar, VehiclePatch } from "./customer-panels";
-export interface CustomerData {
-  customer: Customer;
-  vehicles: Vehicle[];
-  bookings: Booking[];
-  jobs: ServiceJob[];
-  memberships: Membership[];
-  payments: Payment[];
-  invoices: Invoice[];
-  notifications: Notification[];
-  audit: AuditLog[];
-  warranties: Warranty[];
-  protections: Array<Protection & { vehicleId: string }>;
-}
 
 /** Old notifications were stored with a broken rupee sign ("â ¹590"). Repair it for display. */
 export function fixRupee(text?: string | null): string {

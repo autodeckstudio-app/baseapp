@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { jobStage } from "../ui/job-stage";
-import { LIVE_PROGRESS, liveJobForCar, readyBy } from "./garage-live";
+import { liveJobForCar, readyBy } from "./garage-live";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 const read = (p: string) => readFileSync(resolve(".", "src", p.replace(/^\.\.\//, "")), "utf8");

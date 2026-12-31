@@ -1,5 +1,5 @@
 vi.mock('react-native',async()=>({...await vi.importActual<any>('react-native'),Image:(props:any)=>React.createElement('Image',props)}));
-vi.mock('../lib/catalogue-assets',()=>({catalogueAsset:()=>undefined,hasCataloguePhoto:()=>false,spotlightProductPhoto:()=>undefined}));
+vi.mock('../lib/catalogue-assets',()=>({catalogueAsset:()=>undefined,spotlightProductPhoto:()=>undefined}));
 import React from'react';import{create,act}from'react-test-renderer';import{describe,it,expect,vi}from'vitest';
 vi.mock('./ServicePhoto',()=>({ServicePhoto:()=>null}));vi.mock('../lib/service-type-images',()=>({serviceTypeImage:()=>null}));vi.mock('../lib/service-home-images',()=>({serviceHomeImages:{}}));import{StudioContactDetails}from'./StudioContactDetails';import{ServicePageHeader}from'./ServicePageHeader';
 const text=(n:any):string=>!n?'':typeof n==='string'?n:Array.isArray(n)?n.map(text).join(' '):text(n.children);
