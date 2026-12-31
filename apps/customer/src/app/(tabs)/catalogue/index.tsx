@@ -8,6 +8,7 @@ import { stage } from "@autodeck/ui/tokens";
 import { useAuth } from "../../../hooks/useAuth";
 import { useCataloguePublication } from "../../../hooks/useCataloguePublication";
 import { useForegroundRefresh } from "../../../hooks/useForegroundRefresh";
+import { scheduleServicePreview } from "../../../lib/service-preview";
 import { sameAnswer } from "../../../lib/foreground-refresh";
 import { useVisitCart } from "../../../hooks/useVisitCart";
 import { paintOf } from "../../../lib/car-shots";
@@ -43,19 +44,25 @@ export default function ServicesScreen() {
   // The last menu shows at once; a menu read for one account is never shown to the next.
   const [menu, setMenu] = useState<{ owner: string | null; list: Service[] } | null>(() => { const list = peekCatalogue(); return list?.length ? { owner, list } : null; });
   const [failed, setFailed] = useState(false);
-  const load = useCallback(async () => {
+  const load = useCallback(async (fresh = true) => {
     const mine = ownerNow.current, n = ++turn.current;
     if (!mine) return;
     setFailed(false);
-    try { const list = await getServiceCatalogue(undefined, { fresh: true }); if (n === turn.current && mine === ownerNow.current) setMenu((old) => sameAnswer(old, { owner: mine, list })); }
+    try { const list = await getServiceCatalogue(undefined, { fresh }); if (n === turn.current && mine === ownerNow.current) setMenu((old) => sameAnswer(old, { owner: mine, list })); }
     catch { if (n === turn.current && mine === ownerNow.current) setFailed(true); }
   }, []);
-  useCataloguePublication(() => { void load(); });
+  useCataloguePublication(() => { void load(false); });
   useForegroundRefresh(() => { void load(); }, owner);
   useEffect(() => () => { turn.current++; }, []);
 
   const all = useMemo(() => (menu && menu.owner === owner ? currentServices(menu.list) : NONE), [menu, owner]);
   const path = routePath(params, all), view = areaView(path);
+  const hasChoices = !!view.list && all.length > 0 && params.review !== "1";
+  useEffect(() => {
+    if (!hasChoices) return;
+    // Load presentation code only. Mounting the route here would start pricing and availability.
+    return scheduleServicePreview(() => import("../../../ui/services/ServiceView"));
+  }, [hasChoices]);
   // The open protection is part of the address, so Back from a brand returns to the same one.
   const level = isPaintProtection(params.level) ? params.level : null, setLevel = (l: Level) => router.setParams({ level: l } as never);
   const [tried, setTried] = useState<CarPaint | null>(null), [carPicker, setCarPicker] = useState(false);

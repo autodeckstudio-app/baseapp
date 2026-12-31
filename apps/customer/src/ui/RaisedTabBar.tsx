@@ -44,6 +44,12 @@ export function RaisedTabBar({ state, descriptors, navigation, icons }: Props) {
               onPress={() => {
                 const ev = navigation.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
                 if (ev.defaultPrevented) return;
+                // Switching tabs resumes their existing stack and scroll position.
+                // Only an intentional second press on the selected tab returns to its root.
+                if (!focused) {
+                  navigation.navigate(route.name);
+                  return;
+                }
                 navigation.navigate(route.name, { screen: "index", params: { cat: undefined, brand: undefined, need: undefined } });
                 emitTabPressed(route.name);
               }}

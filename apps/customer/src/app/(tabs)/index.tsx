@@ -102,13 +102,18 @@ export default function HomeScreen() {
   const publicFocusOwner=useRef<string|null>(null);
   // Publication invalidates catalogue only. Do not restart four unrelated
   // discovery requests (or discard their pending results) on initial version delivery.
+  const lastRefresh = useRef<{ owner: string; retry: number } | null>(null);
   useCataloguePublication(()=>setCatalogueTick(n=>n+1));
   useForegroundRefresh(()=>{if(publicFocusOwner.current!==owner){publicFocusOwner.current=owner;return;}setRetryTick(n=>n+1)},owner);
   useEffect(()=>{setOpen(null);setSeen(new Set())},[owner]);
   useEffect(()=>{
     if(!ready||!owner)return;
     let active=true;
-    void withReadDeadline(()=>getServiceCatalogue(undefined,{fresh:true})).then(rows=>{
+    // A publication already cleared the shared catalogue. Only an explicit
+    // refresh or new owner needs to invalidate it here.
+    const fresh = lastRefresh.current?.owner !== owner || lastRefresh.current?.retry !== retryTick;
+    lastRefresh.current = { owner, retry: retryTick };
+    void withReadDeadline(()=>getServiceCatalogue(undefined,{fresh})).then(rows=>{
       if(active)setCatalogueSource(previous=>sameAnswer(previous,{owner,rows,failed:false}));
     }).catch(()=>{
       if(active)setCatalogueSource(previous=>({owner,rows:previous.owner===owner?previous.rows:[],failed:true}));
