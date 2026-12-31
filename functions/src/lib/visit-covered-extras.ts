@@ -3,7 +3,7 @@ import type{Invoice,ServiceJob,PriceBreakdown}from'@autodeck/core';
 import { COLLECTIONS } from "@autodeck/database";
 import{HttpsError}from'firebase-functions/v2/https';
 import{readCoveredLink,exactCoveredInvoice}from'./membership-covered.js';
-import{visitReturnHash}from'./visit-service-return-state.js';
+import{visitReturnHash}from'./visit-return-hash.js';
 export function coveredExtrasBreakdown(p:PriceBreakdown):PriceBreakdown{return{...p,basePrice:0,scopeAdjustment:0,subtotal:0,membershipDiscount:0,membershipDiscountPercent:null,addOns:[],pickupFee:0,dropFee:0,tax:0,total:0,...(p.roundOffPaise!==undefined?{roundOffPaise:0}:{})};}
 /** The issued included-wash original stays zero and immutable. Only separately
  * customer-approved work is a new payable obligation on the same visit/job. */

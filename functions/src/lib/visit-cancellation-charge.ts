@@ -2,7 +2,7 @@ import type{Firestore,Transaction}from'firebase-admin/firestore';
 import { COLLECTIONS } from "@autodeck/database";
 import{HttpsError}from'firebase-functions/v2/https';
 import{invoiceIssuerProblem}from'@autodeck/core';
-import{visitReturnHash}from'./visit-service-return-state.js';
+import{visitReturnHash}from'./visit-return-hash.js';
 import{allocateInvoiceNumber}from'./invoice-counter.js';
 const money=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0;
 const fail=():never=>{throw new HttpsError('failed-precondition','Cancellation charge settlement needs review.');};
@@ -34,10 +34,4 @@ export async function prepareCancellationChargeInvoice(tx:Transaction,db:Firesto
  if(charge.invoice||config.data()?.['tenantId']!==r['tenantId']||invoiceIssuerProblem(issuer)||typeof c.data()?.['name']!=='string'||!c.data()?.['name']?.trim()||typeof v.data()?.['registrationNumber']!=='string'||!v.data()?.['registrationNumber']?.trim()||counter&&(counter['tenantId']!==r['tenantId']||!Number.isSafeInteger(counter['year'])||!Number.isSafeInteger(counter['nextNumber'])||counter['nextNumber']<1||counter['nextNumber']>=Number.MAX_SAFE_INTEGER))return fail();
  const invoiceNumber=await allocateInvoiceNumber(tx,db,r['tenantId']),now=new Date().toISOString(),invoice={id:r['id'],kind:'visit_cancellation_charge_invoice',status:'issued',...Object.fromEntries(['tenantId','studioId','customerId','vehicleId','visitId','jobId','bookingId'].map(k=>[k,r[k]])),chargeHash:r['recordHash'],receiptId,currency:'INR',invoiceNumber,totalPaise:r['amountPaise'],subtotalPaise:r['amountPaise'],taxPaise:0,taxRatePercent:0,taxDescription:'No GST charged - unregistered issuer',description:'Cancelled service - the trip already made',issuerSnapshot:structuredClone(issuer),customerSnapshot:{name:c.data()!['name']},vehicleSnapshot:{registrationNumber:v.data()!['registrationNumber']},issuedAt:now};
  return{...invoice,snapshotHash:visitReturnHash(invoice)};
-}
-/** Mandatory at each physical release boundary, including visits whose active
- * jobs still use legacy invoices and therefore skip shared invoice reads. */
-export async function assertVisitCancellationChargesSettled(tx:Transaction,db:Firestore,visitId:string){
- const v=(await tx.get(db.collection(COLLECTIONS.carVisits()).doc(visitId))).data();if(!v||!Array.isArray(v['jobIds'])||v['jobIds'].length>20)return fail();
- for(const id of v['jobIds']){const j=(await tx.get(db.collection(COLLECTIONS.jobs()).doc(id))).data();if(!j||j['visitId']!==visitId)return fail();if(!j['bookingId'])continue;const b=(await tx.get(db.collection(COLLECTIONS.bookings()).doc(j['bookingId']))).data();if(!b)return fail();if(j['visitCancellationChargeId']||b['visitCancellationChargeId']||b['cancellationFeePaise']>0){const{readVisitBilling}=await import('./visit-billing.js');const billing=await readVisitBilling(tx,db,visitId);if(billing.chargeReviews.some(c=>c.summary.balancePaise>0))throw new HttpsError('failed-precondition','Settle the cancelled service charge before handover or drop.');return;}}
 }

@@ -3,7 +3,7 @@ import type {Firestore} from 'firebase-admin/firestore';
 import {sharedVisitState,type SharedVisit,type ServiceJob} from '@autodeck/core';
 import {readVisitMember} from './shared-visit-members.js';
 import {readVisitWorkReadiness} from './visit-work-readiness.js';
-import type {NotificationDraft} from './notification-events.js';
+import type {NotificationDraft} from './notification-draft.js';
 import { COLLECTIONS } from "@autodeck/database";
 /** Physical arrival/collection messages belong to the exact visit, not each
  * service. Read current state so delayed audit delivery cannot announce a

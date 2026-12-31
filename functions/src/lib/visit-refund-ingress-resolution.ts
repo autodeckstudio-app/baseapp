@@ -1,6 +1,6 @@
 import type{Firestore}from'firebase-admin/firestore';import type{AuthorizedUser}from'@autodeck/auth';import{z}from'zod';import{HttpsError}from'firebase-functions/v2/https';
 import { COLLECTIONS } from "@autodeck/database";
-import{assertRole}from'../middleware/auth.js';import{refundIngressId,readIngressOriginalRequest,assertIngressCanResolve,assertIngressResolved}from'./visit-refund-ingress-proof.js';import{visitReturnHash}from'./visit-service-return-state.js';
+import{assertRole}from'../middleware/auth.js';import{refundIngressId,readIngressOriginalRequest,assertIngressCanResolve,assertIngressResolved}from'./visit-refund-ingress-proof.js';import{visitReturnHash}from'./visit-return-hash.js';
 const schema=z.object({eventId:z.string().min(1).max(120).regex(/^[A-Za-z0-9_-]+$/),payloadHash:z.string().regex(/^[a-f0-9]{64}$/),resolved:z.literal(true)}).strict();
 /** DORMANT local resolution only after independent fetched processed proof was
  * already committed by the existing return runner. No provider call, create,

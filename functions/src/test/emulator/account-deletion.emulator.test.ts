@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { getFirestore } from "firebase-admin/firestore";
 import { processDueAccountDeletions } from "../../lib/account-deletions.js";
 import { ANONYMISED_NAME } from "../../lib/purge-customer.js";
-import { visitReturnHash } from "../../lib/visit-service-return-state.js";
+import { visitReturnHash } from "../../lib/visit-return-hash.js";
 import { requestAccountDeletion } from "../../functions/auth/requestAccountDeletion.js";
 import { cancelAccountDeletion } from "../../functions/auth/cancelAccountDeletion.js";
 

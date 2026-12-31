@@ -3,7 +3,7 @@ import type {VisitOnlineReturn} from './visit-online-return-state.js';
 import type {Firestore} from 'firebase-admin/firestore';
 import {HttpsError} from 'firebase-functions/v2/https';
 import {readVisitBilling} from './visit-billing.js';
-import {visitReturnHash} from './visit-service-return-state.js';
+import {visitReturnHash} from './visit-return-hash.js';
 import {utcToLocalDate} from './schedule.js';
 import { COLLECTIONS } from "@autodeck/database";
 export const VISIT_RETURN_LEDGER_CAP=2000;

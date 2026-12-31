@@ -1,6 +1,6 @@
 import type {Firestore,Transaction} from 'firebase-admin/firestore';
 import {HttpsError} from 'firebase-functions/v2/https';
-import {visitReturnHash} from './visit-service-return-state.js';
+import {visitReturnHash} from './visit-return-hash.js';
 import { COLLECTIONS } from "@autodeck/database";
 const fail=():never=>{throw new HttpsError('failed-precondition','Original online service return needs reconciliation.');};
 export type VisitRefundEvidence={id:string;paymentId:string;amountPaise:number;currency:'INR';referenceId:string;status:'processed'|'pending'|'failed'};

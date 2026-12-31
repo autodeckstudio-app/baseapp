@@ -5,7 +5,7 @@ import{HttpsError}from'firebase-functions/v2/https';
 import{assertRole}from'../middleware/auth.js';
 import{readVisitBilling}from'./visit-billing.js';
 import{readRetainedTransportIssuedProof}from'./visit-retained-transport-issued-proof.js';
-import{visitReturnHash}from'./visit-service-return-state.js';
+import{visitReturnHash}from'./visit-return-hash.js';
 import{renderRetainedTransportInvoicePdf,renderCancellationChargeInvoicePdf}from'./invoice-pdf.js';
 const fail=():never=>{throw new HttpsError('not-found','Original charge invoice unavailable.');};
 /** Private on-demand derivative of one verified immutable original. No storage,

@@ -9,12 +9,11 @@ import{assertRole}from'../middleware/auth.js';
 import{assertCustomerNotErasing}from'./customer-erasure-guard.js';
 import{readCoveredLink}from'./membership-covered.js';
 import{readVisitBilling}from'./visit-billing.js';
-import{visitReturnHash}from'./visit-service-return-state.js';
+import{coveredFinancial as financial}from'./visit-covered-cancelled.js';
+import{visitReturnHash}from'./visit-return-hash.js';
 import{writeAuditLog}from'../middleware/audit.js';
 const fail=():never=>{throw new HttpsError('failed-precondition','Review the original covered service before cancelling.');};
 const id=z.string().min(1).max(120).regex(/^[A-Za-z0-9_-]+$/),schema=z.object({visitId:id,jobId:id,reviewToken:z.string().regex(/^[a-f0-9]{64}$/),operationId:z.string().uuid(),reason:z.string().min(3).max(500).refine(s=>s.trim()===s),cancelled:z.literal(true),restoreWash:z.literal(true)}).strict();
-const ignored=new Set(['heldAfterCancel','heldAfterCancelAt','bayReleasedAt','bayReleasedBy','shelf','order','status','statusHistory','updatedAt','membershipWashUsed','visitCoveredCancellationId']);
-const financial=(v:Record<string,any>)=>Object.fromEntries(Object.entries(v).filter(([k])=>!ignored.has(k)&&!['cancelledAt','cancelledBy','cancellationReason','cancellationFeePaise','cancellationFeeStatus'].includes(k)));
 
 export async function readVisitCoveredCancellationReview(tx:Transaction,db:Firestore,visitId:string,jobId:string){
   const scope=await readVisitBilling(tx,db,visitId),target=scope.members.find(m=>m.job.id===jobId),line=scope.review.lines.find(l=>l.jobId===jobId);
@@ -62,24 +61,4 @@ export async function cancelVisitCoveredService(db:Firestore,user:AuthorizedUser
   writeAuditLog(tx,{action:'membership.wash_restored',entityType:'Membership',entityId:linked.membershipId,user,studioId:scope.visit.studioId,after:{jobId:d.jobId,restoredWashes:1,returnedPaise:0,invoiceUnchanged:true}});
   return{...result,alreadyCancelled:false};
  });
-}
-
-/** Historical zero invoice + consumed usage remain verifiable after restore.
- * The membership can have later legitimate usage, so no stale counter equality
- * is used as proof that this particular wash was restored. */
-export async function readCancelledCoveredService(tx:Transaction,db:Firestore,job:ServiceJob,booking:Record<string,any>,invoice:Record<string,any>){
- const record=(await tx.get(db.collection(COLLECTIONS.visitCoveredCancellations()).doc(job.id))).data();
- if(!record||record['id']!==job.id||record['kind']!=='visit_covered_cancellation'||job.status!=='CANCELLED'||booking['status']!=='CANCELLED'||
-   ['tenantId','studioId','customerId','vehicleId','visitId'].some(k=>record[k]!==job[k as keyof ServiceJob])||record['bookingId']!==job.bookingId||
-   record['jobHash']!==visitReturnHash(financial(job))||record['bookingHash']!==visitReturnHash(financial(booking))||
-   record['invoiceId']!==invoice['id']||record['invoiceHash']!==visitReturnHash(invoice)||
-   (job as any).visitCoveredCancellationId!==job.id||booking['visitCoveredCancellationId']!==job.id||
-   job.membershipWashUsed!==false||booking['membershipWashUsed']!==false||booking['cancelledAt']!==record['cancelledAt']||
-   booking['cancelledBy']!=='admin'||booking['cancellationReason']!==record['reason']||booking['cancellationFeePaise']!==0||booking['cancellationFeeStatus']!=='none')return fail();
- const membershipRef=db.collection(COLLECTIONS.memberships()).doc(record['membershipId']),membership=(await tx.get(membershipRef)).data();
- const usage=(await tx.get(membershipRef.collection('usage').doc(record['usageId']))).data(),marker=(await tx.get(membershipRef.collection(COLLECTIONS.visitCancellationRestores()).doc(job.id))).data();
- if(!membership||membership['tenantId']!==job.tenantId||membership['customerId']!==job.customerId||!Number.isSafeInteger(membership['washesUsed'])||membership['washesUsed']<0||
-   !usage||visitReturnHash(usage)!==record['usageHash']||!marker||marker['jobId']!==job.id||marker['bookingId']!==job.bookingId||marker['usageId']!==record['usageId']||
-   marker['usageHash']!==record['usageHash']||marker['tenantId']!==job.tenantId||marker['customerId']!==job.customerId||marker['restoredWashes']!==1||marker['createdAt']!==record['cancelledAt']||marker['createdBy']!==record['cancelledBy'])return fail();
- return{jobId:job.id,membershipId:record['membershipId'],restoredWashes:1,returnedPaise:0};
 }

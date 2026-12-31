@@ -1,6 +1,6 @@
 import type { DocumentReference, Firestore, QueryDocumentSnapshot } from "firebase-admin/firestore";
 import { COLLECTIONS } from "@autodeck/database";
-import { visitReturnHash } from "./visit-service-return-state.js";
+import { visitReturnHash } from "./visit-return-hash.js";
 
 export const ANONYMISED_NAME = "Deleted customer";
 

@@ -9,7 +9,7 @@ import{assertRole}from'../middleware/auth.js';
 import{assertCustomerNotErasing}from'./customer-erasure-guard.js';
 import{readVisitBilling}from'./visit-billing.js';
 import{readVisitRetainedTransportChargeCandidate}from'./visit-service-return-review.js';
-import{visitReturnHash}from'./visit-service-return-state.js';
+import{visitReturnHash}from'./visit-return-hash.js';
 import{writeAuditLog}from'../middleware/audit.js';
 const id=z.string().regex(/^[A-Za-z0-9_-]{1,120}$/),token=z.string().regex(/^[a-f0-9]{64}$/),schema=z.object({visitId:id,jobId:id,operationId:z.string().uuid(),reviewToken:token,note:z.string().trim().min(3).max(500),transport:z.object({reviewToken:token,unusedLegs:z.array(z.enum(['pickup','drop'])).max(2)}).strict(),confirmed:z.literal(true)}).strict();
 const fail=():never=>{throw new HttpsError('failed-precondition','Review the original unpaid retained journey charge.');};
@@ -43,12 +43,4 @@ export async function cancelVisitRetainedCharge(db:Firestore,user:AuthorizedUser
   tx.update(visitRef,{revision,updatedAt:now,updatedBy:user.uid});writeAuditLog(tx,{action:'visit.serviceCancelled',entityType:'carVisit',entityId:d.visitId,user,studioId:v['studioId'],after:{jobId:d.jobId,feePaise:r.feePaise,transportPaise:r.transportRetainedPaise,originalAppliedPaise:r.paidPaise,chargeDuePaise:record.amountPaise-r.paidPaise,revision}});
   return{visitId:d.visitId,jobId:d.jobId,alreadyCancelled:false};
  });
-}
-/** Resolve either existing fully-funded return retention or the distinct
- * no-return unpaid charge. The transport proof remains the same exact original
- * request/choice/custody validator; debt is not inserted into a refund root. */
-export async function readVisitRetentionOwner(tx:Transaction,db:Firestore,jobId:string){
- const[refund,charge]=await Promise.all([tx.get(db.collection(COLLECTIONS.visitServiceReturns()).doc(jobId)),tx.get(db.collection(COLLECTIONS.visitCancellationCharges()).doc(jobId))]);if(refund.exists&&charge.exists)return fail();
- if(charge.exists){const r=charge.data()!;if(r['version']!==2||r['recordHash']!==visitReturnHash({...r,recordHash:undefined})||r['reviewHash']!==visitReturnHash(r['sourceReview']))return fail();return{record:r,review:r['sourceReview']};}
- const r=refund.data();if(!r)return fail();const p=(await tx.get(db.collection(COLLECTIONS.visitServiceReturnPlans()).doc(r['planId']))).data();if(!p)return fail();return{record:r,review:p['review']};
 }

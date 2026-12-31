@@ -2,14 +2,11 @@ import{type Booking,visitServiceCharge}from'@autodeck/core';
 import {readRetainedTransportIssuedProof} from './visit-retained-transport-issued-proof.js';
 import { readVisitReturnProgress } from './visit-service-return-progress.js';
 import {readRetainedTransportProof} from './visit-transport-retention-state.js';
-import { createHash } from 'node:crypto';
+import { visitReturnHash } from './visit-return-hash.js';
 import { HttpsError } from 'firebase-functions/v2/https';
 import type { Firestore, Transaction } from 'firebase-admin/firestore';
 import { COLLECTIONS } from "@autodeck/database";
 
-const canonical = (v: unknown): unknown => Array.isArray(v) ? v.map(canonical) :
-  v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).sort(([a],[b]) => a.localeCompare(b)).map(([k,value]) => [k,canonical(value)])) : v;
-export const visitReturnHash = (v: unknown) => createHash('sha256').update(JSON.stringify(canonical(v))).digest('hex');
 const fail = (): never => { throw new HttpsError('failed-precondition', 'Cancelled service original-method review changed.'); };
 
 /** Validate an awaiting-approval cancellation against its immutable saved review

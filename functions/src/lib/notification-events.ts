@@ -4,6 +4,7 @@ import{visitScheduleNotification}from'./visit-schedule-notification.js';
 import { cancelMoneyText, joinedCancelNotification, moneyBackNotification, serviceRemovedNotification } from "./money-back-notification.js";
 import {visitIntakeNotification} from './visit-intake-notification.js';
 import {visitNotification} from './visit-notification.js';
+import type { NotificationDraft } from './notification-draft.js';
 // Maps an AuditLog entry to a customer-facing Notification, or null if the
 // action has no customer notification (Phase 2C architecture: AuditLog is
 // the sole authoritative event source - no second event bus, no invented
@@ -37,17 +38,6 @@ import type {
 } from "@autodeck/core";
 import { rulesOf, waitEndsAt, timeText, isPayLaterRequest, isStaffProblem, staffProblemText, PAY_LATER_PREFIX, needsNewTime, orderHasNoTime, storeOrderNeedsFitting, FIRST_STUDIO_ID } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
-
-export interface NotificationDraft {
-  userId: string;
-  type: NotificationType;
-  title: string;
-  body: string;
-  entityType: NotificationEntityType | null;
-  entityId: string | null;
-  // When set, used as the notification document id so a retried source event cannot create a second one.
-  dedupeKey?: string;
-}
 
 const PAPER_LABEL: Record<string, string> = { RC: "RC book", INSURANCE: "insurance paper", PUC: "PUC paper", FASTAG: "FASTag paper", OTHER: "document" };
 

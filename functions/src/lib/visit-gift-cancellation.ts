@@ -8,11 +8,11 @@ import{z}from'zod';
 import{assertRole}from'../middleware/auth.js';
 import{assertCustomerNotErasing}from'./customer-erasure-guard.js';
 import{readVisitBilling}from'./visit-billing.js';
-import{visitReturnHash}from'./visit-service-return-state.js';
+import{giftFinancial as financial}from'./visit-gift-cancelled.js';
+import{visitReturnHash}from'./visit-return-hash.js';
 import{writeAuditLog}from'../middleware/audit.js';
 const fail=():never=>{throw new HttpsError('failed-precondition','Original gift redemption needs Admin review.');};
 const id=z.string().min(1).max(120).regex(/^[A-Za-z0-9_-]+$/),schema=z.object({visitId:id,jobId:id,reviewToken:z.string().regex(/^[a-f0-9]{64}$/),operationId:z.string().uuid(),reason:z.string().min(3).max(500).refine(s=>s.trim()===s),cancelled:z.literal(true),reviewedGift:z.literal(true)}).strict();
-const financial=(v:Record<string,any>)=>Object.fromEntries(Object.entries(v).filter(([k])=>!['heldAfterCancel','heldAfterCancelAt','bayReleasedAt','bayReleasedBy','shelf','order','status','statusHistory','updatedAt','visitGiftCancellationId','cancelledAt','cancelledBy','cancellationReason','cancellationFeePaise','cancellationFeeStatus'].includes(k)));
 /** DORMANT private read-only review. Buyer funding is evidence for restoring
  * the original gift, never the recipient's new receipt or a gift refund. */
 export async function readVisitGiftCancellationReview(tx:Transaction,db:Firestore,visitId:string,jobId:string){
@@ -68,11 +68,4 @@ export async function cancelVisitGiftService(db:Firestore,user:AuthorizedUser,ra
   writeAuditLog(tx,{action:result.restoredGift?'gift.restored':'gift.restore_skipped',entityType:'Gift',entityId:review.giftId,user,studioId:v['studioId'],after:{jobId:d.jobId,decision:review.decision,returnedPaise:0}});
   return{...result,alreadyCancelled:false};
  });
-}
-
-/** Historical benefit decision, not a claim that a restored gift is still unused. */
-export async function readCancelledGiftService(tx:Transaction,db:Firestore,job:Record<string,any>,booking:Record<string,any>){
- const r=(await tx.get(db.collection(COLLECTIONS.visitGiftCancellations()).doc(job['id']))).data();
- if(!r||r['kind']!=='visit_gift_cancellation'||r['id']!==job['id']||['tenantId','studioId','customerId','vehicleId','visitId','jobId'].some(k=>r[k]!==job[k==='jobId'?'id':k])||job['status']!=='CANCELLED'||booking['status']!=='CANCELLED'||job['visitGiftCancellationId']!==job['id']||booking['visitGiftCancellationId']!==job['id']||r['jobHash']!==visitReturnHash(financial(job))||r['bookingHash']!==visitReturnHash(financial(booking))||r['review']?.bookingId!==job['bookingId']||r['review']?.giftId!==booking['giftId']||r['result']?.returnedPaise!==0||r['result']?.decision!==r['review']?.decision||!['restore_original_gift','keep_refunded','keep_void'].includes(r['result']?.decision)||booking['cancelledAt']!==r['cancelledAt']||booking['cancellationReason']!==r['reason']||booking['cancelledBy']!=='admin'||booking['cancellationFeePaise']!==0||booking['cancellationFeeStatus']!=='none')return fail();
- return{jobId:job['id'] as string,benefit:'gift' as const,decision:r['result']['decision'] as 'restore_original_gift'|'keep_refunded'|'keep_void',returnedPaise:0};
 }

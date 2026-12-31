@@ -1,6 +1,6 @@
 import type {Firestore} from 'firebase-admin/firestore';
 import type {AuditLog,ServiceJob} from '@autodeck/core';
-import type {NotificationDraft} from './notification-events.js';
+import type {NotificationDraft} from './notification-draft.js';
 import {readCustomerNotificationTarget} from './customer-notification-target.js';
 import { COLLECTIONS } from "@autodeck/database";
 export async function jobDelayNotification(db:Firestore,log:AuditLog):Promise<NotificationDraft|null>{
