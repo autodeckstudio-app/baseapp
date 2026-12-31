@@ -1300,7 +1300,34 @@ it('cancelled charge concurrent stale receipts retire exactly once and cannot fu
 it('cancelled charge missing original obligation, altered fee or receipt proof never becomes a paid or zero debt',async()=>{const r:any=await finalUnpaidCharge();await collectCharge(r);await db.collection('visitCancellationChargeReceipts').get().then(s=>s.docs[0]!.ref.update({receivedPaise:1001}));await expect(read()).rejects.toThrow('charge settlement');await db.collection('visitCancellationChargeReceipts').get().then(s=>s.docs[0]!.ref.delete());await db.collection('visitCancellationCharges').doc('wash').delete();await expect(read()).rejects.toThrow('charge settlement');});
 it('unpaid cancelled charge blocks every physical release boundary even if remaining active services use original legacy invoices',async()=>{await finalUnpaidCharge();const{assertVisitCancellationChargesSettled}=await import('../../lib/visit-cancellation-settled.js');await expect(db.runTransaction(tx=>assertVisitCancellationChargesSettled(tx,db,'v'))).rejects.toThrow('before handover');});
 
-it('grouped cancellation charge cannot use legacy collected or waived shortcut and actual receipts reconcile daily money',async()=>{const r:any=await finalUnpaidCharge(),{settleCancellationFee}=await import('../../functions/booking/adminCancelBooking.js');for(const action of['collected','waived'])await expect(settleCancellationFee.run(request({bookingId:'b_wash',action}))).rejects.toThrow('exact actual receipt');await collectCharge(r);const{readOfflineLedger,offlineLedgerTotals}=await import('../../lib/offline-ledger.js');const totals=offlineLedgerTotals(await readOfflineLedger(db,'t','s'),new Date().toISOString().slice(0,7));expect(totals).toMatchObject({receivedPaise:400,appliedPaise:400,cashPaise:400,paymentCount:1});expect(await read()).toMatchObject({chargeReviews:[{balancePaise:601}]});});
+it('grouped cancellation charge cannot use legacy collected or waived shortcut and actual receipts reconcile daily money',async()=>{
+  const r:any=await finalUnpaidCharge();
+  const {settleCancellationFee}=await import('../../functions/booking/adminCancelBooking.js');
+  for(const action of ['collected','waived']) {
+    await expect(settleCancellationFee.run(request({bookingId:'b_wash',action}))).rejects.toThrow('exact actual receipt');
+  }
+  await collectCharge(r);
+  const {readOfflineLedger,offlineLedgerTotals}=await import('../../lib/offline-ledger.js');
+  const {utcToLocalDate}=await import('../../lib/schedule.js');
+  const ledger=await readOfflineLedger(db,'t','s');
+  expect(ledger.receipts).toHaveLength(1);
+  const receipt=ledger.receipts[0]!;
+  // Use the recorded instant and the studio's calendar even when CI runs across midnight.
+  const day=utcToLocalDate(new Date(receipt.createdAt),'Asia/Kolkata');
+  const expected={receivedPaise:400,appliedPaise:400,cashPaise:400,paymentCount:1};
+  expect(offlineLedgerTotals(ledger,day.slice(0,7))).toMatchObject(expected);
+  expect(offlineLedgerTotals(ledger,day)).toMatchObject(expected);
+  expect(await read()).toMatchObject({chargeReviews:[{balancePaise:601}]});
+
+  // One millisecond across local midnight changes the reporting month, not the amount.
+  const at=(createdAt:string)=>({receipts:[{...receipt,createdAt}],returns:[]});
+  const before=at('2026-12-31T18:29:59.999Z');
+  const after=at('2026-12-31T18:30:00.000Z');
+  expect(offlineLedgerTotals(before,'2026-12')).toMatchObject(expected);
+  expect(offlineLedgerTotals(before,'2027-01').paymentCount).toBe(0);
+  expect(offlineLedgerTotals(after,'2026-12').paymentCount).toBe(0);
+  expect(offlineLedgerTotals(after,'2027-01')).toMatchObject(expected);
+});
 it('charge receipt final issue needs current valid issuer without losing counted partial money',async()=>{const r:any=await finalUnpaidCharge();await db.collection('studioConfig').doc('s').update({'invoiceIssuer.gstRegistered':true,'invoiceIssuer.gstin':'unreviewed'});await expect(collectCharge(r,{receivedPaise:1001})).rejects.toThrow('settlement');expect((await db.collection('visitCancellationChargeReceipts').get()).empty).toBe(true);expect((await db.collection('invoiceCounters').get()).empty).toBe(true);});
 
 async function unpaidRetainedChargeFixture(part=0,final=false){const source=await transportReturnFixture(),pb={...source.pb,taxRatePercent:0,tax:0,taxDescription:'No tax charged',total:source.pb.subtotal};await db.collection('jobs').doc('wash').update({priceBreakdown:pb,totalAmount:pb.total});await db.collection('bookings').doc('b_wash').update({priceBreakdown:pb,totalAmount:pb.total});if(final){await db.collection('jobs').doc('interior').update({status:'CANCELLED'});await db.collection('bookings').doc('b_interior').update({status:'CANCELLED'});}if(part){await db.collection('offlineReceipts').doc('retained-source').set({id:'retained-source',tenantId:'t',studioId:'s',customerId:'c',jobId:'wash',bookingId:'b_wash',receivedPaise:part,appliedPaise:part,officeReturnDuePaise:0,balanceDuePaise:pb.total-part,method:'cash',createdAt:new Date().toISOString()});await db.collection('jobs').doc('wash').update({paymentStatus:'partial',offlineSettlement:{appliedPaise:part,officeReturnDuePaise:0,receiptCount:1}});}
