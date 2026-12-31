@@ -32,7 +32,10 @@ const CSS = `
 .mv-done>circle{stroke-dasharray:57;transform:rotate(-90deg);transform-origin:50% 50%;animation:mv-ring .28s ease-out backwards}
 .mv-done>path{stroke-dasharray:14 18;animation:mv-tick .18s .22s ease-out backwards}
 [data-mv="fade"]{transition:opacity .18s,transform .2s cubic-bezier(.22,1,.36,1)}
-[data-mv="page"]{animation:mv-up .28s cubic-bezier(.22,1,.36,1) backwards}
+/* Only the content moves. The dark header, scroll container and bottom bar stay put. */
+[data-page="tab"] [data-mv="page"]{animation:mv-tab .12s ease-out backwards}
+[data-page="enter"] [data-mv="page"]{animation:mv-in .18s cubic-bezier(.22,1,.36,1) backwards}
+[data-page="resume"] [data-mv="page"]{animation:mv-back .14s ease-out backwards}
 [data-mv="row"]{animation:mv-up .28s cubic-bezier(.22,1,.36,1) backwards}
 [data-mv="swap"]{animation:mv-up .24s cubic-bezier(.22,1,.36,1) backwards}
 [data-mv="bag"]{transform-origin:50% 100%;animation:mv-land .24s .34s ease-out}
@@ -41,6 +44,9 @@ const CSS = `
 [data-mv="open"][data-close]{animation:mv-shut .22s ease-in forwards}
 @supports (animation-timeline:scroll()){.st-far{animation:st-far linear both;animation-timeline:scroll(nearest);animation-range:0 560px}}
 }
+@keyframes mv-tab{from{opacity:.72}to{opacity:1}}
+@keyframes mv-in{from{opacity:.75;transform:translateX(10px)}to{opacity:1;transform:none}}
+@keyframes mv-back{from{opacity:.82;transform:translateX(-6px)}to{opacity:1;transform:none}}
 @keyframes mv-turn{to{transform:rotate(360deg)}}
 @keyframes mv-ring{from{stroke-dashoffset:42}to{stroke-dashoffset:0}}
 @keyframes mv-tick{from{stroke-dashoffset:16}to{stroke-dashoffset:0}}

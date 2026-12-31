@@ -200,7 +200,7 @@ export function Screen({
   if (!focused) return null;
   return (
     <FreshPage.Provider value={fresh}><Ambient>
-      <View testID="screen-safe-area" {...mark("page")} style={{flex:1,paddingTop:safeTop}}>
+      <View testID="screen-safe-area" {...mark("page", tab ? "tab" : fresh ? "enter" : "resume")} style={{flex:1,paddingTop:safeTop}}>
       {top ? <NightBand><StageHead gutter={gutter} bar={appBarRow} pinned><View style={{ gap: space.gap }}>{header}{top}</View></StageHead></NightBand> : null}
       {scroll ? <ScrollView {...(tab ? mark("pull") : {})} style={{...(Platform.OS==="web"?{backgroundImage:stageArt.page} as object:{backgroundColor:stage.silver}),...(viewportBottomInset?{marginBottom:viewportBottomInset}:{})}} showsVerticalScrollIndicator={false} testID="screen-scroll" ref={scrollRef} scrollEventThrottle={16} onLayout={restoreOffset} onContentSizeChange={restoreOffset} onScrollBeginDrag={cancelRestore} onTouchStart={cancelRestore} {...(Platform.OS==='web'?{onWheel:cancelRestore}:{})} onScroll={(e) => {if(!scrollActive.current)return;const y=e.nativeEvent.contentOffset.y;const target=offsets.current.get(scrollIdentity)??0;if(restorePending.current){if(Math.abs(y-target)>1)return;restorePending.current=false;}offsets.current.set(scrollIdentity,y)}} contentContainerStyle={{ flexGrow: 1 }}><ScreenScrollCheckpointContext.Provider value={checkpoint}><ScreenScrollContext.Provider value={()=>{restorePending.current=false;offsets.current.set(scrollIdentity,0);scrollRef.current?.scrollTo({y:0,animated:true})}}>{content}</ScreenScrollContext.Provider></ScreenScrollCheckpointContext.Provider></ScrollView> : content}
       {focused ? dock : null}
