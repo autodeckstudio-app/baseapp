@@ -1,15 +1,53 @@
 import { COLLECTIONS } from "@autodeck/database";
-import{useEffect,useRef,useState}from'react';
-import{doc,onSnapshot}from'firebase/firestore';
-import{db}from'../lib/firebase';
-import{useAuth}from'./useAuth';
-import{invalidateCatalogueDisplayReads}from'../lib/catalogue-service';
-/** Push-only version signal, no polling. Each update invalidates the whole
- * display read before subscribers fetch a coherent new snapshot. Offline and
- * listener errors are not claims that this device has the latest publication. */
-export function useCataloguePublication(onChange?:()=>void){
- const auth=useAuth(),[revision,setRevision]=useState(0),latest=useRef(onChange);latest.current=onChange;
- const scope=auth.status==='ready'?`${auth.user.uid}|${auth.claims.tenantId}`:'';
- useEffect(()=>{if(auth.status!=='ready'||!scope)return;let alive=true,version:string|undefined;const stop=onSnapshot(doc(db, COLLECTIONS.cataloguePublishedVersions(),auth.claims.tenantId),snapshot=>{if(!alive||snapshot.metadata.fromCache)return;const next=snapshot.exists()?snapshot.data()['publishId'] as string:undefined;if(next===version)return;version=next;invalidateCatalogueDisplayReads();setRevision(n=>n+1);latest.current?.()},()=>{/* Existing scoped reads retain their explicit error handling. */});return()=>{alive=false;stop()};},[scope]);
- return revision;
+import { useEffect, useRef, useState } from "react";
+import { doc, onSnapshot } from "firebase/firestore";
+import { db } from "../lib/firebase";
+import { useAuth } from "./useAuth";
+import { invalidateCatalogueDisplayReads } from "../lib/catalogue-service";
+
+type Channel = { listeners: Set<() => void>; stop: () => void };
+const channels = new Map<string, Channel>();
+
+// All mounted screens in a session share the same publication boundary.
+// Invalidate before notifying anyone so all readers join the same new request.
+function subscribe(scope: string, tenantId: string, notify: () => void) {
+  let channel = channels.get(scope);
+  if (!channel) {
+    const current: Channel = { listeners: new Set([notify]), stop: () => undefined };
+    channels.set(scope, current);
+    let version: string | undefined;
+    current.stop = onSnapshot(doc(db, COLLECTIONS.cataloguePublishedVersions(), tenantId), { includeMetadataChanges: true }, snapshot => {
+      if (channels.get(scope) !== current || snapshot.metadata.fromCache) return;
+      const next = snapshot.exists() ? snapshot.data()["publishId"] as string | undefined : undefined;
+      if (next === version) return;
+      version = next;
+      invalidateCatalogueDisplayReads();
+      for (const listener of current.listeners) listener();
+    }, () => {
+      // Firestore terminates a failed listener. Future mounts may open a new one.
+      if (channels.get(scope) === current) channels.delete(scope);
+    });
+    channel = current;
+  } else channel.listeners.add(notify);
+  const active = channel;
+  return () => {
+    active.listeners.delete(notify);
+    if (active.listeners.size) return;
+    if (channels.get(scope) === active) channels.delete(scope);
+    active.stop();
+  };
+}
+
+export function useCataloguePublication(onChange?: () => void) {
+  const auth = useAuth();
+  const [revision, setRevision] = useState(0);
+  const latest = useRef(onChange);
+  latest.current = onChange;
+  const tenantId = auth.status === "ready" ? auth.claims.tenantId : "";
+  const scope = auth.status === "ready" ? JSON.stringify([auth.user.uid, tenantId]) : "";
+  useEffect(() => {
+    if (!scope || !tenantId) return;
+    return subscribe(scope, tenantId, () => { setRevision(n => n + 1); latest.current?.(); });
+  }, [scope, tenantId]);
+  return revision;
 }

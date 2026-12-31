@@ -8,7 +8,7 @@ import { useCataloguePublication } from "../../../hooks/useCataloguePublication"
 import { useVisitCart } from "../../../hooks/useVisitCart";
 import { useVisitPrice } from "../../../hooks/useVisitPrice";
 import { getAvailability, todayIST } from "../../../lib/booking-service";
-import { getServiceCatalogue, supplyFor } from "../../../lib/catalogue-service";
+import { currentCatalogue, getServiceCatalogue, supplyFor } from "../../../lib/catalogue-service";
 import { customerOfferingVisible } from "../../../lib/customer-offering-visibility";
 import { detailHomeBack } from "../../../lib/home-service-navigation";
 import { requireSignIn } from "../../../lib/require-sign-in";
@@ -20,10 +20,12 @@ import { STUDIO_INFO } from "../../../lib/studio-info";
 import { servicePriceText, usePricingVehicle, useVehiclePrices } from "../../../lib/vehicle-size";
 import { besideCar } from "../../../lib/my-cars";
 import { CarPicker } from "../../../ui/CarPicker";
-import { Button, Loading, Notice, Screen } from "../../../ui/kit";
+import { Ghost, HeadRow } from "../../../ui/stage";
+import { Button, Notice, Screen } from "../../../ui/kit";
 import { ServiceView } from "../../../ui/services/ServiceView";
 
 const NONE: Service[] = [];
+const offered = (list: Service[]) => list.filter(s => s.active === true && customerOfferingVisible(s) && customerCatalogueEligible({ id: s.id }));
 
 export default function ServiceDetailScreen() {
   const params = useLocalSearchParams<{ id: string; returnTo?: string; homeEntry?: string; catalogueHome?: string; catalogueFamily?: string; catalogueBrand?: string; catalogueWork?: string }>();
@@ -33,22 +35,28 @@ export default function ServiceDetailScreen() {
   const onBack = back ? () => router.replace(back as never) : undefined;
   const revision = useCataloguePublication();
   const who = auth.status === "ready" ? `${auth.user.uid}:${auth.claims.tenantId}` : auth.status;
-  const [menu, setMenu] = useState<{ id: string; list: Service[] } | "failed" | null>(null), [tries, setTries] = useState(0);
+  const [tries, setTries] = useState(0);
+  const identity = JSON.stringify([who, id, revision, tries]);
+  const [result, setResult] = useState<{ identity: string; list: Service[] | null } | null>(null);
+  const warm = useMemo(() => {
+    const current = currentCatalogue();
+    return current ? offered(current) : null;
+  }, [identity]);
   const [reviews, setReviews] = useState<ServiceReviews | null>(null), [carPicker, setCarPicker] = useState(false);
   const held = !!id && !customerCatalogueEligible({ id }, __DEV__ && /identityPreview=1/.test((globalThis as { location?: { search?: string } }).location?.search ?? ""));
 
   useEffect(() => {
     let alive = true;
-    setMenu(null);
-    if (!id || held) return;
+    if (!id || held || warm) return;
     getServiceCatalogue().then(
-      (all) => { if (alive) setMenu({ id, list: all.filter((s) => s.active === true && customerOfferingVisible(s) && customerCatalogueEligible({ id: s.id })) }); },
-      () => { if (alive) setMenu("failed"); },
+      all => { if (alive) setResult({ identity, list: offered(all) }); },
+      () => { if (alive) setResult({ identity, list: null }); },
     );
     return () => { alive = false; };
-  }, [id, held, tries, revision, who]);
+  }, [identity, id, held, warm]);
 
-  const list = menu && menu !== "failed" && menu.id === id ? menu.list : NONE;
+  const answer = result?.identity === identity ? result : null;
+  const list = held ? NONE : warm ?? answer?.list ?? NONE;
   const service = useMemo(() => { const s = list.find((x) => x.id === id); return s ? alignedCustomerWarranty(customerRatingPrivacy(s)) : null; }, [list, id]);
   const cart = useVisitCart(list), cars = usePricingVehicle();
   const shown = useVehiclePrices(list, guest ? null : cars.category);
@@ -77,8 +85,8 @@ export default function ServiceDetailScreen() {
 
   const help = (text: string) => router.push({ pathname: "/(tabs)/help", params: { service: text } });
   if (held) return <Screen appBar="Services" onBack={onBack}><Notice title="Ask the studio" body="We confirm this product and its options for your car before booking." action={<Button label="Ask the studio" onPress={() => help("")} />} /></Screen>;
-  if (menu === "failed") return <Screen appBar="Services" onBack={onBack}><Notice title="This service did not load" body="Check your connection and try again." action={<Button icon="refresh" label="Try again" onPress={() => setTries((n) => n + 1)} />} /></Screen>;
-  if (id && (!menu || menu.id !== id)) return <Loading label="Opening the service" />;
+  if (!warm && answer?.list === null) return <Screen appBar="Services" onBack={onBack}><Notice title="This service did not load" body="Check your connection and try again." action={<Button icon="refresh" label="Try again" onPress={() => setTries((n) => n + 1)} />} /></Screen>;
+  if (id && !warm && !answer) return <Screen appBar="Services" onBack={onBack} header={<HeadRow title="Service details" />}><Ghost height={120} /><Ghost height={72} /></Screen>;
   if (!service) return <Screen appBar="Services" onBack={onBack}><Notice title="Not on the menu" body="This service may have been taken off." action={<Button kind="quiet" label="See services" onPress={() => router.navigate("/(tabs)/catalogue")} />} /></Screen>;
 
   const car = cars.vehicle, addCar = () => router.push("/(tabs)/garage/add");
