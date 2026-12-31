@@ -7,7 +7,6 @@ import type { BayType, Service, ServiceCategory, VehicleCategory, WarrantyDurati
 import { formatDuration, PROTECTION_LEVELS, brandsOf, levelOfService, sameBrand, serviceBrand, alignedCustomerPriceLabel, alignedCustomerWarranty, SERVICE_HOMES, alignedCustomerServices, isOnCustomerMenu, servicePlacement, referencePlacement, referenceChoices } from "@autodeck/core";
 import type { IconName } from "@autodeck/ui/theme";
 import { formatPaise } from "../lib/format";
-import { uploadServiceImage } from "../lib/service-image";
 import { Chips } from "./floor-view";
 import { Icon } from "./Icon";
 import { Fold, Named, Note, Row, Rows, Sec, Tick } from "./office-kit";
@@ -75,7 +74,7 @@ export function ServicesView(p: {
     if (!file) return;
     setPhotoBusy(true);
     setPhotoError(null);
-    try { const url = await uploadServiceImage(file); setDraft((d) => (d ? { ...d, imageUrl: url, imageChanged: true } : d)); }
+    try { const url = await (await import("../lib/service-image")).uploadServiceImage(file); setDraft((d) => (d ? { ...d, imageUrl: url, imageChanged: true } : d)); }
     catch (e) { setPhotoError(e instanceof Error ? e.message : "Upload failed. Try again."); }
     finally { setPhotoBusy(false); }
   };

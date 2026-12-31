@@ -23,7 +23,7 @@ vi.mock("firebase/auth", () => ({
   RecaptchaVerifier: class {},
 }));
 const client=vi.hoisted(()=>({currentUser:null as any}));
-vi.mock("./firebase", () => ({ auth: client, db: {}, functions: {}, storage: {} }));
+vi.mock("./firebase", () => ({ auth: client, db: {}, functions: {} }));
 vi.mock("./mfa", () => ({ isMultiFactorRequiredError: () => false, pickPhoneHint: () => null }));
 vi.mock("./browser", () => ({ currentUserAgent: () => "test", isInAppBrowser: () => false, isIosBrowser: () => false, shouldFallBackToRedirect: () => false }));
 
