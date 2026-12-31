@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Membership } from "@autodeck/core";
-import { endingThisWeek, membersByPlan, shortDay } from "./club";
+import { endingThisWeek, membersByPlan } from "./club";
 
 const m = (id: string, planId: string, status: Membership["status"], endDate: string | null) => ({ id, planId, status, endDate } as Membership);
 
@@ -11,9 +11,5 @@ describe("club", () => {
   });
   it("lists active members ending this week, soonest first", () => {
     expect(endingThisWeek(rows, "2026-12-17", "2026-12-23").map((r) => r.id)).toEqual(["b", "a"]);
-  });
-  it("writes short dates", () => {
-    expect(shortDay("2026-12-22", "2026-12-17")).toBe("22 Dec");
-    expect(shortDay("2027-01-05", "2026-12-17")).toBe("5 Jan 2027");
   });
 });

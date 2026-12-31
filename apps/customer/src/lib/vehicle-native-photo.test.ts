@@ -1,11 +1,10 @@
 import {beforeEach,describe,expect,it,vi} from 'vitest';
 const h=vi.hoisted(()=>({uid:'auth-one',resolve:vi.fn(),calls:[] as {name:string,payload:unknown}[],native:vi.fn()}));
 vi.mock('./auth-service',()=>({resolveMyCustomerDocId:()=>h.resolve()}));
-vi.mock('./firebase',()=>({auth:{get currentUser(){return h.uid?{uid:h.uid}:null;}},db:{},functions:{},storage:{}}));
+vi.mock('./firebase',()=>({auth:{get currentUser(){return h.uid?{uid:h.uid}:null;}},db:{},functions:{}}));
 vi.mock('expo/fetch',()=>({fetch:(...args:unknown[])=>h.native(...args)}));
 vi.mock('firebase/functions',()=>({httpsCallable:(_f:unknown,name:string)=>async(payload:unknown)=>{h.calls.push({name,payload});return {data:name.startsWith('issue')?{uploadUrl:'https://test.invalid/upload',path:'canonical/licence.jpg',requiredHeaders:{'Content-Type':'image/jpeg','x-goog-meta-ownerId':'canonical-one'}}:{url:'read'}};}}));
 vi.mock('firebase/firestore',()=>({collection:vi.fn(),query:vi.fn(),where:vi.fn(),onSnapshot:vi.fn(),getDocs:vi.fn()}));
-vi.mock('firebase/storage',()=>({getDownloadURL:vi.fn(),ref:vi.fn()}));
 vi.mock('@autodeck/database',()=>({COLLECTIONS:{vehicles:()=> 'vehicles'}}));
 import {putVehiclePhoto,uploadLicensePhoto,uploadVehiclePhoto,uploadVehicleRc} from './vehicle-service';
 beforeEach(()=>{h.uid='auth-one';h.calls=[];h.resolve.mockReset().mockResolvedValue('canonical-one');h.native.mockReset().mockResolvedValue({ok:true});vi.stubGlobal('fetch',vi.fn(async()=>({ok:true})));});

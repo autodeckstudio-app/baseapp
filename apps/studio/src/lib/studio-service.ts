@@ -31,8 +31,6 @@ function addDaysLocal(dateStr: string, days: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-type GetStudioJobsInput = { studioId: string; date?: string };
-type GetStudioJobsOutput = { jobs: ServiceJob[]; date: string };
 
 type AdvanceJobStatusInput = { expectedStatus:ServiceJob["status"];expectedUpdatedAt:string;operationId:string;jobId: string; notes?: string; rework?: boolean; protectionWork?: ProtectionWorkEvent[]; recordedWorkRevision?: number; visitHandoverId?:string };
 type AdvanceJobStatusOutput = { jobId: string; previousStatus: string; newStatus: string };
@@ -49,19 +47,6 @@ type CreateWalkinJobOutput = { job: ServiceJob };
 
 type AssignBayInput = { jobId: string; bayId: string; reason?: string };
 type AssignBayOutput = { jobId: string; previousBayId: string; newBayId: string };
-
-export async function getStudioJobs(
-  studioId: string,
-  date?: string,
-): Promise<GetStudioJobsOutput> {
-  const fn = httpsCallable<GetStudioJobsInput, GetStudioJobsOutput>(
-    functions,
-    "getStudioJobs",
-  );
-  const input: GetStudioJobsInput = date !== undefined ? { studioId, date } : { studioId };
-  const result = await fn(input);
-  return result.data;
-}
 
 type StageCommand = Pick<AdvanceJobStatusInput, "expectedStatus" | "expectedUpdatedAt" | "operationId">;
 const stage = async (input: AdvanceJobStatusInput): Promise<AdvanceJobStatusOutput> => (await httpsCallable<AdvanceJobStatusInput, AdvanceJobStatusOutput>(functions, "advanceJobStatus")(input)).data;

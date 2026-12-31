@@ -23,19 +23,6 @@ export function listenToVehicleProtections(
   );
 }
 
-/**
- * True when v is a real calendar date in YYYY-MM-DD. The regex alone accepts
- * impossible dates (2026-02-30); roundtrip through UTC rejects them. Shared
- * by Add-car and the car-detail edit form so inline feedback matches the
- * server schema.
- */
-export function isCalendarDate(v: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
-  const [y = 0, m = 0, d = 0] = v.split("-").map(Number);
-  const dt = new Date(Date.UTC(y, m - 1, d));
-  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
-}
-
 export type MyProtectionKind = ProtectionCosmeticKind;
 
 export type CreateMyProtectionInput = {

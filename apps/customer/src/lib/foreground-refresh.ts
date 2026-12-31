@@ -11,9 +11,8 @@ export function createForegroundRefresh({refresh,now=Date.now,minGapMs=1000}:{re
   };
 }
 
-/** Refresh signed media before its one-hour server URL expires; filter content expiry separately. */
+/** How long a public read stays fresh. Content expiry is filtered separately. */
 export const PUBLIC_READ_STALE_MS=5*60_000;
-export const MEDIA_READ_STALE_MS=50*60_000;
 export function nextContentBoundary(values:readonly(string|null|undefined)[],now=Date.now()):number|null {
   const future=values.map(v=>v?Date.parse(v):NaN).filter(t=>Number.isFinite(t)&&t>now);
   return future.length?Math.min(...future):null;

@@ -19,7 +19,6 @@ const quote = z
     quotedAt: z.string().min(1),
   })
   .strict();
-export type ConsultQuoteBinding = z.infer<typeof quote>;
 const approval = z
   .object({
     quote: quote,
@@ -46,7 +45,6 @@ const delta = z
     approvedAt: z.string().min(1),
   })
   .strict();
-export type ConsultApprovedDelta = z.infer<typeof delta>;
 /** Pure preparation only. Callers must obtain customer identity/approval and
  * write immutable snapshots in their authoritative transaction. No migration,
  * legacy inferred approval, policy change or callable binding is made here.

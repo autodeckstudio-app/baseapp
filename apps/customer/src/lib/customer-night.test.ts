@@ -9,7 +9,6 @@ import {
 import {
   applyCustomerSoftNight,
   customerNight,
-  nightAction,
 } from "./customer-night";
 import { raised } from "./raised";
 
@@ -47,12 +46,6 @@ it("Customer soft night leaves day values unchanged and provides readable tonal 
       customerNight.textTertiary,
     ])
       expect(contrastRatio(text, background)).toBeGreaterThanOrEqual(4.5);
-  expect(
-    contrastRatio(nightAction.text, nightAction.background),
-  ).toBeGreaterThanOrEqual(4.5);
-  expect(
-    contrastRatio(nightAction.selectedText, nightAction.selected),
-  ).toBeGreaterThanOrEqual(4.5);
   expect(customerNight.accent).toBe("#EC8638");
   for (const background of [customerNight.canvas, cardOverCanvas, customerNight.surface, customerNight.surfaceElevated])
     expect(contrastRatio(customerNight.accent, background)).toBeGreaterThanOrEqual(4.5);

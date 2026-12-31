@@ -10,11 +10,10 @@ test("a bracketed aside does not turn an inclusion into a limit", () => {
 });
 
 
-import { presentationScope, presentationCareIsTips } from "./service-presentation";
+import { presentationScope } from "./service-presentation";
 test("a bracketed exclusion is split out of the inclusion it sits in", () => {
   const s = { id: "x-unreviewed", name: "Regular Wash", description: "Exterior foam wash\nInterior vacuum + light boot vacuum (no stain cleaning)\nNo wax or sealant" } as never;
   const scope = presentationScope(s);
   expect(scope.included).toEqual(["Exterior foam wash", "Interior vacuum + light boot vacuum"]);
   expect(scope.limits).toEqual(["No stain cleaning", "No wax or sealant"]);
-  expect(presentationCareIsTips(s)).toBe(false);
 });

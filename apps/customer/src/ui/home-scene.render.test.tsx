@@ -3,7 +3,7 @@ import { expect, it, vi } from "vitest";
 import { act, create } from "react-test-renderer";
 import { Pressable } from "react-native";
 vi.mock("react-native", async () => ({ ...await vi.importActual<any>("react-native"), Image: "Image" }));
-vi.mock("../lib/imagery", () => ({ homeScenes: {}, sceneImagery: {}, serviceImagery: {}, vehicleImagery: {} }));
+vi.mock("../lib/imagery", () => ({ sceneImagery: {}, serviceImagery: {}, vehicleImagery: {} }));
 vi.mock("./CampaignSlot", () => ({ CampaignSlot: "CampaignSlot" }));
 vi.mock("./StudioFooterMockup", () => ({ StudioFooterMockup: "StudioFooterMockup" }));
 vi.mock("../lib/vehicle-service", () => ({ resolveVehiclePhotoUrl: async () => null }));

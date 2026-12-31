@@ -4,7 +4,6 @@ import { Platform } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { initializeFirestore, connectFirestoreEmulator } from "firebase/firestore";
 import { getFunctions, connectFunctionsEmulator } from "firebase/functions";
-import { getStorage, connectStorageEmulator } from "firebase/storage";
 import { emulatorConnectionsVerified, emulatorTargets, resolveUseEmulator, type EmulatorConnectionProof } from "./emulator-flag";
 
 // metro.config.js sets resolverMainFields: ["react-native", "browser", "main"] and enables
@@ -51,7 +50,6 @@ export const auth = initializeAuth(app, {
 // Long polling is slower to start but reliable; native keeps the default.
 export const db = initializeFirestore(app, Platform.OS === "web" ? { experimentalForceLongPolling: true } : {});
 export const functions = getFunctions(app, "asia-south1");
-export const storage = getStorage(app);
 
 // NOTE: direct process.env["..."] reads only - Expo's web export inlines
 // EXPO_PUBLIC_* variables per access site and cannot see through a
@@ -67,7 +65,6 @@ const emulatorEnv = {
   EXPO_PUBLIC_FIRESTORE_EMULATOR_PORT: process.env["EXPO_PUBLIC_FIRESTORE_EMULATOR_PORT"],
   EXPO_PUBLIC_FUNCTIONS_EMULATOR_PORT: process.env["EXPO_PUBLIC_FUNCTIONS_EMULATOR_PORT"],
   EXPO_PUBLIC_AUTH_EMULATOR_PORT: process.env["EXPO_PUBLIC_AUTH_EMULATOR_PORT"],
-  EXPO_PUBLIC_STORAGE_EMULATOR_PORT: process.env["EXPO_PUBLIC_STORAGE_EMULATOR_PORT"],
 };
 
 if (useEmulator) {
@@ -77,14 +74,12 @@ if (useEmulator) {
   try { connectFirestoreEmulator(db, targets.host, targets.firestorePort); } catch {}
   try { connectFunctionsEmulator(functions, targets.host, targets.functionsPort); } catch {}
   try { connectAuthEmulator(auth, targets.authUrl, { disableWarnings: true }); } catch {}
-  try { connectStorageEmulator(storage, targets.host, targets.storagePort); } catch {}
 }
 
 // Fail-closed: true only when the flag is on AND every client provably
 // points at the local emulators. A missed or partial connection leaves
 // this false, so dev-only affordances never run against a real backend.
 const emulatorProof: EmulatorConnectionProof = {
-  storageHost: (storage as unknown as {_host?:string})._host??null,
   firestoreHost: (db as unknown as { _settings?: { host?: string } })._settings?.host ?? null,
   functionsOrigin: (functions as unknown as { emulatorOrigin?: string | null }).emulatorOrigin ?? null,
   authEmulatorUrl: (auth as unknown as { config?: { emulator?: { url?: string } } }).config?.emulator?.url ?? null,

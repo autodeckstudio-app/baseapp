@@ -43,8 +43,3 @@ export const decideOvertimeSchema = z.object({
 // Days off, asked before they start.
 export const askLeaveSchema = z.object({ from: dateString, to: dateString, note: z.string().trim().max(200).optional() }).strict().refine((d) => d.from <= d.to, "The last day is before the first.");
 export const decideLeaveSchema = z.object({ id: z.string().min(1).max(128), answer: z.enum(["paid", "unpaid", "declined"]) }).strict();
-
-export type AttendanceCheckInput = z.infer<typeof attendanceCheckSchema>;
-export type GetStudioAttendanceInput = z.infer<typeof getStudioAttendanceSchema>;
-export type GetEmployeeAttendanceInput = z.infer<typeof getEmployeeAttendanceSchema>;
-export type MarkAttendanceInput = z.infer<typeof markAttendanceSchema>;

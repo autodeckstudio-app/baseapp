@@ -50,16 +50,6 @@ export async function setMembershipPlanActive(planId: string, active: boolean): 
   await fn({ planId, active });
 }
 
-export async function activateMembership(membershipId: string): Promise<void> {
-  const fn = httpsCallable(functions, "activateMembership");
-  await fn({ membershipId });
-}
-
-export async function cancelMembership(membershipId: string, reason: string): Promise<void> {
-  const fn = httpsCallable(functions, "cancelMembership");
-  await fn({ membershipId, reason });
-}
-
 // Staff readout for the Platinum interior refresh benefit: wash/discount usage
 // plus the separate refresh records (kept out of the money-path usage rows).
 export async function getMembershipUsage(membershipId: string): Promise<{ usage: unknown[]; refreshUsage: MembershipRefreshUsage[] }> {

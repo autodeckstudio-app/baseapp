@@ -19,8 +19,7 @@ vi.mock("firebase/functions", () => ({
   },
 }));
 vi.mock("firebase/firestore", () => ({ collection: vi.fn(), query: vi.fn(), where: vi.fn(), onSnapshot: vi.fn(), getDocs: vi.fn() }));
-vi.mock("firebase/storage", () => ({ getDownloadURL: vi.fn(), ref: vi.fn() }));
-vi.mock("./firebase", () => ({ auth: {}, db: {}, functions: {}, storage: {} }));
+vi.mock("./firebase", () => ({ auth: {}, db: {}, functions: {} }));
 vi.mock("@autodeck/database", () => ({ COLLECTIONS: { vehicles: () => "vehicles" } }));
 import { uploadVehiclePhoto } from "./vehicle-service";
 beforeEach(() => {

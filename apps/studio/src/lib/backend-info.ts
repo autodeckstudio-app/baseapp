@@ -34,8 +34,3 @@ export async function skipIfOff(feature: BackendFeature): Promise<void> {
   const { message, reason } = OFF[feature];
   throw Object.assign(new Error(message), { code: "functions/failed-precondition", details: { reason } });
 }
-
-/** For tests: forget the cached answer. */
-export function resetBackendInfo(): void {
-  cached = null;
-}
