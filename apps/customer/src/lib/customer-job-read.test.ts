@@ -45,7 +45,7 @@ it('retry() during a slow call reads again as soon as that call settles, not aft
 it.each([25,100,500,1000])("two readers share concurrent pages for %i visits without retaining completed responses", async size => {
   vi.useFakeTimers();
   const pages = Array.from({length: size / 25}, (_, i) => ({
-    jobs: Array.from({length: 25}, (_, j) => ({id: String(i*25 + j)})),
+    jobs: Array.from({length: 25}, (_row, j) => ({id: String(i*25 + j)})),
     nextCursor: (i+1)*25 < size ? {createdAt:"date",id:String(i)} : null,
     limited: (i+1)*25 < size,
   }));
