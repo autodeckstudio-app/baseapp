@@ -1,4 +1,5 @@
 import {useForegroundRefresh,useForegroundNow} from './useForegroundRefresh';
+import {sameAnswer} from '../lib/foreground-refresh';
 // Live inputs for the customer Home, ranked by the pure projectCustomerHome.
 // Every listener is scoped to the signed-in customer; the rules enforce it.
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -109,13 +110,13 @@ export function useCustomerHome(uid: string | null, tenantId: string | null, fir
     setVehicles((v) => v ?? []);
   };
     const subs = [
-      listenToMyVehicles(uid, tenantId, (v) => { if(!active)return;setVehicles(v); settle("cars"); }, failFor("cars")),
-      listenToMyJobs(tenantId, uid, (v) => { if(!active)return;rememberVisits(visitOwner(tenantId,uid),{jobs:v});setJobs(v); settle("visits"); }, failFor("visits")),
-      listenToMyPendingApprovals(tenantId, uid, (v) => { if(!active)return;setApprovals(v); settle("approvals"); }, failFor("approvals")),
-      listenToMyIssuedInvoices(tenantId, uid, (v) => { if(!active)return;setInvoices(v); settle("bills"); }, failFor("bills")),
-      listenToMyMemberships(tenantId, uid, (v) => { if(!active)return;setMemberships(v); settle("memberships"); }, failFor("memberships")),
+      listenToMyVehicles(uid, tenantId, (v) => { if(!active)return;setVehicles(old=>sameAnswer(old,v)); settle("cars"); }, failFor("cars")),
+      listenToMyJobs(tenantId, uid, (v) => { if(!active)return;rememberVisits(visitOwner(tenantId,uid),{jobs:v});setJobs(old=>sameAnswer(old,v)); settle("visits"); }, failFor("visits")),
+      listenToMyPendingApprovals(tenantId, uid, (v) => { if(!active)return;setApprovals(old=>sameAnswer(old,v)); settle("approvals"); }, failFor("approvals")),
+      listenToMyIssuedInvoices(tenantId, uid, (v) => { if(!active)return;setInvoices(old=>sameAnswer(old,v)); settle("bills"); }, failFor("bills")),
+      listenToMyMemberships(tenantId, uid, (v) => { if(!active)return;setMemberships(old=>sameAnswer(old,v)); settle("memberships"); }, failFor("memberships")),
     ];
-    getMyBookings(uid, tenantId).then((v) => { if (active) { rememberVisits(visitOwner(tenantId,uid),{bookings:v});setBookings(v); settle("bookings"); } }).catch(failFor("bookings"));
+    getMyBookings(uid, tenantId).then((v) => { if (active) { rememberVisits(visitOwner(tenantId,uid),{bookings:v});setBookings(old=>sameAnswer(old,v)); settle("bookings"); } }).catch(failFor("bookings"));
     return () => { active = false; subs.forEach((u) => u()); };
   }, [uid, tenantId, tick, foregroundTick]);
 
@@ -141,7 +142,7 @@ export function useCustomerHome(uid: string | null, tenantId: string | null, fir
   const activeId = model?.activeVehicle?.id ?? null;
   useEffect(() => {
     setProtections([]);if (!uid || !tenantId || !activeId) return;let alive=true;
-    const stop=listenToVehicleProtections(activeId, tenantId, uid, v=>{if(alive)setProtections(v)}, () => {if(alive)setProtections([])});return()=>{alive=false;stop()};
+    const stop=listenToVehicleProtections(activeId, tenantId, uid, v=>{if(alive)setProtections(old=>sameAnswer(old,v))}, () => {if(alive)setProtections([])});return()=>{alive=false;stop()};
   }, [uid, tenantId, activeId]);
 
   const selectVehicle = (id: string) => {

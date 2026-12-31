@@ -11,6 +11,9 @@ export function createForegroundRefresh({refresh,now=Date.now,minGapMs=1000}:{re
   };
 }
 
+/** A refresh that brings the same answer keeps the old one, so the page is not drawn again for nothing. */
+export function sameAnswer<T>(before:T,next:T):T{return JSON.stringify(before)===JSON.stringify(next)?before:next;}
+
 /** How long a public read stays fresh. Content expiry is filtered separately. */
 export const PUBLIC_READ_STALE_MS=5*60_000;
 export function nextContentBoundary(values:readonly(string|null|undefined)[],now=Date.now()):number|null {

@@ -8,6 +8,7 @@ import { stage } from "@autodeck/ui/tokens";
 import { useAuth } from "../../../hooks/useAuth";
 import { useCataloguePublication } from "../../../hooks/useCataloguePublication";
 import { useForegroundRefresh } from "../../../hooks/useForegroundRefresh";
+import { sameAnswer } from "../../../lib/foreground-refresh";
 import { useVisitCart } from "../../../hooks/useVisitCart";
 import { paintOf } from "../../../lib/car-shots";
 import { cachedServiceTotal, getServiceCatalogue, peekCatalogue } from "../../../lib/catalogue-service";
@@ -46,7 +47,7 @@ export default function ServicesScreen() {
     const mine = ownerNow.current, n = ++turn.current;
     if (!mine) return;
     setFailed(false);
-    try { const list = await getServiceCatalogue(undefined, { fresh: true }); if (n === turn.current && mine === ownerNow.current) setMenu({ owner: mine, list }); }
+    try { const list = await getServiceCatalogue(undefined, { fresh: true }); if (n === turn.current && mine === ownerNow.current) setMenu((old) => sameAnswer(old, { owner: mine, list })); }
     catch { if (n === turn.current && mine === ownerNow.current) setFailed(true); }
   }, []);
   useCataloguePublication(() => { void load(); });
