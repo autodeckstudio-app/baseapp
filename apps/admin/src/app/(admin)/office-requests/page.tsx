@@ -15,7 +15,7 @@ import { Note } from "../../../experience/office-kit";
 import { StaffRequestsView, type AskedCar } from "../../../experience/StaffRequestsView";
 
 export default function OfficeRequestsPage() {
-  if (!ADMIN_APPROVAL_REVIEW_ENABLED) return <div className="of-page"><h1 className="of-only-read">Staff requests</h1><Note title="Not open yet">Questions from the team will show here.</Note></div>;
+  if (!ADMIN_APPROVAL_REVIEW_ENABLED) return <div className="of-page"><h1 className="of-name">Staff requests</h1><Note title="Not open yet">Questions from the team will show here.</Note></div>;
   return <Review />;
 }
 

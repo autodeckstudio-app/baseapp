@@ -31,7 +31,7 @@ export function CarSizeSheet({ job, approvals, person, owner, tenantId }: { job:
   }
 
   return (
-    <View style={{ gap: 12 }}>
+    <View style={{ gap: 16 }}>
       {msg ? <Note {...(msg.bad ? { bad: true } : {})}>{msg.text}</Note> : null}
       {asked ? <AskedRow asked={asked} noApp={noApp} /> : <>
         <Quiet>Booked as {segmentLabel(now) ?? "another size"}. Pick the right size.</Quiet>

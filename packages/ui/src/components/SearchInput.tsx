@@ -24,12 +24,12 @@ export function SearchInput({ value, onChangeText, placeholder = "Search", autoF
         alignItems: "center",
         backgroundColor: colors.surfaceSunken,
         borderRadius: radius.full,
-        paddingHorizontal: spacing.md,
-        height: fieldLook.white ? 52 : 44,
+        paddingHorizontal: spacing.lg,
+        height: fieldLook.white ? 48 : 44,
         ...(fieldLook.white ? { backgroundColor: "#FFFFFF", borderWidth: 1.5, borderColor: focused ? floor.ink : "#BCC2CB" } : {}),
       }}
     >
-      <View style={{ marginRight: spacing.sm }}><Icon name="search" size={20} color={colors.textMuted} mono /></View>
+      <View style={{ marginRight: spacing.sm }}><Icon name="search" size={24} color={colors.textMuted} mono /></View>
       <RNTextInput
         value={value}
         onChangeText={onChangeText}

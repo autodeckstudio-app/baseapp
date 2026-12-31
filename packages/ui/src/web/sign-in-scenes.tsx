@@ -11,7 +11,7 @@ export const CAR_CREDIT = "3D cars by RahulD, ShreyanshChaurasia_12, MattDoesBle
 const INK = "#17191D";
 const FONT = "Inter, 'Helvetica Neue', Arial, sans-serif";
 const DISPLAY = "Montserrat, var(--ad-font-display, Inter), Inter, sans-serif";
-const PILL = `.si-go{width:100%;height:52px;border:0;border-radius:26px;margin:0;padding:0 20px;display:flex;align-items:center;justify-content:center;gap:10px;font:700 16px/1 ${FONT};white-space:nowrap;cursor:pointer;background:#fff;color:${INK};box-shadow:none;transition:transform .12s;-webkit-tap-highlight-color:transparent}`
+const PILL = `.si-go{width:100%;height:48px;border:0;border-radius:24px;margin:0;padding:0 24px;display:flex;align-items:center;justify-content:center;gap:8px;font:700 16px/1 ${FONT};white-space:nowrap;cursor:pointer;background:#fff;color:${INK};box-shadow:none;transition:transform .12s;-webkit-tap-highlight-color:transparent}`
   + ".si-go:hover:not(:disabled){background:#fff}.si-go:active{transform:scale(.97)}.si-go:disabled{cursor:progress;opacity:1;color:#4F5661}.si-go.si-dark{background:#17191D;color:#fff}"
   + ".si-go:focus-visible,.si-key:focus-visible,.si-link:focus-visible{outline:3px solid #E5640F;outline-offset:3px}"
   + "@media (prefers-reduced-motion:reduce){.si-scene *,.si-over,.si-over *{transition:none!important;animation:none!important}}";
@@ -54,7 +54,7 @@ export function SignInButton({ label, busyLabel, busy = false, onGo, testID, dar
 
 /** A problem in plain words, readable on every scene. */
 export function SignInAlert({ children }: { children: ReactNode }) {
-  return <div role="alert" style={{ background: "#fff", color: "#A3211B", borderRadius: 16, padding: "12px 16px", font: `500 14px/1.45 ${FONT}`, textAlign: "center" }}>{children}</div>;
+  return <div role="alert" style={{ background: "#fff", color: "#A3211B", borderRadius: 16, padding: "8px 16px", font: `500 14px/1.45 ${FONT}`, textAlign: "center" }}>{children}</div>;
 }
 
 const STUDIO_CSS = PILL
@@ -64,11 +64,11 @@ const STUDIO_CSS = PILL
   + ".si-studio .si-live{animation:si-in .5s ease both}@keyframes si-in{from{opacity:0}}"
   + ".si-studio .si-still{transform:translateY(-5.5%) scale(1.14)}"
   + ".si-studio .si-shade{position:fixed;inset:0;pointer-events:none;background:linear-gradient(rgba(11,13,16,.82),rgba(11,13,16,.5) 50px,rgba(11,13,16,0) 112px),linear-gradient(rgba(11,13,16,0) 50%,rgba(11,13,16,.62) 72%,rgba(11,13,16,.94))}"
-  + ".si-studio .si-col{position:relative;min-height:100%;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;padding:calc(26px + env(safe-area-inset-top,0px)) 24px calc(10px + env(safe-area-inset-bottom,0px))}"
+  + ".si-studio .si-col{position:relative;min-height:100%;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;padding:calc(24px + env(safe-area-inset-top,0px)) 24px calc(8px + env(safe-area-inset-bottom,0px))}"
   + ".si-studio .si-mark{display:block;width:150px;height:13px}"
   + ".si-studio .si-low{margin-top:auto;width:100%;max-width:400px;display:flex;flex-direction:column;gap:8px}"
-  + ".si-studio h1{margin:0 0 14px;text-align:center;white-space:nowrap;font:400 clamp(20px,6.7vw,30px)/1.2 Michroma,Inter,sans-serif;letter-spacing:-.045em;color:#fff}"
-  + "@media (min-width:760px) and (min-aspect-ratio:1/1){.si-studio .si-still{transform:translateX(-5%) scale(1.12)}.si-studio .si-shade{background:linear-gradient(90deg,rgba(11,13,16,.86),rgba(11,13,16,.55) 30%,rgba(11,13,16,0) 56%)}.si-studio .si-col{align-items:flex-start;padding:44px clamp(48px,6vw,104px)}.si-studio .si-low{max-width:360px;margin:auto 0}.si-studio h1{text-align:left;font-size:clamp(30px,2.7vw,42px);margin-bottom:22px}}";
+  + ".si-studio h1{margin:0 0 16px;text-align:center;white-space:nowrap;font:400 24px/1.2 Michroma,Inter,sans-serif;letter-spacing:-.045em;color:#fff}"
+  + "@media (min-width:760px) and (min-aspect-ratio:1/1){.si-studio .si-still{transform:translateX(-5%) scale(1.12)}.si-studio .si-shade{background:linear-gradient(90deg,rgba(11,13,16,.86),rgba(11,13,16,.55) 30%,rgba(11,13,16,0) 56%)}.si-studio .si-col{align-items:flex-start;padding:48px clamp(48px,6vw,104px)}.si-studio .si-low{max-width:360px;margin:auto 0}.si-studio h1{text-align:left;margin-bottom:24px}}";
 
 /** Customer: the car in our studio (`scene`, drawn by the app), one line and one button. */
 export function StudioSignIn({ title, scene, action, children }: { title: string; scene: ReactNode; action: ReactNode; children?: ReactNode }) {
@@ -97,13 +97,13 @@ const PLATE_CSS = PILL
   + ".si-plate .si-ind{position:absolute;left:5px;bottom:6px;font:700 7px/1 Inter,sans-serif;color:#1B4FA8;letter-spacing:.3px}.si-plate .si-ind:before{content:'';position:absolute;left:2px;bottom:18px;width:9px;height:9px;border-radius:50%;box-shadow:inset 0 0 0 1.5px #1B4FA8}"
   + `.si-plate .si-slot{width:14px;height:24px;display:inline-grid;place-items:center;margin-left:4px;border-bottom:2.5px solid #9A9FA7}.si-plate .si-slot.si-full{border-color:${INK}}.si-plate .si-slot:after{content:'';width:10px;height:10px;border-radius:50%;background:${INK};opacity:0;transform:scale(.4);transition:transform .14s cubic-bezier(.2,.7,.2,1),opacity .1s}.si-plate .si-slot.si-full:after{opacity:1;transform:none}`
   + ".si-plate.si-wrong .si-no{animation:si-shake .36s ease-in-out}@keyframes si-shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}"
-  + ".si-plate .si-panel{position:relative;flex:1 0 auto;margin-top:-26px;box-sizing:border-box;background:#F4F6F8;border-radius:26px 26px 0 0;padding:16px 20px calc(16px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column}"
-  + `.si-plate h1{margin:0;text-align:center;font:800 21px/1.25 ${DISPLAY};letter-spacing:-.4px;color:${INK}}`
+  + ".si-plate .si-panel{position:relative;flex:1 0 auto;margin-top:-24px;box-sizing:border-box;background:#F4F6F8;border-radius:24px 24px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column}"
+  + `.si-plate h1{margin:0;text-align:center;font:800 24px/1.2 ${DISPLAY};letter-spacing:-.4px;color:${INK}}`
   + ".si-plate .si-line{min-height:44px;display:flex;align-items:center;justify-content:center;gap:4px;margin:0;text-align:center;font-size:14px;line-height:1.35;color:#4F5661}.si-plate .si-line.si-bad{color:#A3211B;font-weight:600}"
   + `.si-link{border:0;background:none;margin:0;padding:0 8px;min-height:44px;font:600 14px/1 ${FONT};color:#A33F04;cursor:pointer;white-space:nowrap}.si-link:hover:not(:disabled){background:none}`
-  + `.si-plate .si-mobile{width:100%;height:48px;box-sizing:border-box;margin:8px 0 12px;border:1px solid #CBD1DA;border-radius:15px;background:#fff;text-align:center;font:700 20px/1 ${DISPLAY};letter-spacing:1.5px;color:${INK}}.si-plate .si-mobile::placeholder{color:#6A717C;font:500 16px/1 ${FONT};letter-spacing:0}`
+  + `.si-plate .si-mobile{width:100%;height:48px;box-sizing:border-box;margin:8px 0;border:1px solid #CBD1DA;border-radius:15px;background:#fff;text-align:center;font:700 16px/1 ${DISPLAY};letter-spacing:1.5px;color:${INK}}.si-plate .si-mobile::placeholder{color:#6A717C;font:500 16px/1 ${FONT};letter-spacing:0}`
   + ".si-plate .si-keys{flex:1;display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:clamp(46px,10.4vh,84px);align-content:space-between;gap:8px}"
-  + `.si-key{border:0;margin:0;padding:0;border-radius:15px;background:#fff;box-shadow:inset 0 0 0 1px #CBD1DA;font:700 21px/1 ${DISPLAY};color:${INK};cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}.si-key{transition:transform .12s cubic-bezier(.2,.7,.2,1)}.si-key:active{background:#E3E7EC;transform:scale(.96)}.si-key.si-word{font:600 14px/1 ${FONT}}`
+  + `.si-key{border:0;margin:0;padding:0;border-radius:15px;background:#fff;box-shadow:inset 0 0 0 1px #CBD1DA;font:700 24px/1 ${DISPLAY};color:${INK};cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}.si-key{transition:transform .12s cubic-bezier(.2,.7,.2,1)}.si-key:active{background:#E3E7EC;transform:scale(.96)}.si-key.si-word{font:600 14px/1 ${FONT}}`
   + "@media (min-width:760px){.si-plate{align-items:center}.si-plate .si-col{min-height:0;height:min(100%,820px);border-radius:32px;box-shadow:0 40px 70px -40px rgba(23,25,29,.55)}}";
 
 /** Team: the front of a car on the bay floor with a panel below it. */
@@ -152,9 +152,9 @@ export function KeyPad({ onDigit, onBack, onClear, onForgot, disabled = false }:
 const SHUTTER_CSS = PILL
   + `.si-shutter{position:fixed;inset:0;display:flex;flex-direction:column;background:#17191D;color:#fff;font-family:${FONT}}`
   + ".si-roll{position:relative;flex:1 1 0;min-height:160px;overflow:hidden;background:#2A2E36;box-shadow:0 3px 5px rgba(0,0,0,.6);z-index:1}.si-roll img{position:absolute;left:0;bottom:0;width:100%;height:100%;object-fit:cover;object-position:center bottom}"
-  + ".si-floor{flex:none;background:linear-gradient(#FFE3C2,#6B5A4D 3px,#34343A 24%,#1D1F23 64%,#17191D);padding:52px 20px calc(18px + env(safe-area-inset-bottom,0px))}.si-floor>div{width:100%;max-width:380px;margin:0 auto;display:flex;flex-direction:column;gap:12px}"
-  + `.si-floor p{margin:0;min-height:32px;display:grid;place-items:center;text-align:center;font:500 14px/1.4 ${FONT};color:#E3E6EA}.si-floor label{font:600 15px/1.4 ${FONT};color:#fff}`
-  + `.si-floor input{width:100%;height:52px;box-sizing:border-box;border:0;border-radius:16px;background:#fff;color:${INK};text-align:center;font:700 20px/1 ${DISPLAY};letter-spacing:4px}`
+  + ".si-floor{flex:none;background:linear-gradient(#FFE3C2,#6B5A4D 3px,#34343A 24%,#1D1F23 64%,#17191D);padding:48px 16px calc(16px + env(safe-area-inset-bottom,0px))}.si-floor>div{width:100%;max-width:380px;margin:0 auto;display:flex;flex-direction:column;gap:8px}"
+  + `.si-floor p{margin:0;min-height:32px;display:grid;place-items:center;text-align:center;font:500 14px/1.4 ${FONT};color:#E3E6EA}.si-floor label{font:600 14px/1.4 ${FONT};color:#fff}`
+  + `.si-floor input{width:100%;height:48px;box-sizing:border-box;border:0;border-radius:16px;background:#fff;color:${INK};text-align:center;font:700 24px/1 ${DISPLAY};letter-spacing:4px}`
   + ".si-over{position:fixed;inset:0;z-index:9999;pointer-events:none;overflow:hidden}.si-over .si-roll{background:none;position:absolute;left:0;right:0;top:0;will-change:transform;transition:transform .8s cubic-bezier(.6,.05,.3,1)}.si-over .si-ground{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(#FFE3C2,#6B5A4D 3px,#34343A 24%,#1D1F23 64%,#17191D);will-change:opacity;transition:opacity .3s}"
   + ".si-over.si-up .si-roll{transform:translateY(-104%)}.si-over.si-up .si-ground{opacity:0}";
 const Shutter = () => <picture><source media="(min-aspect-ratio: 11/20)" srcSet="/sign-in/shutter-wide.webp" /><img src="/sign-in/shutter.webp" alt="" decoding="sync" /></picture>;

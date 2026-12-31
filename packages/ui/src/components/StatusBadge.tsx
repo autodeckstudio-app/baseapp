@@ -27,7 +27,7 @@ export function StatusBadge({ label, tone = "neutral" }: StatusBadgeProps) {
         backgroundColor: t.bg,
         borderRadius: radius.full,
         paddingHorizontal: spacing.sm + 2,
-        paddingVertical: spacing.xxs + 1,
+        paddingVertical: spacing.xs + 1,
         alignSelf: "flex-start",
       }}
     >

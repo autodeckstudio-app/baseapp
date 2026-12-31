@@ -103,7 +103,7 @@ export function ServicePhoto({
         <Icon
           name={tiny && service.category !== "garage" ? "car" : garageIconFor(` ${service.name} `)}
           color={colors.textSecondary}
-          size={tiny ? 20 : 40}
+          size={tiny ? 24 : 40}
         />
       </View>
     );
@@ -146,7 +146,7 @@ export function ServicePhoto({
             padding: 8,
             justifyContent: "center",
             alignItems: "center",
-            gap: 6,
+            gap: 8,
           }}
         >
           <T
@@ -154,7 +154,7 @@ export function ServicePhoto({
             tone="secondary"
             style={{
               textAlign: "center",
-              fontSize: 11,
+              fontSize: 12,
               color: product ? "#4B4741" : colors.textSecondary,
             }}
           >

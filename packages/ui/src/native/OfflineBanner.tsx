@@ -24,8 +24,8 @@ export function OfflineBanner({ message = "No internet. Changes will not save un
   const online = useOnline();
   if (online) return null;
   return (
-    <View testID="offline-banner" accessibilityRole="alert" accessibilityLiveRegion="polite" pointerEvents="none" style={{ position: "absolute", top: 8, left: 16, right: 16, maxWidth: 460, alignSelf: "center", zIndex: 70, borderRadius: 16, paddingVertical: 10, paddingHorizontal: 14, backgroundColor: brand.ink }}>
-      <Text style={{ color: brand.onInk, fontSize: 13, fontWeight: "700", textAlign: "center" }}>{message}</Text>
+    <View testID="offline-banner" accessibilityRole="alert" accessibilityLiveRegion="polite" pointerEvents="none" style={{ position: "absolute", top: 8, left: 16, right: 16, maxWidth: 460, alignSelf: "center", zIndex: 70, borderRadius: 16, paddingVertical: 8, paddingHorizontal: 16, backgroundColor: brand.ink }}>
+      <Text style={{ color: brand.onInk, fontSize: 14, fontWeight: "700", textAlign: "center" }}>{message}</Text>
     </View>
   );
 }

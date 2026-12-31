@@ -61,9 +61,9 @@ export default function MeScreen() {
           <HallWords title={day.person?.name ?? state.user.displayName ?? "Me"} sub={[team, now].filter(Boolean).join(", ")}
             end={acts.in ? <Button label="Check in" size="md" fullWidth={false} loading={day.busy === "in"} disabled={day.busy !== null} onPress={() => void day.run("in")} />
               : acts.out ? <Button label="Check out" {...(day.onBreak ? { accessibilityLabel: "End break and check out" } : {})} size="md" fullWidth={false} loading={day.busy === "out"} disabled={day.busy !== null} onPress={() => void day.run("out")} /> : null}>
-            {day.noProfile || day.note || day.readError ? <View style={{ marginTop: 14, gap: 8 }}>
-              {day.noProfile ? <Text style={{ fontSize: 13, lineHeight: 20, color: floor.soft }}>The office has not added you to the team list yet, so check in is off.</Text> : null}
-              {day.note ? <Text accessibilityRole="alert" style={{ fontSize: 13, lineHeight: 20, color: floor.soft }}>{day.note}</Text> : null}
+            {day.noProfile || day.note || day.readError ? <View style={{ marginTop: 16, gap: 8 }}>
+              {day.noProfile ? <Text style={{ fontSize: 14, lineHeight: 20, color: floor.soft }}>The office has not added you to the team list yet, so check in is off.</Text> : null}
+              {day.note ? <Text accessibilityRole="alert" style={{ fontSize: 14, lineHeight: 20, color: floor.soft }}>{day.note}</Text> : null}
               {day.readError ? <Button label="Try again" variant="secondary" onPress={day.retry} /> : null}
             </View> : null}
           </HallWords>
@@ -74,7 +74,7 @@ export default function MeScreen() {
           : <ListRow title={day.busy === "bs" ? "Starting your break" : "Take a break"} end="Start" onPress={() => void day.run("bs")} />}</Panel> : null}
         {total ? (
           <Section title="This week" note={total}>
-            <View style={{ ...panel, flexDirection: "row", gap: 10, paddingHorizontal: 16, paddingTop: 18, paddingBottom: 12 }}>
+            <View style={{ ...panel, flexDirection: "row", gap: 8, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8 }}>
               {bars.map((b) => (
                 <View key={b.day} accessible accessibilityLabel={b.spoken} style={{ flex: 1, alignItems: "center", gap: 8 }}>
                   <View style={{ height: 84, width: "100%", maxWidth: 34, justifyContent: "flex-end" }}>
@@ -100,7 +100,7 @@ export default function MeScreen() {
           </Panel>
         </Section>
         <Panel><ListRow title="Sign out" sub={day.person?.phone ?? state.user.email ?? undefined} end="Sign out" onPress={leave} /></Panel>
-        <Text style={{ fontSize: 12, lineHeight: 18, color: floor.soft, textAlign: "center" }}>{CAR_CREDIT}</Text>
+        <Text style={{ fontSize: 12, lineHeight: 16, color: floor.soft, textAlign: "center" }}>{CAR_CREDIT}</Text>
       </FloorPage>
       <Sheet open={ask !== null} title={ask === "pin" ? "Ask for a new PIN" : "Something is broken"} onClose={() => setAsk(null)}>
         {ask ? <StaffProblem key={ask} uid={state.user.uid} tenantId={state.claims.tenantId} studioId={state.claims.studioId ?? null} {...(ask === "pin" ? { start: "I need a new PIN." } : {})} /> : null}

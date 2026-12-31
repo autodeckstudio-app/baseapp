@@ -130,7 +130,7 @@ function CardLogin() {
   }
   return (
     <AuthCard role="Staff" title="Bring the shine" copy="Sign in with the mobile number and PIN the office gave you." error={problem}>
-      <View style={{ gap: 10 }}>
+      <View style={{ gap: 8 }}>
         <TextInput placeholder="Mobile number" value={mobile} onChangeText={setMobile} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" maxLength={16} editable={!loading} accessibilityLabel="Mobile number" />
         <TextInput placeholder="4-digit PIN" value={pin} onChangeText={(v) => setPin(v.replace(/\D/g, "").slice(0, 4))} keyboardType="number-pad" secureTextEntry maxLength={4} editable={!loading} accessibilityLabel="4-digit PIN" onSubmitEditing={() => void handleSignIn()} />
         <AuthButton surface="light" label="Sign in" onPress={() => void handleSignIn()} busy={loading} />

@@ -230,7 +230,7 @@ export default function BookingsScreen() {
         <PanelRow object="garage" title={liveBooking ? visitTitle(nameOf(liveBooking)) : "Your visit"} sub={carName(cars[liveJob!.vehicleId] ?? liveBooking?.vehicleSnapshot)} word="Details" onPress={() => openVisit(liveId)} />
       </Panel> : null}
 
-      {next ? <View testID="bookings-upcoming" style={{ gap: 12 }}>
+      {next ? <View testID="bookings-upcoming" style={{ gap: 16 }}>
         {liveJob ? <Section name="Coming up">{list([next])}</Section> : !nextMissed && !nextOrder && !nextWaits && next.status === "CONFIRMED" ? <Ticket line="Show this at the studio" code={bookingCode(next.id)} /> : null}
         {!liveJob ? <Panel>
           <PanelRow object="garage" title={carName(nextCar)} sub={nextOrder ? visitTitle(nameOf(next)) : nextWaits ? `Was ${formatDateShort(next.scheduledDate)}` : `${formatDateShort(next.scheduledDate)}, ${clockTime(next.scheduledTime)}`} word={nextOrder ? nextOrder.word : nextMissed ? "Missed" : nextWaits ? "Kept" : next.status === "PENDING" && next.payMode === "online" ? "Pay to confirm" : STATUS[next.status]} onPress={() => openVisit(next.id)} />
@@ -249,7 +249,7 @@ export default function BookingsScreen() {
       {!!next && rebook.length > 0 ? <Section name="Book again">
         <Panel>{rebook.map((b) => { const sv = svcs[b.serviceId]!; return <PanelRow key={sv.id} mark={<View style={{ width: 40, height: 40, borderRadius: 11, overflow: "hidden" }}><ServicePhoto service={sv} height={40} width={40} /></View>} title={sv.name.replace(/^Kovalent\s+/i, "")} word="Book" onPress={() => router.push(`/(tabs)/book/${sv.id}`)} />; })}</Panel>
       </Section> : null}
-      {past.length > 0 ? <View testID="bookings-past" style={{ gap: 12 }}>
+      {past.length > 0 ? <View testID="bookings-past" style={{ gap: 16 }}>
         <Section name="Past visits" side={past.length > 3 ? <MoreLine label={allPast ? "Show fewer" : `See all ${past.length}`} spoken={allPast ? "Show fewer past visits" : `See all ${past.length} past visits`} onPress={() => setAllPast(!allPast)} /> : null}>
           {allPast ? groupByMonth(past).map((g) => <View key={g.key} style={{ gap: 8 }}><T role="label" tone="secondary">{g.label}</T>{list(g.items)}</View>) : list(past.slice(0, 3))}
         </Section>

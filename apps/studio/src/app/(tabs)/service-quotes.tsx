@@ -59,7 +59,7 @@ export default function PricesToWrite(){
       {q.findings?<ListRow title="What we found" sub={q.findings} long/>:null}
      </Panel>
      {q.phase==='inspection_arrived'&&!mayPrice?(
-      <View style={{gap:10}}>
+      <View style={{gap:8}}>
        <TextInput multiline accessibilityLabel="What we found, the customer reads this" value={notes[q.id]??''} onChangeText={s=>setNotes(old=>({...old,[q.id]:s}))} placeholder="What did you find? The customer reads this." placeholderTextColor={floor.soft} style={{...field,minHeight:104,textAlignVertical:"top"}}/>
        <Button label="Send what we found" disabled={!notes[q.id]?.trim()} loading={busy} onPress={()=>void update(q,{kind:'findings',text:notes[q.id]})}/>
       </View>

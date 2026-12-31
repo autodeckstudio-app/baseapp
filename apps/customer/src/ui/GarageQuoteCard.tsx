@@ -31,13 +31,13 @@ function TextLink({ label, onPress, disabled }: { label: string; onPress: () => 
 export function GarageQuoteCard(p: GarageQuoteCardProps) {
   const [confirmDecline, setConfirmDecline] = useState(false);
   return (
-    <Pane pad="inset"><View style={{ gap: 14 }}>
+    <Pane pad="inset"><View style={{ gap: 16 }}>
       <View style={{ gap: 4 }}>
         <T role="heading">{p.title}</T>
         {p.carLine ? <T role="caption" tone="secondary">{p.carLine}</T> : null}
       </View>
       {p.quote?.findings ? (
-        <View style={{ gap: 6 }}>
+        <View style={{ gap: 8 }}>
           <T role="caption" tone="secondary">What we found</T>
           <T role="body">{p.quote.findings}</T>
         </View>
@@ -46,7 +46,7 @@ export function GarageQuoteCard(p: GarageQuoteCardProps) {
         <View style={{ gap: 8 }}>
           <T role="caption" tone="secondary">The work</T>
           {p.quote.lines.map((l, i) => (
-            <View key={i} style={{ flexDirection: "row", justifyContent: "space-between", gap: 12 }}>
+            <View key={i} style={{ flexDirection: "row", justifyContent: "space-between", gap: 8 }}>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <T role="body">{l.label}</T>
                 <T role="caption" tone="secondary">{QUOTE_LINE_KIND_LABEL[l.kind]}</T>
@@ -72,7 +72,7 @@ export function GarageQuoteCard(p: GarageQuoteCardProps) {
       ) : (
         <View style={{ gap: 4 }}>
           <Button label={`Approve ${rupees(p.totalPaise)}`} busy={p.busy === "approve"} disabled={!p.canAnswer || p.busy !== null} style={{ alignSelf: "stretch" }} onPress={p.onApprove} />
-          <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 12, paddingHorizontal: 4 }}>
+          <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 8, paddingHorizontal: 4 }}>
             <TextLink label="Ask for a change" onPress={p.onAskChange} />
             <TextLink label="Not now" disabled={!p.canAnswer || p.busy !== null} onPress={() => setConfirmDecline(true)} />
           </View>

@@ -44,7 +44,7 @@ function TabIcon({ name, color, size, on }: { name: IconName | "monogram"; color
 function SlimTabBar({ state, descriptors, navigation, icons, activeColor, inactiveColor, badges, dark = false, resetOnPress = false }: Props) {
   const visible = state.routes.filter((r) => descriptors[r.key]?.options.href !== null && icons[r.name]);
   return (
-    <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, bottom: (Platform.OS === "web" ? "calc(8px + env(safe-area-inset-bottom))" : 8) as unknown as number, alignItems: "center", paddingHorizontal: 12 }}>
+    <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, bottom: (Platform.OS === "web" ? "calc(8px + env(safe-area-inset-bottom))" : 8) as unknown as number, alignItems: "center", paddingHorizontal: 16 }}>
       <View style={{ width: "100%", maxWidth: 360, flexDirection: "row", alignItems: "center", paddingHorizontal: NAV_BAR.side, ...navGlass(dark) }}>
         <NavLamp index={visible.findIndex((r) => r.key === state.routes[state.index]?.key)} count={visible.length} dark={dark} />
         {visible.map((route) => {
@@ -63,7 +63,7 @@ function SlimTabBar({ state, descriptors, navigation, icons, activeColor, inacti
                   emitTabPressed(route.name);
                 } else if (!focused) navigation.navigate(route.name);
               }}
-              style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: 44, alignItems: "center", justifyContent: "center", paddingVertical: 2, opacity: pressed ? 0.7 : 1 })}
+              style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: 44, alignItems: "center", justifyContent: "center", paddingVertical: 4, opacity: pressed ? 0.7 : 1 })}
             >
               <View style={{ width: 52, height: 32, alignItems: "center", justifyContent: "center" }}>
                 <TabIcon name={icons[route.name] ?? "home"} color={focused ? activeColor : inactiveColor} size={24} on={focused} />
@@ -89,8 +89,8 @@ function RoundTabBar({ state, descriptors, navigation, icons, activeColor, inact
         right: floating ? 14 : undefined,
         ...(Platform.OS === "web" ? ({ maxWidth: 480, marginLeft: "auto", marginRight: "auto" } as object) : {}),
         bottom: floating ? ((Platform.OS === "web" ? "calc(12px + env(safe-area-inset-bottom))" : 12) as unknown as number) : undefined,
-        marginHorizontal: floating ? 0 : 14,
-        marginBottom: floating ? 0 : ((Platform.OS === "web" ? "calc(12px + env(safe-area-inset-bottom))" : 12) as unknown as number),
+        marginHorizontal: floating ? 0 : 16,
+        marginBottom: floating ? 0 : ((Platform.OS === "web" ? "calc(8px + env(safe-area-inset-bottom))" : 8) as unknown as number),
         height: barH,
         borderRadius: barH / 2,
         flexDirection: "row",
@@ -98,7 +98,7 @@ function RoundTabBar({ state, descriptors, navigation, icons, activeColor, inact
         backgroundColor: dark ? "rgba(12,12,14,0.55)" : Platform.OS === "web" ? "rgba(255,255,255,0.5)" : "rgba(255,255,255,0.35)",
         borderWidth: 1,
         borderColor: dark ? "rgba(255,255,255,0.12)" : "rgba(255,255,255,0.7)",
-        paddingHorizontal: 6,
+        paddingHorizontal: 8,
         shadowColor: dark ? "#000" : "#3C285A",
         shadowOpacity: dark ? 0.5 : 0.16,
         shadowRadius: 18,
@@ -130,9 +130,9 @@ function RoundTabBar({ state, descriptors, navigation, icons, activeColor, inact
             }}
             style={({ pressed }) => ({ flex: 1, height: barH, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.6 : 1 })}
           >
-            <View style={{ width: compact ? 54 : labels ? 70 : 58, height: compact ? 38 : labels ? 54 : 46, borderRadius: compact ? 19 : labels ? 27 : 23, backgroundColor: focused && !dark ? "rgba(240,125,40,0.16)" : "transparent", ...(Platform.OS === "web" ? ({ display: "flex", alignItems: "center", justifyContent: "center", transition: "background-color 180ms ease, transform 180ms ease", transform: focused ? "scale(1)" : "scale(0.94)" } as object) : { alignItems: "center", justifyContent: "center" }) }}>
-              <TabIcon name={icons[route.name] ?? "home"} color={focused ? activeColor : inactiveColor} size={compact ? 22 : 24} on={focused} />
-              {labels?.[route.name] ? <Text numberOfLines={1} style={{ marginTop: 2, fontSize: 12, fontWeight: focused ? "700" : "500", color: focused ? activeColor : inactiveColor }}>{t(labels[route.name] ?? "")}</Text> : null}
+            <View style={{ width: compact ? 54 : labels ? 70 : 58, height: compact ? 40 : labels ? 56 : 48, borderRadius: compact ? 19 : labels ? 27 : 23, backgroundColor: focused && !dark ? "rgba(240,125,40,0.16)" : "transparent", ...(Platform.OS === "web" ? ({ display: "flex", alignItems: "center", justifyContent: "center", transition: "background-color 180ms ease, transform 180ms ease", transform: focused ? "scale(1)" : "scale(0.94)" } as object) : { alignItems: "center", justifyContent: "center" }) }}>
+              <TabIcon name={icons[route.name] ?? "home"} color={focused ? activeColor : inactiveColor} size={compact ? 24 : 24} on={focused} />
+              {labels?.[route.name] ? <Text numberOfLines={1} style={{ marginTop: 0, fontSize: 12, fontWeight: focused ? "700" : "500", color: focused ? activeColor : inactiveColor }}>{t(labels[route.name] ?? "")}</Text> : null}
               {badges?.[route.name] ? <View style={{ position: "absolute", top: 8, right: 14, width: 9, height: 9, borderRadius: 5, backgroundColor: "#E5484D", borderWidth: 2, borderColor: dark ? "#0B0B0D" : "#fff" }} /> : null}
             </View>
           </Pressable>

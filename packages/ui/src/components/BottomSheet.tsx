@@ -25,7 +25,7 @@ export function BottomSheet({ visible, onClose, children }: BottomSheetProps) {
                 borderTopLeftRadius: radius.xl,
                 borderTopRightRadius: radius.xl,
                 paddingHorizontal: spacing.xl,
-                paddingTop: spacing.md,
+                paddingTop: spacing.lg,
                 paddingBottom: spacing.xl,
                 ...elevation.sheet,
               }}
@@ -37,7 +37,7 @@ export function BottomSheet({ visible, onClose, children }: BottomSheetProps) {
                   height: 4,
                   borderRadius: radius.full,
                   backgroundColor: colors.border,
-                  marginBottom: spacing.md,
+                  marginBottom: spacing.lg,
                 }}
               />
               {children}

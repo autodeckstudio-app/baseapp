@@ -197,7 +197,7 @@ export default function BookServiceScreen() {
       {dayMissed ? <T role="caption" tone="secondary">No free time {day === "weekend" ? "this weekend" : day} for this service. Showing the earliest day instead.</T> : null}
       {slotsError ? <Notice title="Can't load times" body="Check your connection and try again." action={<Button icon="refresh" label="Retry" onPress={()=>setRetryTick(n=>n+1)}/>} /> : null}
       {slotsLoading ? (
-        <View style={{ gap: 12 }}><Ghost height={20} width={60} /><Ghost height={66} /><Ghost height={20} width={110} /><Ghost height={96} /></View>
+        <View style={{ gap: 16 }}><Ghost height={20} width={60} /><Ghost height={66} /><Ghost height={20} width={110} /><Ghost height={96} /></View>
       ) : slotsError ? null : open.length === 0 ? (
         <Notice title={from === todayIST() ? "Fully booked this week" : "No free times that week"} {...(from === todayIST() ? { body: "No free times in the next 7 days. Try again tomorrow or call the studio." } : { action: <Button kind="quiet" label="See this week" onPress={() => setSooner(true)} /> })} />
       ) : (

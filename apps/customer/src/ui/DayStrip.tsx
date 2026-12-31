@@ -8,13 +8,13 @@ const part = (date: string, o: Intl.DateTimeFormatOptions) => new Date(`${date}T
 const dayName = (date: string) => (date === istDate(0) ? "Today" : date === istDate(1) ? "Tomorrow" : part(date, { weekday: "short" }));
 
 export function DayStrip({ dates, full = [], picked, onPick }: { dates: string[]; full?: string[]; picked: string | null | undefined; onPick: (date: string) => void }) {
-  return <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 20, paddingBottom: 6 }}>
+  return <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingBottom: 8 }}>
     {dates.map((date) => {
-      const on = picked === date, off = full.includes(date), ink = { color: on ? stage.onNight : stage.ink }, soft = { fontSize: 11, lineHeight: 14, color: on ? stage.softOnNight : stage.soft };
+      const on = picked === date, off = full.includes(date), ink = { color: on ? stage.onNight : stage.ink }, soft = { fontSize: 12, lineHeight: 16, color: on ? stage.softOnNight : stage.soft };
       return <PickBox key={date} label={`Choose ${date}`} on={on} night disabled={off} onPress={() => onPick(date)}>
-        <View style={{ minWidth: 54, paddingHorizontal: 8, paddingVertical: 7, alignItems: "center" }}>
+        <View style={{ minWidth: 54, paddingHorizontal: 8, paddingVertical: 8, alignItems: "center" }}>
           <Text style={soft}>{dayName(date)}</Text>
-          <Text style={{ ...stageHeading, fontSize: 16, lineHeight: 21, ...ink } as never}>{part(date, { day: "numeric" })}</Text>
+          <Text style={{ ...stageHeading, fontSize: 16, lineHeight: 20, ...ink } as never}>{part(date, { day: "numeric" })}</Text>
           <Text style={soft}>{part(date, { month: "short" })}</Text>
         </View>
       </PickBox>;

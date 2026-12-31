@@ -9,7 +9,7 @@ export function AfterVisit({ services, doneAt, now }: { services: readonly Servi
   const at = doneAt ? Date.parse(doneAt) : NaN, known = Number.isFinite(at);
   const waits = known ? openWaits(services, at, now) : [], tips = visitTips(services), next = visitNextStep(services, known ? at : Date.now());
   if (!waits.length && !tips.length && !next) return null;
-  return <Section name="Looking after it" testID="service-after-care"><View style={{ gap: 9 }}>
+  return <Section name="Looking after it" testID="service-after-care"><View style={{ gap: 8 }}>
     {waits.length || next ? <Panel>
       {waits.map((w) => <PanelRow key={w.kind} object={w.kind === "wash" ? "wash" : "surface"} title={w.title} sub={w.sub} />)}
       {next ? <PanelRow object="bookings" title={next} /> : null}

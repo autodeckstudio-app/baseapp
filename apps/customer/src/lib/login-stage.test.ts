@@ -10,7 +10,7 @@ describe("login stage", () => {
     expect(texts).toHaveLength(3);
     // One line at 320px wide: card inner is about 230px, 15px bold fits about 24 characters.
     for (const t of texts) expect(t.length).toBeLessThanOrEqual(24);
-    expect(read("ui/LoginStage.tsx")).toContain("{perk.text}"); expect(read("ui/LoginStage.tsx")).toContain("lineHeight: 21");
+    expect(read("ui/LoginStage.tsx")).toContain("{perk.text}"); expect(read("ui/LoginStage.tsx")).toContain("lineHeight: 20");
     for (const t of texts) { expect(t).not.toMatch(/\u2014|\u2013/); expect(t).not.toMatch(/[\u{1F300}-\u{1FAFF}]/u); }
   });
   it("respects Reduce Motion and keeps the photo unblurred", () => {

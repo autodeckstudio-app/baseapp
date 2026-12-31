@@ -40,13 +40,13 @@ export function PaintDemo({ paint, only, onSee }: { paint: CarPaint; only?: Demo
       {createElement("canvas", { key: String(calm), ref: canvas, role: "img", "aria-label": `${WORDS[mode].before} Left is bare paint, right is ${w.half.toLowerCase()}`, style: { display: "block", width: "100%", height: 172, cursor: "pointer", touchAction: "manipulation" } })}
       <View pointerEvents="none" style={{ position: "absolute", top: 10, left: 0, right: 0, flexDirection: "row" }}>{["Bare paint", w.half].map((x) => <Text key={x} style={{ flex: 1, textAlign: "center", fontSize: 12, lineHeight: 16, fontWeight: "500", color: stage.onNight, textShadowColor: stage.deep, textShadowRadius: 6 }}>{x}</Text>)}</View>
     </View> : null}
-    <View style={{ padding: 12, paddingBottom: 8, gap: 10 }}>
-      {only ? null : <View accessibilityRole="tablist" accessibilityLabel="What to try" style={{ flexDirection: "row", borderRadius: 22, padding: 3, backgroundColor: stage.chip }}>{(["water", "stones"] as const).map((m) => {
+    <View style={{ padding: 16, paddingBottom: 8, gap: 8 }}>
+      {only ? null : <View accessibilityRole="tablist" accessibilityLabel="What to try" style={{ flexDirection: "row", borderRadius: 22, padding: 4, backgroundColor: stage.chip }}>{(["water", "stones"] as const).map((m) => {
         const on = m === mode;
-        return <Pressable key={m} accessibilityRole="tab" accessibilityLabel={WORDS[m].tab} accessibilityState={{ selected: on }} onPress={() => change(m)} hitSlop={{ top: 4, bottom: 4 }} style={{ flex: 1, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: on ? stage.onNight : "transparent" }}><Text style={{ fontSize: 13, fontWeight: on ? "600" : "500", color: on ? stage.ink : stage.onNight }}>{WORDS[m].tab}</Text></Pressable>;
+        return <Pressable key={m} accessibilityRole="tab" accessibilityLabel={WORDS[m].tab} accessibilityState={{ selected: on }} onPress={() => change(m)} hitSlop={{ top: 4, bottom: 4 }} style={{ flex: 1, height: 40, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: on ? stage.onNight : "transparent" }}><Text style={{ fontSize: 14, fontWeight: on ? "600" : "500", color: on ? stage.ink : stage.onNight }}>{WORDS[m].tab}</Text></Pressable>;
       })}</View>}
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 4, marginRight: still || Platform.OS !== "web" ? 0 : -3 }}>
-        <Text accessibilityLiveRegion="polite" style={{ flex: 1, marginRight: 8, minHeight: 36, fontSize: 13, lineHeight: 18, color: stage.softOnNight }}>{played || still || Platform.OS !== "web" ? w.after : w.before}</Text>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 4, marginRight: still || Platform.OS !== "web" ? 0 : -4 }}>
+        <Text accessibilityLiveRegion="polite" style={{ flex: 1, marginRight: 8, minHeight: 40, fontSize: 14, lineHeight: 20, color: stage.softOnNight }}>{played || still || Platform.OS !== "web" ? w.after : w.before}</Text>
         {still || Platform.OS !== "web" ? null : <StageIcon icon="refresh" label={w.act} onPress={() => demo.current?.play()} />}
         {onSee ? <StageIcon icon="proceed" label="See protection" onPress={onSee} /> : null}
       </View>

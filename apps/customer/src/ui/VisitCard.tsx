@@ -8,9 +8,9 @@ import { T } from "./kit";
 export function VisitCard({ photo, title, car, when, price, chip, trailing, onPress }: { photo: ReactNode; title: string; car: string; when: string; price: string; chip?: ReactNode; trailing?: ReactNode; onPress: () => void }) {
   const { colors } = useExperienceTheme();
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => ({ flexDirection: "row", gap: 12, alignItems: "center", ...cardBox(colors), padding: 8, paddingRight: 12, opacity: pressed ? 0.88 : 1 })}>
-      <View style={{ width: 52, height: 52, borderRadius: 12, overflow: "hidden" }}>{photo}</View>
-      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => ({ flexDirection: "row", gap: 8, alignItems: "center", ...cardBox(colors), padding: 8, paddingRight: 16, opacity: pressed ? 0.88 : 1 })}>
+      <View style={{ width: 52, height: 48, borderRadius: 12, overflow: "hidden" }}>{photo}</View>
+      <View style={{ flex: 1, minWidth: 0, gap: 0 }}>
         <T role="bodyStrong" numberOfLines={1}>{title}</T>
         <T role="caption" tone="secondary" numberOfLines={1}>{[car, when].filter(Boolean).join(", ")}</T>
         {price || chip ? (

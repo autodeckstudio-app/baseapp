@@ -18,7 +18,7 @@ export function GiftCard({ code, expiresAt, buyerName, serviceName, now = Date.n
   const days = giftDaysLeft(expiresAt, now), over = Date.parse(expiresAt) <= now;
   const by = new Date(expiresAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
   return <NightBand><Ticket line={`${serviceName ?? "Foam wash"}, any car`} code={formatGiftCode(code)}>
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}><View style={{ flex: 1 }}><T role="caption" tone="secondary">{over ? `Expired on ${by}` : `Use by ${by}, ${days} ${days === 1 ? "day" : "days"} left`}</T></View>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><View style={{ flex: 1 }}><T role="caption" tone="secondary">{over ? `Expired on ${by}` : `Use by ${by}, ${days} ${days === 1 ? "day" : "days"} left`}</T></View>
       {over ? null : <StagePill label="Share gift" onPress={() => void share()} />}</View>
     {note ? <T role="caption" tone="secondary">{note}</T> : null}
     <GiftRestrictions />

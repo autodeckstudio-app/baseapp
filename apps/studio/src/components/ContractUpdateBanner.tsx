@@ -7,7 +7,7 @@ export function ContractUpdateBanner() {
   if (!useContractGate(askBackend)) return null;
   const reload = () => { if (Platform.OS === "web") (globalThis as { location?: { reload(): void } }).location?.reload(); };
   return (
-    <Pressable accessibilityRole="button" onPress={reload} style={{ position: "absolute", top: 12, left: 12, right: 12, zIndex: 80, borderRadius: 12, padding: 12, backgroundColor: colors.accent }}>
+    <Pressable accessibilityRole="button" onPress={reload} style={{ position: "absolute", top: 12, left: 12, right: 12, zIndex: 80, borderRadius: 12, padding: 16, backgroundColor: colors.accent }}>
       <Text style={{ color: colors.textOnAccent, fontSize: 14, fontWeight: "700", textAlign: "center" }}>New studio app version. Tap to reload before the next job.</Text>
     </Pressable>
   );

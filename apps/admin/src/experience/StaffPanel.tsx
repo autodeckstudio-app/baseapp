@@ -65,9 +65,9 @@ export function StaffPanel({ person, today, day, month, data, cars, open, onMont
       {gone ? <button type="button" className="of-go" disabled={busy} onClick={() => void run(() => act.restore(e), `${e.name} is back. Set a new PIN so they can sign in.`)}>Bring back</button> : null}
       {cars.some((c) => c.now) ? <Sec title="Has now"><Rows>{cars.filter((c) => c.now).map((c) => <Row key={c.id} href={`/jobs/${c.id}`} title={c.title} sub={c.sub} end="Open" />)}</Rows></Sec> : null}
       <div className="of-month">
-        <button type="button" className="of-round" aria-label="Month before" onClick={() => onMonth(shiftMonth(month, -1))}><OfficeIcon name="back" size={18} /></button>
+        <button type="button" className="of-round" aria-label="Month before" onClick={() => onMonth(shiftMonth(month, -1))}><OfficeIcon name="back" size={16} /></button>
         <b>{monthName(month)}</b>
-        <button type="button" className="of-round" aria-label="Month after" disabled={month >= day.slice(0, 7)} onClick={() => onMonth(shiftMonth(month, 1))}><OfficeIcon name="next" size={18} /></button>
+        <button type="button" className="of-round" aria-label="Month after" disabled={month >= day.slice(0, 7)} onClick={() => onMonth(shiftMonth(month, 1))}><OfficeIcon name="next" size={16} /></button>
       </div>
       {data === null ? <p role="status" className="of-soft">Loading</p>
         : data === "failed" ? <Note title="This month could not load">Close and open again.</Note>

@@ -29,7 +29,7 @@ export function LiveJobCard({ status, visit, progress, slotStarted = false, appr
         <View style={{ gap: metrics.innerGap }}>
           <T role="heading">{progress.headline}</T>
           <T role="body" tone="secondary">{progress.line}</T>
-          {progress.services.map(s=><View key={s.id} style={{gap:3}}><T role="body">{s.name}</T><T role="caption" tone="secondary">{s.status}</T></View>)}
+          {progress.services.map(s=><View key={s.id} style={{gap:4}}><T role="body">{s.name}</T><T role="caption" tone="secondary">{s.status}</T></View>)}
         </View>
       </Pane> : null)}
       {approvals.map((a) => {const facts=approvalFacts(a);return (

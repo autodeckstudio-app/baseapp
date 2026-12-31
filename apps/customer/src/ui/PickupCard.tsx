@@ -44,7 +44,7 @@ export function PickupCard({ bookingId, combinedPayment = false, transportScope 
 
   const verified=useRetainedTransport(transportScope,req?[bookingId]:null);
   const row=verified.status==='ready'?verified.data.batch.rows[0]:null;
-  if(result?.error||req&&(verified.status!=='ready'||row?.kind==='review'))return <View style={{gap:space.line}}><Kicker>Pickup and drop</Kicker><Pane pad="gap"><Row title="Status" detail={result?.error||verified.status!=='loading'?'Not loading right now. Message us for the latest.':'Loading'} last/></Pane></View>;
+  if(result?.error||req&&(verified.status!=='ready'||row?.kind==='review'))return <View style={{gap:space.gap}}><Kicker>Pickup and drop</Kicker><Pane pad="gap"><Row title="Status" detail={result?.error||verified.status!=='loading'?'Not loading right now. Message us for the latest.':'Loading'} last/></Pane></View>;
   if (!req) return null;
   const retained=row?.kind==='retained'?row.physical:null;
   // A closed booking keeps this card only when part of the trip really happened or is still owed.
@@ -54,7 +54,7 @@ export function PickupCard({ bookingId, combinedPayment = false, transportScope 
   const wantsDrop = req.kind === "drop" || req.kind === "both";
   const active = req.status !== "DECLINED";
   return (
-    <View style={{ gap: space.line }}>
+    <View style={{ gap: space.gap }}>
       <Kicker>Pickup and drop</Kicker>
       {active ? (
         <Pane pad="gap">

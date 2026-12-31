@@ -30,11 +30,11 @@ export function ShowOff({ visible, look, cut, name, onClose }: { visible: boolea
   return <Modal visible transparent={false} animationType="fade" onRequestClose={onClose}>
     <View testID="show-off" accessibilityViewIsModal style={{ flex: 1, backgroundColor: stage.black, overflow: "hidden" }}>
       {web && (real.src || real.waiting) ? createElement("div", { role: "img", "aria-label": `${name} in the AutoDeck studio`, style: { position: "absolute", top: "7%", left: "50%", transform: "translateX(-50%)", width: "min(100%, 75vh)", aspectRatio: "3 / 4", maskImage: FADE, WebkitMaskImage: FADE } }, <CutScene src={real.src} />) : web ? createElement("img", { src, alt: `${name} in the AutoDeck studio`, style: { position: "absolute", top: 0, left: "50%", transform: "translateX(-50%)", width: "min(100%, 75vh)", aspectRatio: "3 / 4", objectFit: "cover", maskImage: FADE, WebkitMaskImage: FADE } }) : null}
-      <View style={{ marginTop: "auto", alignItems: "center", gap: 10, paddingHorizontal: 20, paddingBottom: 36 }}>
-        <Text accessibilityRole="header" style={{ ...stageHeading, fontSize: 24, lineHeight: 30, textAlign: "center", color: stage.onNight } as never}>{name}</Text>
+      <View style={{ marginTop: "auto", alignItems: "center", gap: 8, paddingHorizontal: 16, paddingBottom: 40 }}>
+        <Text accessibilityRole="header" style={{ ...stageHeading, fontSize: 24, lineHeight: 28, textAlign: "center", color: stage.onNight } as never}>{name}</Text>
         <Image accessibilityLabel="AutoDeck" source={wordmark} resizeMode="contain" style={{ width: 118, height: 17 }} />
-        {note ? <Text accessibilityLiveRegion="polite" style={{ fontSize: 13, lineHeight: 18, textAlign: "center", color: stage.softOnNight }}>{note}</Text> : null}
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 14, marginTop: 6 }}>
+        {note ? <Text accessibilityLiveRegion="polite" style={{ fontSize: 14, lineHeight: 20, textAlign: "center", color: stage.softOnNight }}>{note}</Text> : null}
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 16, marginTop: 8 }}>
           {web ? <StagePill testID="show-off-share" label={file || note ? "Share" : "One moment"} disabled={!file} onPress={() => { if (file) void sendPicture(file, name).then((r) => setNote(r === "saved" ? "Saved to your phone" : null), () => setNote("The picture could not be sent. Please try again.")); }} /> : null}
           <StageWord label="Close" onPress={onClose} />
         </View>

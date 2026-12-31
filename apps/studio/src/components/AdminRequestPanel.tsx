@@ -31,7 +31,7 @@ export function AdminRequestPanel({ targetType, targetId, tenantId, studioId }: 
       <Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}>Ask the office</Text>
       <Text style={{ ...typography.caption, color: colors.textMuted }}>{ADMIN_REQUEST_NOTE}</Text>
       {mine.map((r) => { const d = decisionLabel(r); return (
-        <View key={r.id} style={{ gap: 2, paddingVertical: spacing.xs }}>
+        <View key={r.id} style={{ gap: 0, paddingVertical: spacing.xs }}>
           <Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}>{`${d.title}: ${r.reason}`}</Text>
           {d.detail ? <Text style={{ ...typography.caption, color: colors.textMuted }}>{d.detail}</Text> : null}
         </View>); })}

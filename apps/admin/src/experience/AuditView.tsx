@@ -65,7 +65,7 @@ export function AuditView(p: { show: AuditShow; onShow: (s: AuditShow) => void; 
   const target = seen ? auditTarget(seen, p.labels) : null, diff = seen ? differences(seen) : [];
   return (
     <div className="of-page">
-      <h1 className="of-only-read">Who changed what</h1>
+      <h1 className="of-name">Who changed what</h1>
       <div className="of-tools-row">
         <Chips label="Show" value={p.show} options={[["all", "Everything"], ["prices", "Prices"]]} onPick={(s) => { setLimit(PAGE); p.onShow(s); }} />
         <input className="of-field" type="search" aria-label="Find a change" placeholder="Person, car or bill" value={search} onChange={(e) => setSearch(e.target.value)} />

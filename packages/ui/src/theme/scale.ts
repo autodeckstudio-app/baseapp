@@ -5,9 +5,8 @@ export const space = {
   unit: 4,
   hair: 4,
   breath: 8,
-  line: 12,
   gap: 16,
-  inset: 20,
+  inset: 16,
   section: 32,
   scene: 64,
 } as const;
@@ -15,8 +14,7 @@ export const space = {
 export const layout = {
   primaryActionGap: 16,
   secondaryHeadingGap: 32,
-  screenInset: 20,
-  screenInsetCompact: 16, // below 360px
+  screenInset: 16,
   readingMeasure: 600,
   minimumHitArea: 44,
   tabBarHeight: 49,
@@ -65,12 +63,13 @@ export interface TypeRole {
   uppercase?: boolean;
 }
 
+// Four sizes only (owner, 30 Dec 2026): 24 display, 16 heading, 14 body, 12 caption.
 export const type = {
-  display: { family: "display", size: 32, lineHeight: 38, weight: "600", letterSpacing: -0.5 },
-  title: { family: "display", size: 24, lineHeight: 30, weight: "600", letterSpacing: -0.3 },
-  heading: { family: "display", size: 18, lineHeight: 24, weight: "600", letterSpacing: -0.2 },
-  body: { family: "body", size: 15, lineHeight: 22, weight: "400", letterSpacing: 0 },
-  bodyStrong: { family: "body", size: 15, lineHeight: 22, weight: "500", letterSpacing: 0 },
+  display: { family: "display", size: 24, lineHeight: 28, weight: "600", letterSpacing: -0.4 },
+  title: { family: "display", size: 24, lineHeight: 28, weight: "600", letterSpacing: -0.3 },
+  heading: { family: "display", size: 16, lineHeight: 20, weight: "600", letterSpacing: -0.2 },
+  body: { family: "body", size: 14, lineHeight: 20, weight: "400", letterSpacing: 0 },
+  bodyStrong: { family: "body", size: 14, lineHeight: 20, weight: "500", letterSpacing: 0 },
   data: { family: "data", size: 14, lineHeight: 20, weight: "500", letterSpacing: 0, tabular: true },
   label: { family: "body", size: 12, lineHeight: 16, weight: "500", letterSpacing: 0.9, uppercase: true },
   // Never below 12px: accessible minimum.

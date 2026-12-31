@@ -95,7 +95,7 @@ export default function GarageScreen() {
   useEffect(()=>{if(mock)return;setArchived([]);setShowArchived(false);if(!uid||!tenantId)return;let alive=true;const stop=listenToMyArchivedVehicles(uid,tenantId,v=>{if(alive)setArchived(v)},()=>{if(alive)setArchiveActionError("Could not load archived cars. Retry before restoring or deleting.")});return()=>{alive=false;stop()};},[uid,tenantId,retryTick]);
   async function restore(v:Vehicle){if(archiveLock.current)return;const scopeOwner=ownerKey,gen=archiveGeneration.current;const current=()=>ownerRef.current===scopeOwner&&archiveGeneration.current===gen;archiveLock.current=true;setArchiveActionBusy(v.id);setArchiveActionError(null);try{await restoreVehicle(v.id);}catch(e){if(current())setArchiveActionError(e instanceof Error?e.message:"The restore was not confirmed. Refresh before trying again.");}finally{if(current()){archiveLock.current=false;setArchiveActionBusy(null);}}}
 
-  const { width } = useWindowDimensions(), gutter = width < 360 ? layout.screenInsetCompact : layout.screenInset;
+  const { width } = useWindowDimensions(), gutter = layout.screenInset;
   const [picking, setPicking] = useState(false);
   const [showing, setShowing] = useState(false);
   const preferred = useVehiclePreference(uid, tenantId);
@@ -184,13 +184,13 @@ export default function GarageScreen() {
           onCare={(k) => router.push(homeCategoryTarget(k === "shine" ? "washing" : k === "protection" ? "paint" : "garage") as never)} onTab={open} />
       ) : null}
       {archived.length > 0 ? (
-        <View style={{ gap: space.line }}>
+        <View style={{ gap: space.gap }}>
           <Pressable accessibilityRole="button" accessibilityLabel="Archived cars" onPress={() => setShowArchived((v) => !v)} style={{ minHeight:48, alignSelf:"flex-start", justifyContent:"center" }}>
             <T role="caption" tone="secondary" style={{textDecorationLine:"underline"}}>Archived ({archived.length}){showArchived ? " - Hide" : ""}</T>
           </Pressable>
           {showArchived ? archived.map((v) => (
-            <View key={v.id} style={{ gap: 6, paddingVertical: 6, borderTopWidth: 1, borderTopColor: "rgba(128,128,128,0.18)" }}>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+            <View key={v.id} style={{ gap: 8, paddingVertical: 8, borderTopWidth: 1, borderTopColor: "rgba(128,128,128,0.18)" }}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                 <CarThumb car={v} height={44} width={60} radius={8} />
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <T role="heading">{`${v.make ?? ""} ${v.model ?? ""}`.trim() || "Car"}</T>
@@ -200,13 +200,13 @@ export default function GarageScreen() {
               {deleting?.id === v.id ? (
                 <View style={{ gap: 8 }}>
                   <GarageDisclosure kind="delete"/>
-                  <View style={{ flexDirection: "row", flexWrap:"wrap", gap: 10 }}>
+                  <View style={{ flexDirection: "row", flexWrap:"wrap", gap: 8 }}>
                     <Button label="Yes, delete forever" kind="danger" busy={archiveActionBusy === v.id} disabled={!!archiveActionBusy} onPress={() => void confirmDeletePermanently()} />
                     <Button label="Keep it" kind="quiet" disabled={!!archiveActionBusy} onPress={() => setDeleting(null)} />
                   </View>
                 </View>
               ) : (
-                <View style={{ flexDirection: "row", flexWrap:"wrap", gap: 10 }}>
+                <View style={{ flexDirection: "row", flexWrap:"wrap", gap: 8 }}>
                   <Button label="Restore" kind="quiet" busy={archiveActionBusy === v.id} disabled={!!archiveActionBusy} onPress={() => void restore(v)} />
                   <Button label="Delete permanently" kind="danger" disabled={!!archiveActionBusy} onPress={() => setDeleting(v)} />
                 </View>
@@ -216,7 +216,7 @@ export default function GarageScreen() {
         </View>
       ) : null}
       {photoCleanupNote?<Notice title="Photo removal pending" body={photoCleanupNote} action={<Button label="Got it" kind="quiet" onPress={()=>setPhotoCleanupNote(null)}/>}/>:null}
-      {archiveActionError?<Notice title="Archived cars" body={archiveActionError} action={<View style={{gap:space.line}}>{archiveActionError.includes("booking")?<Button label="Open bookings to cancel" kind="quiet" onPress={()=>router.navigate("/(tabs)/bookings")}/>:null}<Button icon="refresh" label="Retry" onPress={()=>{setArchiveActionError(null);setRetryTick(n=>n+1);}}/></View>}/>:null}
+      {archiveActionError?<Notice title="Archived cars" body={archiveActionError} action={<View style={{gap:space.gap}}>{archiveActionError.includes("booking")?<Button label="Open bookings to cancel" kind="quiet" onPress={()=>router.navigate("/(tabs)/bookings")}/>:null}<Button icon="refresh" label="Retry" onPress={()=>{setArchiveActionError(null);setRetryTick(n=>n+1);}}/></View>}/>:null}
       </View>
       <CarPicker visible={picking} cars={list} selectedId={carId} onPick={(id) => void setActiveVehicle(id, uid, tenantId)} onAdd={addCar} onClose={() => setPicking(false)} />
       {car ? <ShowOff visible={showing} look={carLook(car)} cut={carCut(car)} name={name} onClose={() => setShowing(false)} /> : null}

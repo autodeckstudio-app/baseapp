@@ -579,7 +579,7 @@ export default function VehicleDetailScreen() {
     : <Dock price={null} main={{ label: tab === "protection" ? "See film and ceramic" : `Book for this ${vehicle.model}`, onPress: () => router.navigate("/(tabs)/catalogue") }} /> : null;
   return (
     <Screen onBack={originBack} bottomClearance={showBookBar ? DOCK_ROOM : 96} dock={dock}
-      header={<View {...side} style={{ gap: space.line }}>
+      header={<View {...side} style={{ gap: space.gap }}>
         <HeadRow title={editing ? `Edit ${vehicle.make} ${vehicle.model}` : `${vehicle.make} ${vehicle.model}`} sub={heroFacts.filter((f) => f.value && f.value !== "-").map((f) => f.value).join(", ")} trailing={carActions} />
         {mockDetail ? null : <Plate value={vehicle.registrationNumber} />}
       </View>      }
@@ -588,8 +588,8 @@ export default function VehicleDetailScreen() {
       {!editing && (newPhoto || vehicle.photoUrl) ? <View testID="car-photo" style={{ height: 190, borderRadius: metrics.cardRadius, overflow: "hidden" }}>
         {newPhoto ? (Platform.OS === "web" ? createElement("img", { src: newPhoto.previewUrl, alt: "New car photo", style: { width: "100%", height: 190, objectFit: "cover", display: "block" } }) : <Image source={{uri:newPhoto.previewUrl}} accessibilityLabel="New car photo" style={{width:"100%",height:190}} resizeMode="cover" />) : <CarThumb car={vehicle} height={190} radius={0} />}
       </View> : null}
-      <View style={{ gap: 20 }}>
-      {!editing&&confirmingArchive?<Notice title="Remove from your garage?" body="Service history stays on record." action={<View style={{gap:12}}><Button label="Hold to remove car" hold kind="danger" onPress={()=>void handleArchiveConfirmed()}/><Button label="Keep it" kind="quiet" onPress={()=>setConfirmingArchive(false)}/></View>}/>:null}
+      <View style={{ gap: 24 }}>
+      {!editing&&confirmingArchive?<Notice title="Remove from your garage?" body="Service history stays on record." action={<View style={{gap:16}}><Button label="Hold to remove car" hold kind="danger" onPress={()=>void handleArchiveConfirmed()}/><Button label="Keep it" kind="quiet" onPress={()=>setConfirmingArchive(false)}/></View>}/>:null}
       {!editing ? <TabPills still={docOpen || !!docEditing || !!protEdit} tabs={[{ key: "overview", label: "Overview" }, { key: "protection", label: "Protection" }, { key: "papers", label: "Papers" }, { key: "history", label: "History" }]} value={tab} onChange={setTab} /> : null}
       {tab === "overview" ? (
       <>
@@ -603,7 +603,7 @@ export default function VehicleDetailScreen() {
       ) : !editing ? bookingsReady===contextKey ? <StatePanel icon="bookings" title="No visit booked" body="Pick a service when you are ready." /> : <T role="caption" tone="secondary">Checking your next visits…</T> : null}
       {!editing && !vehicle.category ? (
         <Pane pad="inset">
-          <View style={{ gap: space.line }}>
+          <View style={{ gap: space.gap }}>
             <Kicker>Add car type</Kicker>
             <T role="caption" tone="secondary">Saved once with this car. Prices and booking use it from now on.</T>
             <SelectField label="Car type" value={typePick} placeholder="Choose type" options={VEHICLE_SIZES} onChange={(v) => setTypePick(v as VehicleCategory)} />
@@ -622,7 +622,7 @@ export default function VehicleDetailScreen() {
           ) : null}
 
           {editing ? (
-            <Pane pad="inset"><View style={{ gap: 22 }}>
+            <Pane pad="inset"><View style={{ gap: 24 }}>
               <>
                 <View style={{ gap: space.hair }}>
                   <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:8}}>
@@ -647,8 +647,8 @@ export default function VehicleDetailScreen() {
               <CarColourField make={form.make} model={form.model} value={form.color} onChange={(v) => setForm((p) => ({ ...p, color: v }))} />
               <Field label="Odometer (km)" value={form.odometer} onChangeText={(v) => setForm((p) => ({ ...p, odometer: v }))} keyboardType="numeric" />
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.breath }}>
-                <Button label="Save changes" style={{ minHeight: 44, marginTop: 0, paddingHorizontal: 18 }} busy={saving} onPress={() => void handleSave()} />
-                <Button label="Cancel" style={{ minHeight: 44, paddingHorizontal: 18 }} kind="quiet" onPress={() => { setNewPhoto(null); setNewRc(null); setEditing(false); }} />
+                <Button label="Save changes" style={{ minHeight: 44, marginTop: 0, paddingHorizontal: 16 }} busy={saving} onPress={() => void handleSave()} />
+                <Button label="Cancel" style={{ minHeight: 44, paddingHorizontal: 16 }} kind="quiet" onPress={() => { setNewPhoto(null); setNewRc(null); setEditing(false); }} />
               </View>
             </View></Pane>
           ) : null}
@@ -803,7 +803,7 @@ export default function VehicleDetailScreen() {
             <Pane pad="inset">
               <T role="label" tone="tertiary">{`Edit ${protectionKindName(protEdit.protection)}`}</T>
               <T role="caption" tone="secondary">Marked as added by you - AutoDeck has not verified it. Warranty years alone do not create an expiry date.</T>
-              <View pointerEvents={protBusy ? "none" : "auto"} accessibilityState={{ busy: protBusy }} style={{gap:20,...(protBusy?{opacity:.6}:{})}}>
+              <View pointerEvents={protBusy ? "none" : "auto"} accessibilityState={{ busy: protBusy }} style={{gap:24,...(protBusy?{opacity:.6}:{})}}>
                 {/* Handlers are guarded too: pointer-events alone does not
                     stop keyboard input on an already-focused field or a
                     programmatic change while the save is in flight. (Writer lineage 0110/0113 restored.) */}
@@ -822,7 +822,7 @@ export default function VehicleDetailScreen() {
             <Notice title="Delete this document?" body={`${(() => { const t = papers.find((x) => x.id === deleteId); return t ? `${paperName(t)}${t.reference ? `, ${t.reference}` : ""}. ` : ""; })()}The document and its photo will no longer be available in the garage. Your car and bookings are not affected.`} action={<View style={{ gap: space.breath }}><Button label="Hold to delete document" hold kind="danger" busy={docBusy&&docAction==="delete"} disabled={docBusy} onPress={() => void handleDeleteDoc(deleteId)} /><Button label="Cancel" kind="quiet" onPress={() => setDeleteId(null)} /></View>} />
           ) : null}
           {docOpen ? (
-            <Pane pad="inset"><View style={{ gap: 22 }}><T role="heading">{docEditing?"Edit this paper":"Add a paper"}</T>
+            <Pane pad="inset"><View style={{ gap: 24 }}><T role="heading">{docEditing?"Edit this paper":"Add a paper"}</T>
               <View style={{ flexDirection: "row", gap: 8 }}>
                 {(["RC", "INSURANCE", "PUC", "OTHER"] as const).map((k) => (
                   <View key={k} style={{ flex: 1 }}><PickBox label={DOC_WORD[k]} on={docForm.kind === k} onPress={() => pickDocKind(k)}><T role="caption" style={{ fontWeight: "500" }}>{DOC_WORD[k]}</T></PickBox></View>
@@ -834,7 +834,7 @@ export default function VehicleDetailScreen() {
               {docEditing && !docPhoto && currentDocImageUrl && !removeDocPhoto ? (
                 <View style={{ gap: space.hair }}>
                   <Image source={{ uri: currentDocImageUrl }} style={{ width: "100%", height: 180, borderRadius: 12 }} accessibilityLabel="Saved document photo" />
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                     <IconAction kind="delete" label="Remove saved photo" onPress={() => setConfirmRemoveDocPhoto(true)} />
                     <T role="caption" tone="tertiary">Remove the saved photo from this document</T>
                   </View>

@@ -85,9 +85,9 @@ export function StaffShell({ pathname, office, role, who, home, onSignOut, child
             </nav>
           ) : <span className="of-chips" />}
           <div className="of-tools">
-            <button type="button" className="of-round" aria-label="Find anything" title="Find" onClick={() => setOpen("find")}><OfficeIcon name="find" size={21} /></button>
-            <button type="button" className="of-round" aria-label={alertsOff ? "You, alerts are off" : "You"} title={who} onClick={() => setOpen("you")}><OfficeIcon name="you" size={21} />{alertsOff ? <i className="of-dot" /> : null}</button>
-            <button type="button" className="of-round of-round--main" aria-label="Add something new" title="Add" onClick={() => setOpen("add")}><OfficeIcon name="plus" size={21} /></button>
+            <button type="button" className="of-round" aria-label="Find anything" title="Find" onClick={() => setOpen("find")}><OfficeIcon name="find" size={24} /></button>
+            <button type="button" className="of-round" aria-label={alertsOff ? "You, alerts are off" : "You"} title={who} onClick={() => setOpen("you")}><OfficeIcon name="you" size={24} />{alertsOff ? <i className="of-dot" /> : null}</button>
+            <button type="button" className="of-round of-round--main" aria-label="Add something new" title="Add" onClick={() => setOpen("add")}><OfficeIcon name="plus" size={24} /></button>
           </div>
         </header>
         {children}

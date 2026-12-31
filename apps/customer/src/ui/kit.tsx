@@ -38,13 +38,8 @@ const FALLBACK: Record<TypeRole["family"], string> = {
   data: Platform.select({ web: "Inter, 'Noto Sans Gujarati', 'Noto Sans Devanagari', system-ui, sans-serif", default: "Menlo" }) ?? "Menlo",
 };
 
-/** Customer phone sizes (owner, 24 Dec 2026): small to medium on every page. 12px stays the smallest. */
-const PHONE: Record<keyof typeof typeScale, readonly [size: number, lineHeight: number]> = {
-  display: [22, 28], title: [18, 24], heading: [15, 20], body: [13, 18], bodyStrong: [14, 19], data: [13, 18], label: [12, 16], caption: [12, 16],
-};
-
 export function textStyle(role: keyof typeof typeScale): TextStyle {
-  const r: TypeRole = { ...typeScale[role], size: PHONE[role][0], lineHeight: PHONE[role][1] };
+  const r: TypeRole = typeScale[role];
   return {
     fontFamily: Platform.OS === "web" ? FALLBACK[r.family] : fontFamily[r.family],
     fontSize: r.size,
@@ -182,7 +177,7 @@ export function Screen({
   const checkpoint=()=>{const node=scrollRef.current?.getScrollableNode?.() as {scrollTop?:number}|undefined;if(Platform.OS==='web'&&typeof node?.scrollTop==='number')offsets.current.set(scrollIdentity,node.scrollTop);scrollActive.current=false;restorePending.current=true};
   if(scrollCheckpointRef)scrollCheckpointRef.current=checkpoint;
   const {width}=useWindowDimensions();
-  const gutter=width<360?layout.screenInsetCompact:layout.screenInset;
+  const gutter=layout.screenInset;
   const [focused, setFocused] = useState(true), [fresh, setFresh] = useState(true);
   useFocusEffect(useCallback(() => {
     scrollActive.current=true;setFocused(true);
@@ -206,7 +201,7 @@ export function Screen({
   return (
     <FreshPage.Provider value={fresh}><Ambient>
       <View testID="screen-safe-area" {...mark("page")} style={{flex:1,paddingTop:safeTop}}>
-      {top ? <NightBand><StageHead gutter={gutter} bar={appBarRow} pinned><View style={{ gap: space.line }}>{header}{top}</View></StageHead></NightBand> : null}
+      {top ? <NightBand><StageHead gutter={gutter} bar={appBarRow} pinned><View style={{ gap: space.gap }}>{header}{top}</View></StageHead></NightBand> : null}
       {scroll ? <ScrollView {...(tab ? mark("pull") : {})} style={{...(Platform.OS==="web"?{backgroundImage:stageArt.page} as object:{backgroundColor:stage.silver}),...(viewportBottomInset?{marginBottom:viewportBottomInset}:{})}} showsVerticalScrollIndicator={false} testID="screen-scroll" ref={scrollRef} scrollEventThrottle={16} onLayout={restoreOffset} onContentSizeChange={restoreOffset} onScrollBeginDrag={cancelRestore} onTouchStart={cancelRestore} {...(Platform.OS==='web'?{onWheel:cancelRestore}:{})} onScroll={(e) => {if(!scrollActive.current)return;const y=e.nativeEvent.contentOffset.y;const target=offsets.current.get(scrollIdentity)??0;if(restorePending.current){if(Math.abs(y-target)>1)return;restorePending.current=false;}offsets.current.set(scrollIdentity,y)}} contentContainerStyle={{ flexGrow: 1 }}><ScreenScrollCheckpointContext.Provider value={checkpoint}><ScreenScrollContext.Provider value={()=>{restorePending.current=false;offsets.current.set(scrollIdentity,0);scrollRef.current?.scrollTo({y:0,animated:true})}}>{content}</ScreenScrollContext.Provider></ScreenScrollCheckpointContext.Provider></ScrollView> : content}
       {focused ? dock : null}
       </View>
@@ -230,7 +225,7 @@ export function Pane({ children, pad = "gap", tone, fill, style, testID }: Glass
 
 export function Kicker({ children, tone = "tertiary" }: { children: ReactNode; tone?: "tertiary" | "accent" | "premium" }) {
   return (
-    <T role="bodyStrong" tone={tone === "tertiary" ? "primary" : tone} style={{ fontSize: 14, lineHeight: 19 }}>
+    <T role="bodyStrong" tone={tone === "tertiary" ? "primary" : tone} style={{ fontSize: 14, lineHeight: 20 }}>
       {children}
     </T>
   );
@@ -245,7 +240,7 @@ export function formatPlate(reg: string): string {
 
 export function Plate({ value }: { value: string }) {
   return (
-    <View style={{ alignSelf: "flex-start", backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#D1D3D8", borderRadius: 8, paddingHorizontal: 10, paddingVertical: 5 }}>
+    <View style={{ alignSelf: "flex-start", backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#D1D3D8", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 }}>
       <T role="data" style={{ color: "#16181C", fontWeight: "700", letterSpacing: 1.2 }}>
         {formatPlate(value)}
       </T>
@@ -280,7 +275,7 @@ function HoldToConfirm({ label, busy, disabled, onConfirm, style, testID }: { la
   };
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
   return (
-    <View style={[{ gap: 6, alignSelf: "stretch" }, style]}>
+    <View style={[{ gap: 8, alignSelf: "stretch" }, style]}>
       <Pressable
         testID={testID}
         accessibilityRole="button"
@@ -295,7 +290,7 @@ function HoldToConfirm({ label, busy, disabled, onConfirm, style, testID }: { la
         }}
         onPressOut={release}
         onPress={() => { if (touched.current) { touched.current = false; return; } onConfirm?.(); }}
-        style={{ minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: colors.danger, overflow: "hidden", alignItems: "center", justifyContent: "center", paddingHorizontal: 14, flexDirection: "row", gap: space.breath, opacity: off ? 0.64 : 1, ...(Platform.OS === "web" ? ({ userSelect: "none", WebkitTouchCallout: "none", cursor: "pointer" } as object) : {}) }}
+        style={{ minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: colors.danger, overflow: "hidden", alignItems: "center", justifyContent: "center", paddingHorizontal: 16, flexDirection: "row", gap: space.breath, opacity: off ? 0.64 : 1, ...(Platform.OS === "web" ? ({ userSelect: "none", WebkitTouchCallout: "none", cursor: "pointer" } as object) : {}) }}
       >
         <Animated.View pointerEvents="none" style={{ position: "absolute", left: 0, top: 0, bottom: 0, backgroundColor: colors.danger, opacity: 0.18, width: fill.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] }) }} />
         {busy ? <ActivityIndicator color={colors.danger} /> : null}
@@ -370,7 +365,7 @@ export function Button({
       ]}
     >
       {busy ? <Ring color={primary?(name==="light"?"#ffffff":"#202831"):colors.textPrimary} /> : null}
-      {icon && !iconOnly && !busy ? <NavIcon name={icon} size={18} color={kind === "danger" ? colors.danger : primary ? (name==="light"?"#ffffff":"#202831") : colors.textPrimary} cut={name === "light" ? "#FFFFFF" : "#252C35"}/> : null}
+      {icon && !iconOnly && !busy ? <NavIcon name={icon} size={16} color={kind === "danger" ? colors.danger : primary ? (name==="light"?"#ffffff":"#202831") : colors.textPrimary} cut={name === "light" ? "#FFFFFF" : "#252C35"}/> : null}
       {iconOnly ? (!busy ? <NavIcon name={icon} size={24} color={kind === "danger" ? colors.danger : colors.textPrimary} cut={name === "light" ? "#FFFFFF" : "#252C35"}/> : null) : <T numberOfLines={1} role="bodyStrong" tone={kind === "danger" ? "danger" : "primary"} style={[{textAlign:"center",flexShrink:1},{fontWeight:"600",fontSize:14,color:kind === "danger" ? undefined : primary ? (name==="light"?"#ffffff":"#202831") : colors.textPrimary}]}>
         {label}
       </T>}
@@ -406,7 +401,7 @@ export function Row({
       style={{
         flexDirection: "row",
         alignItems: "center",
-        gap: space.line,
+        gap: space.gap,
         paddingVertical: onPress ? 4 : 8,
         borderBottomWidth: last ? 0 : 1,
         borderBottomColor: colors.borderSubtle,
@@ -417,13 +412,13 @@ export function Row({
         onPress={onPress}
         accessibilityRole={onPress ? "button" : undefined}
         accessibilityState={expanded===undefined?undefined:{expanded}}
-        style={({ pressed }) => ({ flex: 1, minHeight: onPress ? 44 : 24, flexDirection: "row", alignItems: "center", gap: space.line, opacity: pressed ? 0.7 : 1 })}
+        style={({ pressed }) => ({ flex: 1, minHeight: onPress ? 44 : 24, flexDirection: "row", alignItems: "center", gap: space.gap, opacity: pressed ? 0.7 : 1 })}
       >
-        <View style={inline ? { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 } : { flex: 1, gap: 2 }}>
+        <View style={inline ? { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 } : { flex: 1, gap: 0 }}>
           {typeof title === "string" ? <T role={inline ? "body" : "bodyStrong"} tone={inline ? "secondary" : "primary"}>{title}</T> : title}
           {detail ? typeof detail === "string" ? <T role={inline ? "bodyStrong" : "caption"} tone={inline ? "primary" : detailTone} style={inline ? { textAlign: "right", flexShrink: 1 } : undefined}>{detail}</T> : detail : null}
         </View>
-        {onPress && !trailing && expanded ? <NavIcon name="close" size={22} color={colors.textSecondary} cut={name === "light" ? "#FFFFFF" : "#252C35"}/> : null}
+        {onPress && !trailing && expanded ? <NavIcon name="close" size={24} color={colors.textSecondary} cut={name === "light" ? "#FFFFFF" : "#252C35"}/> : null}
       </Pressable>
       {typeof trailing === "string" || typeof trailing === "number" ? <T role="data">{trailing}</T> : trailing}
     </View>
@@ -443,8 +438,8 @@ export function Chip({ label, tone = "neutral", onDark, small }: { label: string
   const { colors, name } = useExperienceTheme();
   const c = onDark && tone !== "danger" ? "#FFFFFF" : tone === "accent" ? colors.textPrimary : tone === "premium" ? colors.premium : tone === "danger" ? colors.danger : colors.textSecondary;
   return (
-    <View style={{ borderRadius: radius.pill, borderWidth: 1, borderColor: c, paddingHorizontal: small ? 8 : 10, paddingVertical: small ? 2 : 3, alignSelf: "flex-start", backgroundColor: name === "night" ? "rgba(255,255,255,0.08)" : "rgba(29,27,38,0.05)" }}>
-      <T role="label" style={[{ color: c }, small ? { fontSize: 10, lineHeight: 13 } : null] as never}>
+    <View style={{ borderRadius: radius.pill, borderWidth: 1, borderColor: c, paddingHorizontal: small ? 8 : 8, paddingVertical: small ? 4 : 4, alignSelf: "flex-start", backgroundColor: name === "night" ? "rgba(255,255,255,0.08)" : "rgba(29,27,38,0.05)" }}>
+      <T role="label" style={[{ color: c }, small ? { fontSize: 12, lineHeight: 16 } : null] as never}>
         {label}
       </T>
     </View>
@@ -452,9 +447,9 @@ export function Chip({ label, tone = "neutral", onDark, small }: { label: string
 }
 
 export function Loading({ label = "Loading", inside, tab }: { label?: string; /** A main page: it can be pulled down to load again while it is still waiting. */ tab?: boolean; /** Part of a page that already has its own header. */ inside?: boolean }) {
-  const { width } = useWindowDimensions(), gutter = width < 360 ? layout.screenInsetCompact : layout.screenInset;
+  const { width } = useWindowDimensions(), gutter = layout.screenInset;
   const safeTop = (Platform.OS === "web" ? "env(safe-area-inset-top, 0px)" : 0) as unknown as number;
-  if (inside) return <View accessibilityLiveRegion="polite" style={{ gap: 14 }}><T tone="secondary">{label}</T><Ghost height={72} /><Ghost height={132} /></View>;
+  if (inside) return <View accessibilityLiveRegion="polite" style={{ gap: 16 }}><T tone="secondary">{label}</T><Ghost height={72} /><Ghost height={132} /></View>;
   // The shape of the page it is about to become: the dark band with one line of words, then rows on the floor.
   return <Ambient><View {...(tab && Platform.OS === "web" ? { dataSet: { page: "1", pull: "1" } } : {})} accessibilityLiveRegion="polite" style={{ flex: 1, paddingTop: safeTop }}>
     <NightBand><StageHead gutter={gutter}><View style={{ height: 116, justifyContent: "flex-end" }}><T tone="secondary">{label}</T></View></StageHead></NightBand>
@@ -464,10 +459,10 @@ export function Loading({ label = "Loading", inside, tab }: { label?: string; /*
 
 /** Explicit facts only. The caller owns wording and grouping; never split unknown text. */
 export function InformationFacts({ items }: { items: { label?: string; text: string }[] }) {
-  return <View style={{ gap: 12 }}>{items.map((item, i) => (
-    <View key={i} style={{ minWidth: 0, gap: 3 }}>
+  return <View style={{ gap: 16 }}>{items.map((item, i) => (
+    <View key={i} style={{ minWidth: 0, gap: 4 }}>
       {item.label ? <T role="caption" tone="tertiary" style={{ fontSize: 12, lineHeight: 16 }}>{item.label}</T> : null}
-      <T tone="secondary" style={{ fontSize: 13, lineHeight: 18 }}>{item.text}</T>
+      <T tone="secondary" style={{ fontSize: 14, lineHeight: 20 }}>{item.text}</T>
     </View>
   ))}</View>;
 }
@@ -478,9 +473,9 @@ export function Notice({ title, body, facts, action }: { title: string; body?: s
   // One short button sits beside the words; anything longer goes below them.
   const props = isValidElement(action) && action.type === Button ? action.props as { label: string; icon?: string; hold?: boolean } : null;
   const beside = !!props && !props.hold && props.label.length <= (props.icon ? 12 : 16);
-  return <View style={{ ...cardBox(colors), padding: 12, gap: 12 }}><View style={{ flexDirection: "row", alignItems: beside ? "center" : "flex-start", gap: 12 }}>
+  return <View style={{ ...cardBox(colors), padding: 16, gap: 16 }}><View style={{ flexDirection: "row", alignItems: beside ? "center" : "flex-start", gap: 8 }}>
     <View style={{ width: 3, alignSelf: "stretch", borderRadius: 2, backgroundColor: colors.accent }} />
-    <View style={{ flex: 1, minWidth: 0, gap: 2 }}><T role="bodyStrong">{title}</T>{facts?.length ? <InformationFacts items={facts} /> : body ? <T tone="secondary" style={{ fontSize: 13, lineHeight: 18 }}>{body}</T> : null}</View>
+    <View style={{ flex: 1, minWidth: 0, gap: 0 }}><T role="bodyStrong">{title}</T>{facts?.length ? <InformationFacts items={facts} /> : body ? <T tone="secondary" style={{ fontSize: 14, lineHeight: 20 }}>{body}</T> : null}</View>
     {beside ? <View style={{ flexShrink: 0 }}>{action}</View> : null}
   </View>{beside ? null : action ?? null}</View>;
 }
@@ -520,7 +515,7 @@ export function Field({
   const reduce=useReduceTransparency();
   return (
     <View style={{ gap: space.breath }}>
-      <T role="caption" style={{ fontSize: 14, lineHeight: 19, fontWeight: "600" }}>{label}</T>
+      <T role="caption" style={{ fontSize: 14, lineHeight: 20, fontWeight: "600" }}>{label}</T>
       <TextInput
         editable={editable}
         autoFocus={autoFocus}
@@ -543,7 +538,7 @@ export function Field({
             borderColor: error ? colors.danger : name === "light" ? stage.fieldEdge : colors.borderSubtle,
             borderRadius: 14,
             paddingHorizontal: 16,
-            paddingVertical: 12,
+            paddingVertical: 8,
             minHeight: multiline ? 104 : 48,
             textAlignVertical: multiline ? "top" : "auto",
           },

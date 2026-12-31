@@ -11,7 +11,7 @@ const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { timeZon
 
 function Bill({ i }: { i: VisitInvoiceRead }) {
   const from = i.issuerSnapshot;
-  return <View style={{ gap: 10 }}>
+  return <View style={{ gap: 8 }}>
     <Facts rows={[
       ...i.components.flatMap((c) => c.lineItems.map((l) => ({ label: l.quantity === 1 ? l.description : `${l.quantity} x ${l.description}`, value: rupees(l.total) }))),
       { label: "Subtotal", value: rupees(i.subtotalPaise) },
@@ -29,7 +29,7 @@ export function VisitInvoices({ invoices, initiallyOpen = false }: { invoices: V
   const [open, setOpen] = useState<string | null>(initiallyOpen ? invoices[0]?.id ?? null : null);
   if (!invoices.length) return null;
   return <Section name={invoices.length === 1 ? "Your bill" : "Your bills"}>
-    {invoices.map((i) => <View key={i.id} style={{ gap: 10 }}>
+    {invoices.map((i) => <View key={i.id} style={{ gap: 8 }}>
       <Panel><PanelRow object="document" title={`Bill ${i.invoiceNumber}`} sub={day(i.issuedAt)} value={open === i.id ? null : rupees(i.totalPaise)} word={open === i.id ? "Close" : "Open"} onPress={() => setOpen(open === i.id ? null : i.id)} /></Panel>
       {open === i.id ? <Bill i={i} /> : null}
     </View>)}

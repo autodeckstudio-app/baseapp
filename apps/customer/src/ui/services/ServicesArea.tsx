@@ -109,7 +109,7 @@ export function ServicesArea({ p, view, car, paint, colour, onLevel, onArea, onC
   if (view.area === "detail") {
     const pick = pickFor("detail", ofKinds(here, ["inside", "full-detail"]));
     return <>
-      {pick ? <View style={{ gap: 9 }}><Pick p={p} pick={pick} material="foam" forCar={forCar} /><Others p={p} pick={pick} /></View> : null}
+      {pick ? <View style={{ gap: 8 }}><Pick p={p} pick={pick} material="foam" forCar={forCar} /><Others p={p} pick={pick} /></View> : null}
       <Kinds p={p} name="Small jobs, big change" rows={kindRows(here, ["lights", "trim", "tyres"])} />
       <Guide p={p} onGo={onArea} />
     </>;
@@ -118,7 +118,7 @@ export function ServicesArea({ p, view, car, paint, colour, onLevel, onArea, onC
     const washes = ofKinds(here, ["wash"]), pick = pickFor("wash", washes);
     const extra = byPrice(here).filter((s) => ![pick?.best.id, pick?.less?.id, pick?.more?.id].includes(s.id));
     return <>
-      {pick ? <View style={{ gap: 9 }}><Pick p={p} pick={pick} material="water" forCar={forCar} /><Others p={p} pick={pick} /></View> : null}
+      {pick ? <View style={{ gap: 8 }}><Pick p={p} pick={pick} material="water" forCar={forCar} /><Others p={p} pick={pick} /></View> : null}
       {extra.length ? <Section name="Quick extras"><Panel>{extra.map((s) => <PanelRow key={s.id} object="wash" title={s.name} sub={oneFact(s)} value={p.price(s)} onPress={() => p.onOpen(s)} />)}</Panel></Section> : null}
       <Section name="Wash often?"><Panel>
         <PanelRow object="club" title="AutoDeck Club" sub="Washes on a plan" word="See plans" onPress={onClub} />
@@ -137,7 +137,7 @@ export function ServicesArea({ p, view, car, paint, colour, onLevel, onArea, onC
   }
   const films = ofKinds(here, ["colour-film"]), pick = pickFor("modifications", films.length ? films : here), rest = kindRows(here, ["wrap", "tint", "other"]);
   return <>
-    {pick ? <View style={{ gap: 9 }}><Pick p={p} pick={pick} material="film" forCar={forCar} />{films.length > 1 ? <Panel><PanelRow title="Every colour film" word="See all" onPress={() => p.onPath(kindPath("colour-film"))} /></Panel> : null}</View> : null}
+    {pick ? <View style={{ gap: 8 }}><Pick p={p} pick={pick} material="film" forCar={forCar} />{films.length > 1 ? <Panel><PanelRow title="Every colour film" word="See all" onPress={() => p.onPath(kindPath("colour-film"))} /></Panel> : null}</View> : null}
     <Kinds p={p} name="Other changes" rows={rest} />
   </>;
 }

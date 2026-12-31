@@ -11,7 +11,7 @@ const h=vi.hoisted(()=>({name:'light' as 'light'|'night'}));
 // Browser-only layout adapter: Modal portal becomes a full-height View. The
 // actual sheet, money math, labels and kit render unchanged. Not device proof.
 vi.mock('react-native',async(importOriginal)=>{const rn=await importOriginal<any>();return {...rn,Modal:({visible,children}:any)=>visible?React.createElement(rn.View,{style:{height:'100vh',display:'flex'}},children):null};});
-vi.mock('@autodeck/ui/native',async()=>{const t=await import('@autodeck/ui/theme');return {useExperienceTheme:()=>({name:h.name,colors:h.name==='light'?t.lightColors:t.nightColors}),useReduceTransparency:()=>false,LiquidGlass:({children}:any)=>children,Icon:()=>null};});
+vi.mock('@autodeck/ui/native',async()=>{const t=await import('@autodeck/ui/theme');return {glassPane:()=>({}),useExperienceTheme:()=>({name:h.name,colors:h.name==='light'?t.lightColors:t.nightColors}),useReduceTransparency:()=>false,LiquidGlass:({children}:any)=>children,Icon:()=>null};});
 import { AdvancePaymentSheet } from './AdvancePaymentSheet';
 it('actual sheet keeps exact rounded amount/remainder, disclosures and Pay amount; renders controlled visual fixtures',()=>{
   applyCustomerRaisedTheme();applyCustomerSoftNight();

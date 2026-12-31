@@ -33,17 +33,32 @@ for (const d of all<HTMLDialogElement>("dialog")) {
   d.addEventListener("click", (e) => { if (e.target === d) d.close(); });
 }
 
-/** Fills every price on the page. When the menu cannot be read the place stays empty: no price is better than a wrong one. */
-const spots = all("[data-starts]");
-if (spots.length) liveServices().then((list) => {
-  for (const s of spots) {
-    const text = startsAt(list, ...(s.dataset.starts!.split(" ") as ServiceKind[])), row = s.closest<HTMLElement>("[data-kind]"), go = row && one("[data-go]", row);
-    s.textContent = text.includes("\u20B9") ? text : "";
-    if (go && s.textContent) go.textContent = "Book";
-    // Work that is not on the menu today is not offered here either.
-    if (row && list.length && !text && row.parentElement!.childElementCount > 1) row.hidden = true;
-  }
-}).catch(() => undefined);
+/** Prices are read live. Never show a guessed number, or leave someone with a blank price. */
+const spots = all("[data-starts]"), retries = all<HTMLButtonElement>("[data-price-retry]");
+let readingPrices = false;
+async function fillPrices(fresh = false): Promise<void> {
+  if (!spots.length || readingPrices) return;
+  readingPrices = true;
+  for (const s of spots) { s.textContent = "Checking price"; s.dataset.priceState = "fallback"; }
+  for (const b of retries) b.hidden = true;
+  try {
+    const list = await liveServices(fresh);
+    for (const s of spots) {
+      const text = startsAt(list, ...(s.dataset.starts!.split(" ") as ServiceKind[])), row = s.closest<HTMLElement>("[data-kind]"), go = row && one("[data-go]", row);
+      const quoted = text.includes("\u20B9");
+      s.textContent = text || "Check in app";
+      s.dataset.priceState = quoted ? "price" : "fallback";
+      if (go) go.textContent = quoted ? "Book" : "Get price";
+      // A successful refresh may restore a row that used to be absent.
+      if (row) row.hidden = Boolean(list.length && !text && row.parentElement && row.parentElement.childElementCount > 1);
+    }
+  } catch {
+    for (const s of spots) { s.textContent = "Check in app"; s.dataset.priceState = "fallback"; }
+    for (const b of retries) b.hidden = false;
+  } finally { readingPrices = false; }
+}
+for (const b of retries) b.addEventListener("click", () => void fillPrices(true));
+void fillPrices();
 
 // The comparison: a phone reads one protection at a time.
 for (const c of all("[data-compare]")) for (const b of all("[data-way]", c)) b.addEventListener("click", () => {

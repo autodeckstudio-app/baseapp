@@ -73,7 +73,7 @@ export default function PickupsPage() {
   }
   return (
     <div className="of-page">
-      <h1 className="of-only-read">Pickups</h1>
+      <h1 className="of-name">Pickups</h1>
       <div className="of-tools-row"><Chips label="Show" value={tab} options={TABS.map(([id, label]) => [id, ready && rows && (id === "REQUESTED" || id === "CONFIRMED") && pickupTabCount(counts, id) ? `${label} ${pickupTabCount(counts, id)}` : label] as const)} onPick={setTab} /></div>
       {loadError ? <p role="alert" className="of-error">{loadError}</p> : null}
       {unavailable ? <p role="alert" className="of-error">Pickups are not available. Refresh to try again.</p>

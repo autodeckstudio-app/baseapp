@@ -17,7 +17,7 @@ const when = (ms: number): string => new Date(ms).toLocaleString("en-IN", { time
 function SavedLists({ copy, papers = true }: { copy: SavedCopy; papers?: boolean }) {
   const cars = papers ? Object.entries(copy.papers) : [];
   const saved = (ms: number) => <T role="caption" tone="secondary">{`Saved ${when(ms)}`}</T>;
-  return <View testID="saved-copy" style={{ gap: 22 }}>
+  return <View testID="saved-copy" style={{ gap: 24 }}>
     {copy.bookings.length ? <Section name="Bookings" side={copy.bookingsAt ? saved(copy.bookingsAt) : null}>
       <Panel>{copy.bookings.map((b) => <PanelRow key={b.id} object="bookings" title={b.service} sub={`${b.order ? b.order.sub : `${formatDateShort(b.date)}, ${clockTime(b.time)}`}. ${b.car}. Code ${b.code}`} value={b.order ? b.order.title : STATUS[b.status]} />)}</Panel>
     </Section> : null}

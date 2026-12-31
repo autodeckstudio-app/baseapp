@@ -243,7 +243,7 @@ export function VehiclesView(p: {
 
   return (
     <div className="of-page">
-      <h1 className="of-only-read">Car records</h1>
+      <h1 className="of-name">Car records</h1>
       <div className="of-tools-row">
         <RecordsSwitch at="cars" />
         <form className="of-find" role="search" onSubmit={(e) => { e.preventDefault(); if (plate.trim().length < 4) return; setShut(false); p.onSearch(plate); }}>

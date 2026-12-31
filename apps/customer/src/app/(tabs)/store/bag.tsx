@@ -106,7 +106,7 @@ export default function BagScreen() {
         </View>
         <T role="caption" tone="secondary">Drop the car off in the morning. The studio calls to confirm the day.</T>
       </Section> : null}
-      {canWrap ? <View style={{ gap: 10 }}>
+      {canWrap ? <View style={{ gap: 8 }}>
         <Panel><PanelRow object="gift" title="Wrap it as a gift" sub="Free, with your note" trailing={<OnOff value={gift} label="Wrap it as a gift" onChange={setGift} />} /></Panel>
         {gift ? <Field label="Note to write on it" value={giftNote} onChangeText={setGiftNote} maxLength={200} multiline placeholder="Happy birthday, Papa." /> : null}
       </View> : null}

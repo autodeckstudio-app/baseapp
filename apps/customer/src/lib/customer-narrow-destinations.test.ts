@@ -8,5 +8,5 @@ describe('narrow destination layouts',()=>{
   }
  });
  it('sends the old shop address to the store',()=>{expect(source('../app/shop.tsx')).toContain('<Redirect href={"/(tabs)/store"');});
- it('slides the budget filters sideways with usable touch targets',()=>{const text=source('../ui/CarsHub.tsx');expect(text).toContain('<ScrollView horizontal');expect(text).toContain('hitSlop={4}');expect(text).toContain('minHeight: 38');});
+ it('slides the budget filters sideways with usable touch targets',()=>{const text=source('../ui/CarsHub.tsx');expect(text).toContain('<ScrollView horizontal');expect(text).toContain('hitSlop={4}');expect(text).toContain('minHeight: 40');});
 });

@@ -18,5 +18,6 @@ export {LiquidGlass,useReduceTransparency} from "./LiquidGlass.js";
 export {LiquidAmbient} from "./LiquidAmbient.js";
 export { OfflineBanner, useOnline } from "./OfflineBanner.js";
 export { PickRow, type PickOption } from "./PickRow.js";
+export { glassPane } from "./glass-pane.js";
 export { NavLamp, NAV_BAR, navGlass } from "./NavLamp.js";
 export { WarrantyCard, type WarrantyCardProps } from "./WarrantyCard.js";

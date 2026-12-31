@@ -11,15 +11,15 @@ const LIGHT = { canvas: "#ECEBF8", card: "#FFFFFF", edge: "rgba(29,27,38,0.08)",
 /** The staff sign-in card for native builds. The web apps use the scenes in web/sign-in-scenes. */
 export function AuthCard({ role, title, copy, children, error }: { role: string; title: string; copy: string; children: ReactNode; error?: string | null }) {
   return (
-    <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 20, backgroundColor: LIGHT.canvas }}>
-      <View style={{ width: "100%", maxWidth: 420, alignItems: "center", gap: 18 }}>
+    <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 16, backgroundColor: LIGHT.canvas }}>
+      <View style={{ width: "100%", maxWidth: 420, alignItems: "center", gap: 16 }}>
         <Logo onDark={false} variant="stacked" height={84} />
-        <View style={{ width: "100%", borderRadius: 32, padding: 24, gap: 14, alignItems: "center", backgroundColor: LIGHT.card, borderWidth: 1, borderColor: LIGHT.edge }}>
+        <View style={{ width: "100%", borderRadius: 32, padding: 24, gap: 16, alignItems: "center", backgroundColor: LIGHT.card, borderWidth: 1, borderColor: LIGHT.edge }}>
           <Text style={{ color: LIGHT.role, fontSize: 14, fontWeight: "600" }}>{role}</Text>
-          <Text accessibilityRole="header" style={{ color: LIGHT.title, fontFamily: "Montserrat, Inter, sans-serif", fontSize: 26, fontWeight: "700", textAlign: "center" }}>{title}</Text>
-          <Text style={{ color: LIGHT.copy, fontSize: 15, lineHeight: 22, textAlign: "center" }}>{copy}</Text>
-          <View style={{ width: "100%", gap: 10, marginTop: 6 }}>{children}</View>
-          {error ? <Text accessibilityRole="alert" style={{ color: LIGHT.error, fontSize: 13, textAlign: "center" }}>{error}</Text> : null}
+          <Text accessibilityRole="header" style={{ color: LIGHT.title, fontFamily: "Montserrat, Inter, sans-serif", fontSize: 24, fontWeight: "700", textAlign: "center" }}>{title}</Text>
+          <Text style={{ color: LIGHT.copy, fontSize: 16, lineHeight: 20, textAlign: "center" }}>{copy}</Text>
+          <View style={{ width: "100%", gap: 8, marginTop: 8 }}>{children}</View>
+          {error ? <Text accessibilityRole="alert" style={{ color: LIGHT.error, fontSize: 14, textAlign: "center" }}>{error}</Text> : null}
         </View>
       </View>
     </View>
@@ -52,7 +52,7 @@ export function AuthButton({ label, onPress, busy, disabled, testID, surface = "
       style={({ pressed }) => ({ minHeight:44,height:accent?56:AUTH.buttonHeight,borderRadius:accent?28:AUTH.buttonRadius,backgroundColor:Platform.OS==="ios"&&!reduce&&!onLight?"transparent":look.fallback,borderWidth:1,borderColor:look.edge,overflow:"hidden",flexDirection:"row",alignItems:"center",justifyContent:"center",opacity:busy||disabled?.64:1,transform:pressed?[{scale:.98}]:[],...(Platform.OS==="web"?look.web as object:{}) })}
     >
       {Platform.OS==="ios"&&!reduce&&!onLight?<BlurView pointerEvents="none" intensity={55} tint="dark" style={{position:"absolute",top:0,right:0,bottom:0,left:0}}/>:null}
-      {Platform.OS === "web" ? createElement("svg", { width: 18, height: 18, viewBox: "0 0 48 48", "aria-hidden": true, style: { marginRight: 10 }, dangerouslySetInnerHTML: { __html: G } }) : null}
+      {Platform.OS === "web" ? createElement("svg", { width: 18, height: 18, viewBox: "0 0 48 48", "aria-hidden": true, style: { marginRight: 8 }, dangerouslySetInnerHTML: { __html: G } }) : null}
       <Text numberOfLines={1} style={{ textAlign:"center",color:look.ink, fontSize: 16, fontWeight: "600" }}>{busy ? "Please wait..." : label}</Text>
     </Pressable>
   );

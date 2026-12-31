@@ -13,9 +13,10 @@ import copyGlyphs from "./copy-glyphs.mjs";
 import brandTokens from "./brand-tokens.mjs";
 import firstLoad from "./first-load.mjs";
 import oneOrange from "./one-orange.mjs";
+import fourSizes from "./four-sizes.mjs";
 
 export const checks = [
   containerVersions, localNeverLive, rootFiles, naming, envNames, branchName,
   collections, rawCollectionLiterals, rulesRoleTests, sharedTypes,
-  orphansAndDuplicates, copyGlyphs, brandTokens, firstLoad, oneOrange,
+  orphansAndDuplicates, copyGlyphs, brandTokens, firstLoad, oneOrange, fourSizes,
 ];

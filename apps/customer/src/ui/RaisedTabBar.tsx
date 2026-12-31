@@ -27,7 +27,7 @@ export function RaisedTabBar({ state, descriptors, navigation, icons }: Props) {
   return (
     <View
       pointerEvents="box-none"
-      style={{ position: "absolute", left: 0, right: 0, bottom: (Platform.OS === "web" ? "calc(8px + env(safe-area-inset-bottom))" : 8 + insets.bottom) as unknown as number, alignItems: "center", paddingHorizontal: 28 }}
+      style={{ position: "absolute", left: 0, right: 0, bottom: (Platform.OS === "web" ? "calc(8px + env(safe-area-inset-bottom))" : 8 + insets.bottom) as unknown as number, alignItems: "center", paddingHorizontal: 32 }}
     >
       <View style={{ width: "100%", maxWidth: 360 }}>
       <View style={{ flexDirection: "row", alignItems: "center", width: "100%", paddingHorizontal: NAV_BAR.side, ...navGlass(true) }}>
@@ -47,7 +47,7 @@ export function RaisedTabBar({ state, descriptors, navigation, icons }: Props) {
                 navigation.navigate(route.name, { screen: "index", params: { cat: undefined, brand: undefined, need: undefined } });
                 emitTabPressed(route.name);
               }}
-              style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: 44, alignItems: "center", justifyContent: "center", paddingVertical: 2, opacity: pressed ? 0.7 : 1 })}
+              style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: 44, alignItems: "center", justifyContent: "center", paddingVertical: 4, opacity: pressed ? 0.7 : 1 })}
             >
               {route.name === "index" ? (
                 // AD monogram with no circle; a subtle orange glow appears only while Home is selected.
@@ -56,8 +56,8 @@ export function RaisedTabBar({ state, descriptors, navigation, icons }: Props) {
                 </View>
               ) : (
               <View style={{ width: 48, height: 32, borderRadius: 9999, alignItems: "center", justifyContent: "center" }}>
-                <View {...mv("fade")} style={{ opacity: focused ? 0 : 1 }}><NavIcon name={icons[route.name] ?? "services"} color="rgba(255,255,255,0.55)" size={21} cut="#16181C" /></View>
-                <View {...mv("fade")} style={{ position: "absolute", opacity: focused ? 1 : 0, transform: [{ scale: focused ? 1 : 0.7 }] }}><NavIcon name={icons[route.name] ?? "services"} color="#FFFFFF" size={21} filled cut="#16181C" /></View>
+                <View {...mv("fade")} style={{ opacity: focused ? 0 : 1 }}><NavIcon name={icons[route.name] ?? "services"} color="rgba(255,255,255,0.75)" size={24} cut="#16181C" /></View>
+                <View {...mv("fade")} style={{ position: "absolute", opacity: focused ? 1 : 0, transform: [{ scale: focused ? 1 : 0.7 }] }}><NavIcon name={icons[route.name] ?? "services"} color="#FFFFFF" size={24} filled cut="#16181C" /></View>
               </View>
               )}
             </Pressable>

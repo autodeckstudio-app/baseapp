@@ -150,7 +150,7 @@ export default function NotificationsScreen() {
 
   return (
     <Screen header={<ObjectHeader object="bell" title="Updates" trailing={canClear ? <LinkAction label="Clear all" onPress={() => hide(clearable(shown))} /> : null} />}>
-      <View style={{ gap: 20, minHeight: 320 }}>
+      <View style={{ gap: 24, minHeight: 320 }}>
       <TabPills tabs={[{ key: "all", label: "All" }, { key: "bookings", label: "Bookings" }, { key: "papers", label: "Papers" }, { key: "club", label: "Club" }]} value={chip} onChange={setChip} />
       {pushState === "prompt" && pushPermission() === "prompt" ? (
         <Notice
@@ -169,7 +169,7 @@ export default function NotificationsScreen() {
                 <T role="caption" tone="tertiary">{formatWhen(item.createdAt)}</T>
               </PanelRow>
             </View>
-            {!isProtected(item) ? <Pressable accessibilityRole="button" accessibilityLabel="Dismiss notification" onPress={() => hide([item.id])} style={{ width: 44, height: 44, marginRight: -12, alignItems: "center", justifyContent: "center" }}><NavIcon name="close" color={colors.textTertiary} size={16} cut="transparent" /></Pressable> : null}
+            {!isProtected(item) ? <Pressable accessibilityRole="button" accessibilityLabel="Dismiss notification" onPress={() => hide([item.id])} style={{ width: 44, height: 44, marginRight: -8, alignItems: "center", justifyContent: "center" }}><NavIcon name="close" color={colors.textTertiary} size={16} cut="transparent" /></Pressable> : null}
           </View>)}</Panel>
         </Section> : null)}</>
       )}

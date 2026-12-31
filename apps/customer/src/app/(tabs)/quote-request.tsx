@@ -37,8 +37,8 @@ function Choice({ label, on, onPress }: { label: string; on: boolean; onPress: (
   const { colors } = useExperienceTheme();
   return (
     <Pressable accessibilityRole="radio" accessibilityLabel={label} aria-checked={on} accessibilityState={{ checked: on }} hitSlop={4} onPress={onPress}
-      style={({ pressed }) => ({ minHeight: 40, justifyContent: "center", paddingHorizontal: 14, borderRadius: 22, borderWidth: 1, borderColor: on ? colors.accent : colors.borderSubtle, backgroundColor: on ? colors.accentHaze : colors.surface, opacity: pressed ? 0.8 : 1 })}>
-      <Text style={{ fontSize: 13, lineHeight: 18, fontWeight: on ? "600" : "500", color: colors.textPrimary }}>{label}</Text>
+      style={({ pressed }) => ({ minHeight: 40, justifyContent: "center", paddingHorizontal: 16, borderRadius: 22, borderWidth: 1, borderColor: on ? colors.accent : colors.borderSubtle, backgroundColor: on ? colors.accentHaze : colors.surface, opacity: pressed ? 0.8 : 1 })}>
+      <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: on ? "600" : "500", color: colors.textPrimary }}>{label}</Text>
     </Pressable>
   );
 }
@@ -93,7 +93,7 @@ export default function AskForPrice() {
   );
   return (
     <Screen appBar="Ask for a price" header={<ObjectHeader object={asked.object} title={asked.title} sub="A few taps, then we send your price" />}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, padding: 8, paddingRight: 12, borderRadius: 16, borderWidth: 1, borderColor: colors.borderSubtle, backgroundColor: colors.surface }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 56, padding: 8, paddingRight: 16, borderRadius: 16, borderWidth: 1, borderColor: colors.borderSubtle, backgroundColor: colors.surface }}>
         {vehicle ? <CarThumb car={vehicle} height={44} width={64} radius={12} /> : null}
         <View style={{ flex: 1, minWidth: 0, paddingLeft: vehicle ? 0 : 8 }}>
           <T role="bodyStrong">{vehicle ? [vehicle.make, vehicle.model].filter(Boolean).join(" ") : "Which car is it for?"}</T>
@@ -103,8 +103,8 @@ export default function AskForPrice() {
       </View>
       <CarPicker visible={cars} cars={car.vehicles} selectedId={vehicle?.id ?? null} onPick={car.choose} onAdd={() => router.push("/(tabs)/garage/add")} onClose={() => setCars(false)} />
       {asked.questions.pick.map((q) => (
-        <View key={q.key} accessibilityRole="radiogroup" accessibilityLabel={q.ask} style={{ gap: 10 }}>
-          <T role="caption" style={{ fontSize: 14, lineHeight: 19, fontWeight: "600" }}>{q.ask}</T>
+        <View key={q.key} accessibilityRole="radiogroup" accessibilityLabel={q.ask} style={{ gap: 8 }}>
+          <T role="caption" style={{ fontSize: 14, lineHeight: 20, fontWeight: "600" }}>{q.ask}</T>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
             {q.choices.map((c) => <Choice key={c} label={c} on={picked[q.key] === c} onPress={() => setPicked((old) => ({ ...old, [q.key]: c }))} />)}
           </View>

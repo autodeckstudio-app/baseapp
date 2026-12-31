@@ -14,9 +14,9 @@ import { ProductMark, SayLine } from "./service-pieces";
 
 /** One service in the visit: tap the name to open it, or take it out. */
 function Line({ s, name, sub, value, onOpen, onRemove }: { s: Service | null; name: string; sub: string | null; value: string | null; onOpen?: (() => void) | undefined; onRemove: () => void }) {
-  return <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+  return <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
     <View style={{ flex: 1, minWidth: 0 }}><PanelRow {...(s ? { mark: <ProductMark id={s.id} object={kindWords(kindOf(s)).object} /> } : {})} title={name} sub={sub} value={value} onPress={onOpen} /></View>
-    <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${name}`} onPress={onRemove} style={{ minHeight: 44, minWidth: 44, alignItems: "flex-end", justifyContent: "center" }}><Text style={{ fontSize: 13, fontWeight: "500", color: stage.word }}>Remove</Text></Pressable>
+    <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${name}`} onPress={onRemove} style={{ minHeight: 44, minWidth: 44, alignItems: "flex-end", justifyContent: "center" }}><Text style={{ fontSize: 14, fontWeight: "500", color: stage.word }}>Remove</Text></Pressable>
   </View>;
 }
 

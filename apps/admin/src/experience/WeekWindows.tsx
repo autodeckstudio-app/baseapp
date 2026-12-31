@@ -42,8 +42,8 @@ export function WeekWindows({ studioId, today, bookings }: { studioId: string; t
 
   return (
     <Sec title="Cars by day" end={<span className="of-week-nav">
-      <button type="button" className="of-round" aria-label="Previous week" disabled={start <= today} onClick={() => setStart(shiftDay(start, -DAYS))}><OfficeIcon name="back" size={18} /></button>
-      <button type="button" className="of-round" aria-label="Next week" onClick={() => setStart(shiftDay(start, DAYS))}><OfficeIcon name="next" size={18} /></button>
+      <button type="button" className="of-round" aria-label="Previous week" disabled={start <= today} onClick={() => setStart(shiftDay(start, -DAYS))}><OfficeIcon name="back" size={16} /></button>
+      <button type="button" className="of-round" aria-label="Next week" onClick={() => setStart(shiftDay(start, DAYS))}><OfficeIcon name="next" size={16} /></button>
     </span>}>
       {failed ? <p className="of-error" role="alert">Planned cars could not load. Refresh to try again.</p> : (
         <div className="of-card of-week">

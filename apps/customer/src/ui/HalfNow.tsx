@@ -15,7 +15,7 @@ export function HalfNow({ quote, vehicleCategory }: { quote: CustomerQuote; vehi
   const order = useOrder(() => undefined), offer = quote.offer, serviceId = quote.scope.serviceId;
   if (!offer || !serviceId) return null;
   const pay = orderPayment(offer.totalPaise, order.rules);
-  return <View style={{ gap: 14 }}>
+  return <View style={{ gap: 16 }}>
     <Facts title="We order this for your car" rows={[{ label: "Pay now", value: rupees(pay.payNowPaise), strong: true }, { label: "Before you take the car", value: rupees(pay.balancePaise) }, { label: "Your time", value: "You pick it once it is here" }]} />
     <HalfNowTerms rules={order.rules} />
     <Button label={`Pay ${order.rules.orderPercent}% now`} busy={order.busy} disabled={!order.ready || order.busy} onPress={() => void order.place({ serviceId, vehicleId: quote.scope.vehicleId, vehicleCategory, totalPaise: offer.totalPaise, studioId: quote.studioId, quote: { id: quote.id, revision: offer.revision, termsVersion: offer.termsVersion } })} />

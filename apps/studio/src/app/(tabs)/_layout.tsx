@@ -2,7 +2,7 @@ import { isNightPalette as nightMaterial } from "@autodeck/ui";
 import { Platform as NightPlatform } from "react-native";
 import { floatScene } from "@autodeck/ui/theme";
 import { Tabs, useSegments } from "expo-router";
-import { colors, floor, isNightPalette, phoneFont } from "@autodeck/ui";
+import { colors, floor, isNightPalette } from "@autodeck/ui";
 import { PillTabBar } from "@autodeck/ui/native";
 import { useWindowDimensions } from "react-native";
 import { SideRail } from "../../components/SideRail";
@@ -26,7 +26,7 @@ export default function StudioTabsLayout() {
         tabBarInactiveTintColor: colors.textMuted,
         headerStyle: { backgroundColor: "transparent" },
         headerShadowVisible: false,
-        headerTitleStyle: { color: colors.textPrimary, fontWeight: "500", fontSize: phoneFont(22, 18), letterSpacing: -0.4 },
+        headerTitleStyle: { color: colors.textPrimary, fontWeight: "500", fontSize: 16, letterSpacing: -0.4 },
         // Same screen motion as the customer app: tabs cross-fade over 250ms.
         animation: "fade",
         transitionSpec: { animation: "timing", config: { duration: 250 } },

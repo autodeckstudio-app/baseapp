@@ -50,7 +50,7 @@ export function FinalChecklist({ jobId, checks, saved, way, onMissing }: { jobId
   if (checks.length === 0) return null;
   return (
     <View accessibilityLabel="Final check" style={{ gap: spacing.xs }}>
-      <View style={{ ...panel, paddingHorizontal: 14 }}>
+      <View style={{ ...panel, paddingHorizontal: 16 }}>
       {checks.map((c, i) => {
         const on = isTicked(c.id), tick = ticks[c.id];
         return <TickRow key={c.id} first={i === 0} on={on} label={c.label} sub={on && tick ? `${tick.byName}, ${whenLabel(tick.at)}` : undefined} onPress={() => void toggle(c.id)} />;

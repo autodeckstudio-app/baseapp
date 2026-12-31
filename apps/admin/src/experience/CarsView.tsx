@@ -37,7 +37,7 @@ export function CarsView(p: { listings: AdminListing[] | null; leads: CarLead[] 
   const wait = <p className="of-soft" role="status">Loading</p>;
   return (
     <div className="of-page">
-      <h1 className="of-only-read">Cars for sale</h1>
+      <h1 className="of-name">Cars for sale</h1>
       <div className="of-tools-row"><Chips label="Show" value={show} options={[["sale", "On sale"], ["past", "Hidden and sold"]]} onPick={setShow} /></div>
       {p.error ? <p className="of-error" role="alert">{p.error}</p> : null}
       {waiting.length ? <Sec title="Waiting for your yes"><Rows>{waiting.map((l) => <Row key={l.id} onPress={() => p.onOpen({ kind: "car", id: l.id })} {...(l.photoUrls[0] ? { pic: <img className="of-thumb" src={thumb(l.photoUrls[0])} alt="" loading="lazy" decoding="async" /> } : {})} title={saleName(l)} sub={`${formatPaise(l.askingPrice)}, from ${l.sellerName ?? "a customer"}`} end="Check" tone="go" />)}</Rows></Sec> : null}

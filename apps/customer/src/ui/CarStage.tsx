@@ -70,7 +70,7 @@ export function CarTags({ look, on, onPart }: { look: CarLook; on: boolean; onPa
       <View style={{ position: "absolute", left: 32.5, width: 7, height: 7, borderRadius: 4, backgroundColor: stage.onNight, ...(t.down ? { top: 10.5 } : { bottom: 10.5 }), ...(web ? ({ boxShadow: "0 0 0 5px rgba(255,255,255,.19)" } as object) : {}) }} />
       <View style={{ position: "absolute", left: 35.5, width: 1, height: stem - 8, backgroundColor: "rgba(255,255,255,.65)", ...(t.down ? { top: 22 } : { bottom: 22 }) }} />
       <View style={{ position: "absolute", left: 0, right: 0, alignItems: "center", ...(t.down ? { bottom: 0 } : { top: 0 }) }}>
-        <View style={{ height: 28, paddingHorizontal: 10, borderRadius: 14, justifyContent: "center", backgroundColor: "rgba(12,13,15,.85)", borderWidth: 1, borderColor: "rgba(255,255,255,.24)" }}><Text numberOfLines={1} style={{ fontSize: 13, fontWeight: "600", color: stage.onNight }}>{t.name}</Text></View>
+        <View style={{ height: 28, paddingHorizontal: 8, borderRadius: 14, justifyContent: "center", backgroundColor: "rgba(12,13,15,.85)", borderWidth: 1, borderColor: "rgba(255,255,255,.24)" }}><Text numberOfLines={1} style={{ fontSize: 14, fontWeight: "600", color: stage.onNight }}>{t.name}</Text></View>
       </View>
     </Pressable>
   </View>; });

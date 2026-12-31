@@ -65,7 +65,7 @@ export function PapersView(p: {
   const said = <>{p.error ? <p className="of-error" role="alert">{p.error}</p> : null}{p.message ? <p className="of-ok" role="status">{p.message}</p> : null}</>;
   return (
     <div className="of-page">
-      <h1 className="of-only-read">Papers to check</h1>
+      <h1 className="of-name">Papers to check</h1>
       <div className="of-tools-row of-tools-row--ends"><RecordsSwitch at="papers" /></div>
       <Sec title="Papers" end={<button type="button" className="of-link" onClick={() => setAdding(true)}>Add a paper</button>}>
         <Chips label="Show" value={p.filter} options={FILTERS} onPick={p.onFilter} />

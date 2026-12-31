@@ -48,7 +48,7 @@ export function weekLabel(first: string, last: string): string {
   const d = (s: string, opts: Intl.DateTimeFormatOptions) => new Date(`${s}T12:00:00Z`).toLocaleDateString("en-IN", { ...opts, timeZone: "UTC" });
   return first.slice(0, 7) === last.slice(0, 7)
     ? `${d(first, { day: "numeric" })} to ${d(last, { day: "numeric", month: "long" })}`
-    : `${d(first, { day: "numeric", month: "long" })} to ${d(last, { day: "numeric", month: "long" })}`;
+    : `${d(first, { day: "numeric", month: "short" })} to ${d(last, { day: "numeric", month: "short" })}`;
 }
 
 /** "19:00" → "7 pm", "10:30" → "10:30 am". */

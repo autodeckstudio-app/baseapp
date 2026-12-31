@@ -23,13 +23,13 @@ export function CarNameFields({ make, model, onMake, onModel, makeError, modelEr
   const models = own === "model" || editable === false ? [] : suggestCarModels(make, model, 9).filter((m) => m !== picked?.model);
   const lock = editable === undefined ? {} : { editable };
   return (
-    <View style={{ gap: 18 }}>
-      <View style={{ gap: 10 }}>
+    <View style={{ gap: 16 }}>
+      <View style={{ gap: 8 }}>
         <Field {...lock} key={own === "make" ? "own" : "list"} autoFocus={own === "make"} label="Make" placeholder={own === "make" ? "Type the brand" : "e.g. Maruti Suzuki"} value={make} onChangeText={onMake} error={makeError} onBlur={() => onLeave?.("make")} autoCapitalize="words" maxLength={50} />
         {make.trim() && !brand && !makes.length ? <New /> : null}
         <PickRow wrap label="Car brands" options={makes.map((value) => ({ value }))} value="" onPick={(v) => { onModel(""); onMake(v); }} onOther={() => { onModel(""); onMake(""); setOwn("make"); }} />
       </View>
-      <View style={{ gap: 10 }}>
+      <View style={{ gap: 8 }}>
         <Field {...lock} key={own === "model" ? "own" : "list"} autoFocus={own === "model"} label="Model" placeholder={own === "model" ? "Type the model" : "e.g. Swift"} value={model} onChangeText={onModel} error={modelError} onBlur={() => onLeave?.("model")} autoCapitalize="words" maxLength={50} />
         {brand && model.trim() && !picked && !models.length ? <New /> : null}
         <PickRow wrap label="Car models" options={models.map((value) => ({ value }))} value="" onPick={onModel} {...(picked ? {} : { onOther: () => { onModel(""); setOwn("model"); } })} />
@@ -41,7 +41,7 @@ export function CarNameFields({ make, model, onMake, onModel, makeError, modelEr
 /** The size, known from the car; asked only for a car the list does not have. */
 export function CarSizeField({ make, model, value, onChange, error, label = "Car size" }: { make: string; model: string; value: VehicleCategory | "" | null; onChange: (v: VehicleCategory) => void; error?: boolean; label?: string }) {
   const listed = findCarModel(make, model);
-  if (listed) return <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12, minHeight: 44 }}><T role="bodyStrong">{listed.sizeLabel}</T><T role="caption" tone="secondary">Size set for you</T></View>;
+  if (listed) return <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8, minHeight: 44 }}><T role="bodyStrong">{listed.sizeLabel}</T><T role="caption" tone="secondary">Size set for you</T></View>;
   return (
     <View style={{ gap: 8 }}>
       <SelectField label={label} value={value ?? ""} placeholder="Choose size" options={VEHICLE_SIZES} onChange={(v) => onChange(v as VehicleCategory)} />
@@ -54,7 +54,7 @@ export function CarColourField({ make, model, value, onChange, error, onBlur, ed
   useCarList();
   const [own, setOwn] = useState(false);
   return (
-    <View style={{ gap: 10 }}>
+    <View style={{ gap: 8 }}>
       <Field {...(editable === undefined ? {} : { editable })} key={own ? "own" : "list"} autoFocus={own} label="Colour" placeholder={own ? "Type the colour" : "e.g. White"} value={value} onChangeText={onChange} error={error} {...(onBlur ? { onBlur } : {})} autoCapitalize="words" maxLength={50} />
       {own && value.trim() && !knownColour(value) ? <New /> : null}
       {own || editable === false ? null : <PickRow label="Car colours" options={coloursFor(findCarModel(make, model)).map((c) => ({ value: c.name, ...(c.hex ? { dot: c.hex } : {}) }))} value={value} onPick={onChange} onOther={() => { onChange(""); setOwn(true); }} />}

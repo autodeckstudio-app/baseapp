@@ -72,9 +72,9 @@ export default function InspectionScreen() {
         const items = inspection.checklist.filter((i) => i.area === area);
         if (items.length === 0) return null;
         return (
-          <View key={area} style={{ gap: space.line }}>
-            <View style={{flexDirection:"row",alignItems:"center",gap:12}}><T role="heading">{AREA_LABELS[area]}</T><Chip label={String(items.length)} /></View>
-            <Pane pad="inset"><View style={{gap:6}}>
+          <View key={area} style={{ gap: space.gap }}>
+            <View style={{flexDirection:"row",alignItems:"center",gap:8}}><T role="heading">{AREA_LABELS[area]}</T><Chip label={String(items.length)} /></View>
+            <Pane pad="inset"><View style={{gap:8}}>
               {items.map((item, idx) => (
                 <Row
                   key={item.key}
@@ -90,7 +90,7 @@ export default function InspectionScreen() {
       })}
 
       {inspection.overallNotes ? (
-        <View style={{ gap: space.line }}>
+        <View style={{ gap: space.gap }}>
           <Kicker>Overall notes</Kicker>
           <Pane pad="inset">
             <T>{inspection.overallNotes}</T>

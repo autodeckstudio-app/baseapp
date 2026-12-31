@@ -114,7 +114,7 @@ export default function StoreOrdersScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <DeskPage title="Store orders" top={<View style={{ marginTop: 14 }}><TextInput label="Code, name or phone" value={search} maxLength={40} autoCorrect={false} placeholder="4821" onChangeText={setSearch} /></View>}>
+      <DeskPage title="Store orders" top={<View style={{ marginTop: 16 }}><TextInput label="Code, name or phone" value={search} maxLength={40} autoCorrect={false} placeholder="4821" onChangeText={setSearch} /></View>}>
         {!picked && message ? <Note>{message}</Note> : null}
         {queue === null || (error && !picked) ? <NotReady error={error} onRetry={() => void load()} /> : null}
         {queue && !queue.length && !error ? <Quiet>{closed ? STORE_NOT_OPEN : search.trim() ? "No open order matches. Check the code with the customer." : "No store orders to do."}</Quiet> : null}

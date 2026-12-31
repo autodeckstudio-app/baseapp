@@ -34,7 +34,7 @@ export function QuickTrack({ booking, job, onBack }: { booking: Booking; job: Se
       scene={({ bar, gutter }) => <VisitScene testID="quick-track" gutter={gutter} bar={bar} look={carLook(booking.vehicleSnapshot)} cut={carCut(booking.vehicleSnapshot ? { ...booking.vehicleSnapshot, photoUrl: null } : null)} picture={view.live ? "live" : "none"} title={view.headline} sub={view.line ?? carLine} reached={lightReached(job?.status ?? "")} step={view.live ? jobStage(job?.status ?? "")?.index ?? 0 : undefined} />}
     >
       <Pane pad="gap">
-        <View accessibilityLiveRegion="polite" style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+        <View accessibilityLiveRegion="polite" style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           <ActivityIndicator size="small" color={colors.textSecondary} />
           <T role="caption" tone="secondary">Getting the latest from the studio…</T>
         </View>

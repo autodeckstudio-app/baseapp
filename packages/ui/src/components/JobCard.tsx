@@ -50,7 +50,7 @@ export function JobCard({ job, onPress, viewDate, quoteStatus, bayName, serviceN
   const timing = visitTiming({ ...job, quoteStatus }, useMinuteNow());
 
   return (
-    <Card onPress={onPress} padding="md" flat style={Platform.OS === "web" ? (floatCard(isNightPalette) as unknown as ViewStyle) : undefined}>
+    <Card onPress={onPress} padding="lg" flat style={Platform.OS === "web" ? (floatCard(isNightPalette) as unknown as ViewStyle) : undefined}>
       {/* Car and status on top, then what and when, then where and how late: label left, value right, no empty lines. */}
       <View style={row}>
         <Text style={{ ...typography.title, color: colors.textPrimary, flex: 1 }} numberOfLines={1}>{carName ?? serviceName ?? "Car"}</Text>
@@ -64,7 +64,7 @@ export function JobCard({ job, onPress, viewDate, quoteStatus, bayName, serviceN
           {job.status === "STANDBY" ? `Waiting since ${formatTime(job.standbyArrivedAt ?? job.createdAt)}` : isOngoingFromEarlierDay ? `Started ${shortDate(job.scheduledDate)}` : formatTime(job.scheduledAt)}
         </Text>
       </View>
-      <View style={[row, { marginTop: 2 }]}>
+      <View style={[row, { marginTop: 0 }]}>
         <Text style={{ ...typography.caption, color: colors.textMuted, flex: 1 }} numberOfLines={1}>
           {[job.status === "STANDBY" ? "No bay reserved" : bayName ?? "Bay", isMultiDay ? `until ${shortDate(job.estimatedEndDate)}` : null].filter(Boolean).join(" · ")}
         </Text>

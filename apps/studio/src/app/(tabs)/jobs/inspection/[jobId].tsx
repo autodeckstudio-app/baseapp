@@ -107,7 +107,7 @@ export default function InspectionScreen() {
             <Section key={area} title={AREA_LABELS[area]}>
               <Panel>
                 {items.map((item) => (
-                  <View key={item.key} style={{ paddingVertical: 14, gap: 10 }}>
+                  <View key={item.key} style={{ paddingVertical: 16, gap: 8 }}>
                     <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: "700", color: floor.ink }}>{item.label}</Text>
                     <Segment<InspectionRating | ""> label={item.label} disabled={readOnly} value={item.rating ?? ""} options={RATINGS} onChange={(rating) => { if (rating) keep({ items: { [item.key]: { rating } } }); }} />
                     <CheckUpNote accessibilityLabel={`Notes, ${item.label}`} saved={item.notes ?? null} editable={!readOnly} placeholder="Note" placeholderTextColor={floor.soft} onSave={(notes) => keep({ items: { [item.key]: { notes } } })} style={field} />

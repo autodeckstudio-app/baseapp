@@ -26,7 +26,7 @@ export default function CheckupScreen() {
       dock={<Dock price={null} sub={picked.length ? picked.join(", ") : "Pick what you notice"} main={{ label: "Choose car and day", onPress: () => router.push({ pathname: "/(tabs)/book/[serviceId]", params: { serviceId, ...(note ? { notes: note } : {}) } }) }} />}>
       <Section name="What do you notice?">
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-          {CHECKUP_SYMPTOMS.map((s) => <TickBox key={s} label={s} on={picked.includes(s)} onPress={() => toggle(s)}><Text style={{ fontSize: 14, lineHeight: 19, fontWeight: "500", color: stage.ink }}>{s}</Text></TickBox>)}
+          {CHECKUP_SYMPTOMS.map((s) => <TickBox key={s} label={s} on={picked.includes(s)} onPress={() => toggle(s)}><Text style={{ fontSize: 14, lineHeight: 20, fontWeight: "500", color: stage.ink }}>{s}</Text></TickBox>)}
         </View>
       </Section>
       <Field label="Anything else?" value={text} onChangeText={setText} maxLength={300} multiline placeholder="It squeaks in the morning" />

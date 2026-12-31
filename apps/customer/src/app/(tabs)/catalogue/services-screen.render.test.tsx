@@ -116,3 +116,14 @@ it("a guest sees starting prices and a way to sign in", async () => {
   expect(r.root.findAll((n: any) => n.props.title === "Starting prices").length).toBeGreaterThan(0);
   expect(h.area.car).toBeNull();
 });
+it("an empty menu says so and can be refreshed, instead of loading for ever", async () => {
+  h.rows = [];
+  const r = await mount();
+  expect(r.root.findAllByType("i").length).toBeGreaterThan(0);
+  await act(async () => h.reads[0]!([]));
+  expect(r.root.findAllByType("i")).toHaveLength(0);
+  const again = r.root.findAllByType("a").find((n: any) => n.props.title === "No services right now")!;
+  await act(async () => again.props.onClick());
+  await act(async () => h.reads[1]!([row("back")]));
+  expect(shown()).toEqual(["back"]);
+});

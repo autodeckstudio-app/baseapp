@@ -57,9 +57,9 @@ export function ReportsView(p: {
       <div className="of-tools-row of-tools-row--ends">
         <MoneySwitch at="month" />
         <div className="of-month" role="group" aria-label="Month">
-          <button type="button" className="of-round" aria-label="Month before" onClick={() => { setPicked(null); p.onMonthChange(shiftMonth(p.month, -1)); }}><OfficeIcon name="back" size={18} /></button>
+          <button type="button" className="of-round" aria-label="Month before" onClick={() => { setPicked(null); p.onMonthChange(shiftMonth(p.month, -1)); }}><OfficeIcon name="back" size={16} /></button>
           <b aria-live="polite">{monthLabel(p.month)}</b>
-          <button type="button" className="of-round" aria-label="Next month" disabled={p.month >= p.now} onClick={() => { setPicked(null); p.onMonthChange(shiftMonth(p.month, 1)); }}><OfficeIcon name="next" size={18} /></button>
+          <button type="button" className="of-round" aria-label="Next month" disabled={p.month >= p.now} onClick={() => { setPicked(null); p.onMonthChange(shiftMonth(p.month, 1)); }}><OfficeIcon name="next" size={16} /></button>
         </div>
       </div>
       {p.error ? <Note title="The month could not load">{p.error}</Note> : p.loading || !r ? <p role="status" className="of-soft">Loading</p> : (

@@ -15,12 +15,12 @@ export function FinalChecksPane({ services, ticks }: { services: Array<{ name: s
   if (checks.length === 0) return null;
   const done = checks.filter((c) => ticks?.[c.id]).length;
   return <Section name="Checked before handover" side={<T role="caption" tone="secondary">{`${done} of ${checks.length}`}</T>}>
-    <View style={{ ...panelBox, paddingHorizontal: 12, paddingVertical: 8 }}>
+    <View style={{ ...panelBox, paddingHorizontal: 16, paddingVertical: 8 }}>
       {checks.map((c) => {
         const t = ticks?.[c.id], label = forCustomer(c.label);
-        return <View key={c.id} accessible accessibilityLabel={`${label}, ${t ? "checked" : "not yet"}`} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 32 }}>
-          {t ? <NavIcon name="check" color={stage.ink} size={20} cut={stage.panel} /> : <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: 1, borderColor: stage.line }} />}
-          <Text style={{ flex: 1, minWidth: 0, fontSize: 13, lineHeight: 18, color: t ? stage.ink : stage.soft }}>{label}</Text>
+        return <View key={c.id} accessible accessibilityLabel={`${label}, ${t ? "checked" : "not yet"}`} style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 32 }}>
+          {t ? <NavIcon name="check" color={stage.ink} size={24} cut={stage.panel} /> : <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: 1, borderColor: stage.line }} />}
+          <Text style={{ flex: 1, minWidth: 0, fontSize: 14, lineHeight: 20, color: t ? stage.ink : stage.soft }}>{label}</Text>
           {t ? <T role="caption" tone="secondary">{clock(t.at)}</T> : null}
         </View>;
       })}

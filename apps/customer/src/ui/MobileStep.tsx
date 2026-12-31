@@ -28,9 +28,9 @@ export function MobileStep({ customerDocId, email, onDone }: { customerDocId: st
       <KeyboardAvoidingView style={{ flex: 1, width: "100%", maxWidth: 480, alignSelf: "center", padding: space.inset }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
         <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: "center", paddingVertical: 24 }} keyboardShouldPersistTaps="handled">
           <Pane pad="inset"><View style={{ gap: 24 }}>
-            <View style={{ gap: space.line }}>
+            <View style={{ gap: space.gap }}>
               <Kicker tone="accent">One step</Kicker>
-              <T role="title" style={{ fontSize: 22, lineHeight: 28 }}>Your mobile number</T>
+              <T role="title" style={{ fontSize: 24, lineHeight: 28 }}>Your mobile number</T>
               <T tone="secondary">{MOBILE_WHY}</T>
             </View>
             <Field label="Mobile number" value={typed} onChangeText={(v) => { setTyped(v); setWrong(false); }} keyboardType="phone-pad" maxLength={20} autoFocus error={wrong ? MOBILE_WRONG : undefined} />
@@ -39,7 +39,7 @@ export function MobileStep({ customerDocId, email, onDone }: { customerDocId: st
               <Button label="Save" busy={busy} onPress={() => void save()} testID="mobile-save" />
               {failed ? <Button kind="quiet" label="Continue for now" onPress={onDone} /> : null}
             </View>
-            {email ? <View style={{ gap: space.line }}>
+            {email ? <View style={{ gap: space.gap }}>
               <T role="caption" tone="secondary">{`Signed in as ${email}`}</T>
               <Button kind="quiet" label="Use another account" onPress={() => void signOut()} />
             </View> : null}

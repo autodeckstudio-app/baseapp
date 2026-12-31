@@ -80,17 +80,17 @@ export function StoryViewer({group,identityKey,onClose,onNextGroup,onPrevGroup}:
      </View>:null}
      {(!item||!ready||failed||blocked)?<View pointerEvents="box-none" style={{position:'absolute',top:'43%',left:30,right:30,alignItems:'center',gap:16}}>
        {loadingStory||(item&&!ready&&!failed&&!blocked)?<ActivityIndicator color="#fff" accessibilityLabel="Loading story"/>:null}
-       {failed||(!item&&!loadingStory)?<><T style={{color:'#fff',textAlign:'center'}}>Story unavailable</T><Pressable accessibilityRole="button" accessibilityLabel="Retry story" onPress={retry} style={{padding:12,borderRadius:24,borderWidth:1,borderColor:'rgba(255,255,255,.6)'}}><T style={{color:'#fff'}}>Try again</T></Pressable></>:null}
-       {blocked?<Pressable accessibilityRole="button" accessibilityLabel="Play story" onPress={()=>{setBlocked(false);setResume(x=>x+1);}} style={{padding:20}}><T style={{color:'#fff'}}>Tap to play</T></Pressable>:null}
+       {failed||(!item&&!loadingStory)?<><T style={{color:'#fff',textAlign:'center'}}>Story unavailable</T><Pressable accessibilityRole="button" accessibilityLabel="Retry story" onPress={retry} style={{padding:16,borderRadius:24,borderWidth:1,borderColor:'rgba(255,255,255,.6)'}}><T style={{color:'#fff'}}>Try again</T></Pressable></>:null}
+       {blocked?<Pressable accessibilityRole="button" accessibilityLabel="Play story" onPress={()=>{setBlocked(false);setResume(x=>x+1);}} style={{padding:16}}><T style={{color:'#fff'}}>Tap to play</T></Pressable>:null}
      </View>:null}
-     <View style={{position:'absolute',top:Math.max(insets.top,20)+8,left:12,right:12,gap:12}}>
+     <View style={{position:'absolute',top:Math.max(insets.top,20)+8,left:12,right:12,gap:16}}>
       <View style={{flexDirection:'row',gap:4,backgroundColor:'rgba(0,0,0,.85)',padding:4,borderRadius:4}}>{(activeGroup?.items??group.items).map((s,n)=><View key={s.id} style={{flex:1,height:4,borderRadius:2,backgroundColor:'#555',overflow:'hidden'}}><View style={{height:4,backgroundColor:'#fff',width:n<i?'100%':n===i?`${Math.round(progress*100)}%`:'0%'}}/></View>)}</View>
-      <View style={{flexDirection:'row',alignItems:'center',gap:10,backgroundColor:'rgba(0,0,0,.24)',borderRadius:22,paddingHorizontal:4}}>
-       <View style={{width:32,height:32,borderRadius:16,backgroundColor:'#212125',alignItems:'center',justifyContent:'center',overflow:'hidden'}}>{activeGroup?.cover?<Image source={{uri:activeGroup.cover}} style={{width:32,height:32}}/>:<T style={{color:'#fff',fontSize:11,fontWeight:'700'}}>AD</T>}</View>
+      <View style={{flexDirection:'row',alignItems:'center',gap:8,backgroundColor:'rgba(0,0,0,.24)',borderRadius:22,paddingHorizontal:4}}>
+       <View style={{width:32,height:32,borderRadius:16,backgroundColor:'#212125',alignItems:'center',justifyContent:'center',overflow:'hidden'}}>{activeGroup?.cover?<Image source={{uri:activeGroup.cover}} style={{width:32,height:32}}/>:<T style={{color:'#fff',fontSize:12,fontWeight:'700'}}>AD</T>}</View>
        <T role="bodyStrong" style={{color:'#fff',textShadowColor:'#000',textShadowRadius:5}}>{group.title}</T>
        {item?<T role="caption" style={{color:'#ddd',flex:1,textShadowColor:'#000',textShadowRadius:5}}>{storyAge(item.createdAt)}</T>:<View style={{flex:1}}/>}
-       {isVideo?<Pressable accessibilityRole="button" accessibilityLabel={muted?'Unmute story':'Mute story'} onPress={()=>setMuted(m=>!m)} hitSlop={8} style={{minWidth:58,height:40,alignItems:'center',justifyContent:'center'}}><T style={{color:'#fff',fontSize:11,fontWeight:'700',textShadowColor:'#000',textShadowRadius:4}}>{muted?'Sound off':'Sound on'}</T></Pressable>:null}
-       <Pressable accessibilityRole="button" accessibilityLabel="Close story" onPress={onClose} hitSlop={10} style={{width:40,height:40,alignItems:'center',justifyContent:'center'}}><T style={{color:'#fff',fontSize:24,lineHeight:30}}>×</T></Pressable>
+       {isVideo?<Pressable accessibilityRole="button" accessibilityLabel={muted?'Unmute story':'Mute story'} onPress={()=>setMuted(m=>!m)} hitSlop={8} style={{minWidth:58,height:40,alignItems:'center',justifyContent:'center'}}><T style={{color:'#fff',fontSize:12,fontWeight:'700',textShadowColor:'#000',textShadowRadius:4}}>{muted?'Sound off':'Sound on'}</T></Pressable>:null}
+       <Pressable accessibilityRole="button" accessibilityLabel="Close story" onPress={onClose} hitSlop={10} style={{width:40,height:40,alignItems:'center',justifyContent:'center'}}><T style={{color:'#fff',fontSize:24,lineHeight:28}}>×</T></Pressable>
       </View>
      </View>
      {item?.caption?<View pointerEvents="none" style={{position:'absolute',bottom:Math.max(insets.bottom,24)+20,left:20,right:20}}><T style={{color:'#fff',textShadowColor:'#000',textShadowRadius:6,fontSize:14}}>{item.caption}</T></View>:null}

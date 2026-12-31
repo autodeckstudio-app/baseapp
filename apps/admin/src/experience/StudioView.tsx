@@ -32,7 +32,7 @@ export function StudioView(p: { config: StudioConfig | null; error: string | nul
   const c = p.config;
   return (
     <div className="of-page">
-      <h1 className="of-only-read">Studio</h1>
+      <h1 className="of-name">Studio</h1>
       {p.error ? <p className="of-error" role="alert">{p.error}</p> : null}
       {!c ? (p.error ? null : <p className="of-soft" role="status">Loading</p>) : (
         <div className="of-pages">

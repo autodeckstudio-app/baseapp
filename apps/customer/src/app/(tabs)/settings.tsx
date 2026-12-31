@@ -65,7 +65,7 @@ export default function SettingsScreen() {
             </Panel>
             <Panel><PanelRow title="Alerts on this phone" sub={permission === "denied" ? "Blocked in your browser settings" : permission === "unavailable" ? "Not available on this browser" : "Everything also stays under the bell"} trailing={toggle(prefs.push && !blocked, "Alerts on this phone", (v) => void setPush(v), blocked)} /></Panel>
           </Section> : null}
-      {LANGS.length > 1 ? <View style={{ gap: 12 }}>
+      {LANGS.length > 1 ? <View style={{ gap: 16 }}>
         <SectionTitle>Language</SectionTitle>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
           {LANGS.map((l) => <ChoicePill key={l.code} label={l.label} on={lang === l.code} onPress={() => setLang(l.code)} />)}

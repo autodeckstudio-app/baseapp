@@ -783,7 +783,7 @@ export default function JobDetailScreen() {
   const action = main ? (
     <View style={{ gap: 8 }}>
       {main}
-      {holdLine ? <Text accessibilityRole={warnedMissing ? "alert" : undefined} style={{ textAlign: "center", fontSize: 12, lineHeight: 18, color: board.soft }}>{holdLine}</Text> : null}
+      {holdLine ? <Text accessibilityRole={warnedMissing ? "alert" : undefined} style={{ textAlign: "center", fontSize: 12, lineHeight: 16, color: board.soft }}>{holdLine}</Text> : null}
       {quoteWorkHold && bookingRead !== "loading" && !booking ? <Button label="Try again" size="md" variant="secondary" onPress={() => setBookingRetry((n) => n + 1)} /> : null}
     </View>
   ) : null;
@@ -798,7 +798,7 @@ export default function JobDetailScreen() {
   const billBlock = (
         <View ref={billRef}><Block title="Bill">
           {step === "give" ? null : <Panel><ListRow title={formatPaise(job.totalAmount)} sub={payLine} end={billOpen ? "Close" : "Open"} onPress={() => setBillPick(billOpen ? null : job.id)} /></Panel>}
-          <View style={{ display: billOpen ? "flex" : "none", gap: 10 }}>
+          <View style={{ display: billOpen ? "flex" : "none", gap: 8 }}>
       {bookingMembership && (
         <View
           style={{
@@ -807,8 +807,8 @@ export default function JobDetailScreen() {
             gap: spacing.sm,
             backgroundColor: colors.accentMuted,
             borderRadius: radius.lg,
-            padding: spacing.md,
-            marginBottom: spacing.md,
+            padding: spacing.lg,
+            marginBottom: spacing.lg,
           }}
         >
           <StatusBadge label={`${bookingMembership.membership.tier} member`} tone="accent" />
@@ -877,18 +877,18 @@ export default function JobDetailScreen() {
             The customer has a payment link open. It is not paid yet. Do not take money here, or they may pay twice.
           </Text>
         )}
-      {cashConfirm && cashConfirmLive ? <View style={{marginTop:spacing.md,gap:spacing.sm}}>
+      {cashConfirm && cashConfirmLive ? <View style={{marginTop:spacing.lg,gap:spacing.sm}}>
         {UPI_RECORD_ENABLED && cashConfirm.mode === "record" && job && !giftPaid ? <RecordPaymentFields totalPaise={job.totalAmount} method={payMethod} onMethod={setPayMethod} verified={payVerified} onVerified={setPayVerified} /> : null}
 
-        {giftPaid ? <Text style={{ fontSize: 14, lineHeight: 20, color: board.ink }}>A gift pays for this. Do not take any money.</Text> : cashConfirm.mode === "confirm" ? <Text style={{ fontSize: 14, lineHeight: 20, color: board.ink }}>Do you have the cash? This closes the payment and makes the bill.</Text> : UPI_RECORD_ENABLED && payMethod === "upi_manual" ? <Text style={{ fontSize: 12, lineHeight: 18, color: board.soft }}>The office checks the account. The bill stays unpaid until then.</Text> : UPI_RECORD_ENABLED ? null : <Text style={{ fontSize: 14, lineHeight: 20, color: board.ink }}>Did the customer pay the full amount in cash?</Text>}
+        {giftPaid ? <Text style={{ fontSize: 14, lineHeight: 20, color: board.ink }}>A gift pays for this. Do not take any money.</Text> : cashConfirm.mode === "confirm" ? <Text style={{ fontSize: 14, lineHeight: 20, color: board.ink }}>Do you have the cash? This closes the payment and makes the bill.</Text> : UPI_RECORD_ENABLED && payMethod === "upi_manual" ? <Text style={{ fontSize: 12, lineHeight: 16, color: board.soft }}>The office checks the account. The bill stays unpaid until then.</Text> : UPI_RECORD_ENABLED ? null : <Text style={{ fontSize: 14, lineHeight: 20, color: board.ink }}>Did the customer pay the full amount in cash?</Text>}
         {cashError ? <Text accessibilityRole="alert" style={{color: colors.textPrimary}}>{cashError}</Text> : null}
         <Button label={giftPaid ? "Close the bill" : cashConfirm.mode === "record" && UPI_RECORD_ENABLED && payMethod === "upi_manual" ? "They paid, tell the office" : cashConfirm.mode === "record" ? `Save ${formatPaise(job.totalAmount)} cash` : "Yes, I have it"} onPress={() => void performCashAction(cashConfirm.armId)} loading={paymentActionLoading} />
         <Button label="Cancel" variant="secondary" disabled={paymentActionLoading} onPress={() => { setCashConfirm(null); setCashError(null); }} />
       </View> : null}
       </Box>
-      {job.status !== "READY_FOR_DELIVERY" || job.paymentStatus === "paid" ? null : isFreeCheck(job) ? <Text style={{ fontSize: 13, color: board.soft }}>A free check. Nothing to pay.</Text> : job.totalAmount > 0 && ADMIN_APPROVAL_ENABLED
+      {job.status !== "READY_FOR_DELIVERY" || job.paymentStatus === "paid" ? null : isFreeCheck(job) ? <Text style={{ fontSize: 14, color: board.soft }}>A free check. Nothing to pay.</Text> : job.totalAmount > 0 && ADMIN_APPROVAL_ENABLED
         ? <View style={{ display: cashConfirmLive ? "none" : "flex" }}><Box><PayLaterAsk key={`later:${job.id}`} job={job} /></Box></View>
-        : <Text style={{ fontSize: 13, color: board.soft }}>{paidByClub(job, booking) ? "The Club plan pays for this. Nothing to take." : giftPaid ? "A gift pays for this. Nothing to take." : "Take the full payment before giving the car back."}</Text>}
+        : <Text style={{ fontSize: 14, color: board.soft }}>{paidByClub(job, booking) ? "The Club plan pays for this. Nothing to take." : giftPaid ? "A gift pays for this. Nothing to take." : "Take the full payment before giving the car back."}</Text>}
           </View>
         </Block></View>
   );
@@ -932,7 +932,7 @@ export default function JobDetailScreen() {
         {advanceConfirm ? <>{job.status === "READY_FOR_DELIVERY" ? <HandOver key={`${job.id}:${job.vehicleId}`} job={job} car={[face.name, face.plate].filter(Boolean).join(", ")} parts={work?.parts ?? []} services={jobServices ?? NO_SERVICES} terms={config?.warrantyTerms} settled={checksSettled} onDone={()=>setAdvanceConfirm(null)} onCancel={()=>setAdvanceConfirm(null)} onChange={(p) => { finishing.current = null; setAskPart(p); openSheet("fitted"); }}/> : null}</> : null}
         <View style={{ gap: 24, display: advanceConfirm ? "none" : "flex" }}>
         {actionError && !open ? <Text accessibilityRole="alert" style={alertText}>{actionError}</Text> : null}
-        {job.studioNotes?.trim() ? <Block title="Note"><Box><Text testID="job-visit-note" style={{ fontSize: 14, lineHeight: 22, color: board.ink }}>{job.studioNotes.trim()}</Text></Box></Block> : null}
+        {job.studioNotes?.trim() ? <Block title="Note"><Box><Text testID="job-visit-note" style={{ fontSize: 14, lineHeight: 20, color: board.ink }}>{job.studioNotes.trim()}</Text></Box></Block> : null}
 
         {isPricing(step) ? quoteBlock : null}
 
@@ -999,7 +999,7 @@ export default function JobDetailScreen() {
           <Quiet>{open === "again" ? "The car goes back to work. The customer sees that work goes on." : "The car waits in the free area. Its booked bay is given up, and no new time is promised."}</Quiet>
           <Button label={open === "again" ? "Do the work again" : "Car waits here"} loading={advancing} disabled={!staffAction} onPress={() => void performStaffAction()} />
         </> : null}
-        {open === "time" ? <View style={{ gap: 12 }}>
+        {open === "time" ? <View style={{ gap: 16 }}>
           {reslotDone ? <Quiet>The time is changed. Close this to see it.</Quiet> : null}
           {!reslotOpen ? <Button label="Reschedule" variant="secondary" onPress={() => void openReslot()} /> : (
             <View style={{ gap: spacing.sm }}>
@@ -1007,7 +1007,7 @@ export default function JobDetailScreen() {
               {reslotError ? <Text accessibilityRole="alert" style={{ color: colors.textPrimary }}>{reslotError}</Text> : null}
               {!reslotLoading && !reslotError && reslotOptions.length === 0 ? <Text style={{ color: colors.textMuted }}>{late ? "Nothing free later today. The office can pick another day." : "No free time in the next 14 days."}</Text> : null}
               <ScrollView style={{ maxHeight: 260 }} contentContainerStyle={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-                {reslotOptions.map((slot) => { const on = reslotPick?.startAt === slot.startAt; return <TouchableOpacity key={slot.startAt} disabled={reslotBusy} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => setReslotPick(slot)} style={{ minHeight: 40, paddingHorizontal: 14, justifyContent: "center", borderRadius: 20, borderWidth: 1, borderColor: on ? board.ink : board.choiceEdge, backgroundColor: on ? board.ink : board.card }}><Text style={{ fontSize: 13, fontWeight: "600", color: on ? board.onInk : board.ink }}>{slotLabel(slot)}</Text></TouchableOpacity>; })}
+                {reslotOptions.map((slot) => { const on = reslotPick?.startAt === slot.startAt; return <TouchableOpacity key={slot.startAt} disabled={reslotBusy} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => setReslotPick(slot)} style={{ minHeight: 40, paddingHorizontal: 16, justifyContent: "center", borderRadius: 20, borderWidth: 1, borderColor: on ? board.ink : board.choiceEdge, backgroundColor: on ? board.ink : board.card }}><Text style={{ fontSize: 14, fontWeight: "600", color: on ? board.onInk : board.ink }}>{slotLabel(slot)}</Text></TouchableOpacity>; })}
               </ScrollView>
               <Button label={reslotPick ? `Move to ${slotLabel(reslotPick)}` : "Pick a time"} disabled={!reslotPick} onPress={() => void confirmReslot()} loading={reslotBusy} />
               {reslotError || (!reslotLoading && !reslotOptions.length) ? <Button label="Load the times again" variant="secondary" onPress={() => void openReslot()} disabled={reslotBusy || reslotLoading} /> : null}
@@ -1029,7 +1029,7 @@ const SHEET_TITLE: Partial<Record<CarSheet, string>> = {
   fitted: "What did you use?", waiting: "Not here yet", extra: "Found something more", size: "Car size is wrong", late: "Running late", bay: "Which bay?", time: "Change the time", wait: "No bay is free", work: "Change the work or price", join: "Same car, one more job",
   history: "What happened so far", office: "Ask the office", again: "Something is not right", cancel: "Take this car off?",
 };
-const alertText = { fontSize: 13, lineHeight: 20, fontWeight: "600", color: board.late } as const;
+const alertText = { fontSize: 14, lineHeight: 20, fontWeight: "600", color: board.late } as const;
 /** "11:40" for today, "Fri 26 Dec, 11:40" for another day. */
 const when = (iso: string) => {
   const day = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
@@ -1039,14 +1039,14 @@ const dayWord = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en
 
 /** A white box for forms and longer content. */
 function Box({ children }: { children: React.ReactNode }) {
-  return <View style={{ ...panel, padding: 14, gap: 10 }}>{children}</View>;
+  return <View style={{ ...panel, padding: 16, gap: 8 }}>{children}</View>;
 }
 
 function Row({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
   return (
-    <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", gap: 12 }}>
-      <Text style={{ fontSize: 13, lineHeight: 20, color: board.soft, flexShrink: 0 }}>{label}</Text>
-      <Text style={strong ? { ...heading(17), textAlign: "right" } : { fontSize: 13, lineHeight: 20, fontWeight: "600", color: board.ink, flexShrink: 1, textAlign: "right" }}>{value}</Text>
+    <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
+      <Text style={{ fontSize: 14, lineHeight: 20, color: board.soft, flexShrink: 0 }}>{label}</Text>
+      <Text style={strong ? { ...heading(16), textAlign: "right" } : { fontSize: 14, lineHeight: 20, fontWeight: "600", color: board.ink, flexShrink: 1, textAlign: "right" }}>{value}</Text>
     </View>
   );
 }

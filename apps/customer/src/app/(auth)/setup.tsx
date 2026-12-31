@@ -84,9 +84,9 @@ export default function SetupScreen() {
         style={{ flex: 1, justifyContent: "center", width: "100%", maxWidth: 480, alignSelf: "center", padding: space.inset, gap: space.inset }}
         behavior={Platform.OS === "ios" ? "padding" : "height"}
       >
-        <ScrollView style={{width:"100%"}} contentContainerStyle={{flexGrow:1,justifyContent:"center",gap:24,paddingVertical:24}} keyboardShouldPersistTaps="handled"><Pane pad="inset"><View style={{gap:24}}><View style={{ gap: space.line }}>
+        <ScrollView style={{width:"100%"}} contentContainerStyle={{flexGrow:1,justifyContent:"center",gap:24,paddingVertical:24}} keyboardShouldPersistTaps="handled"><Pane pad="inset"><View style={{gap:24}}><View style={{ gap: space.gap }}>
           <Kicker tone="accent">{step === "back" ? "Your account already exists" : "One step"}</Kicker>
-          <T role="title" style={{fontSize:22,lineHeight:28}}>{step === "back" ? `Welcome back${known ? `, ${known}` : ""}` : "Your name and mobile"}</T>
+          <T role="title" style={{fontSize:24,lineHeight:28}}>{step === "back" ? `Welcome back${known ? `, ${known}` : ""}` : "Your name and mobile"}</T>
           <T tone="secondary">{step === "back" ? "The studio saved your details on your visit. Your cars and past visits are here." : MOBILE_WHY}</T>
         </View>
         {step === "back" ? null : <View style={{ gap: 16 }}>

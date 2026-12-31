@@ -14,6 +14,7 @@ describe("the one button on a service page", () => {
     const p = base(), d = serviceDock(p);
     expect(d.main.label).toBe("Pick a time");
     expect(d.price).toBe("\u20b91,15,000");
+    expect(d.sub).toBe("For your Creta");
     d.main.onPress();
     expect(p.onBook).toHaveBeenCalledWith(["film"]);
     expect(d.other?.label).toBe("Add");

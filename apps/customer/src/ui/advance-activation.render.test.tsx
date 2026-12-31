@@ -12,7 +12,7 @@ import {BOOKING_RULES,chargeLine} from "@autodeck/core";
 import {ADVANCE_SPLIT_ENABLED,ADVANCE_SPLIT_LINE} from "../lib/advance-booking";
 const studioAdvanceAvailable=ADVANCE_SPLIT_ENABLED,washOn=false,giftCode=null,held=null,payHow={online:true},setPayAtStudio=(_value:boolean)=>{};
 function Payment({advanceDue,payNow,payAtStudio}:{advanceDue:boolean,payNow:boolean,payAtStudio:boolean}){return (<>
-      {washOn || giftCode ? null : <View style={{ gap: space.line }}>
+      {washOn || giftCode ? null : <View style={{ gap: space.gap }}>
         <Kicker>How will you pay</Kicker>
         <Pane pad="gap">
           {payHow.online ? (
@@ -25,7 +25,7 @@ function Payment({advanceDue,payNow,payAtStudio}:{advanceDue:boolean,payNow:bool
           </Pressable>
           {/* Disclose the policy for the effective payment route only. */}
           {ADVANCE_SPLIT_ENABLED && (advanceDue || payNow) ? (
-            <View style={{ paddingHorizontal: space.line, paddingTop: space.line, paddingBottom: space.line }}>
+            <View style={{ paddingHorizontal: space.gap, paddingTop: space.gap, paddingBottom: space.gap }}>
               {advanceDue ? <T role="caption" tone="secondary">{ADVANCE_SPLIT_LINE}</T> : null}
               <T role="caption" tone="secondary">{chargeLine(BOOKING_RULES.bigFreeHours, 200000)}</T>
             </View>

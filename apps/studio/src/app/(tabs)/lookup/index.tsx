@@ -75,7 +75,7 @@ export default function LookupScreen() {
     <Hall low>
       <TopBar />
       <HallWords title="Find anything">
-        <View style={{ marginTop: 10, flexDirection: "row", alignItems: "center", gap: 10 }}>
+        <View style={{ marginTop: 8, flexDirection: "row", alignItems: "center", gap: 8 }}>
           <View style={{ flex: 1, minWidth: 0 }}><SearchInput value={query} onChangeText={setQuery} placeholder="Plate, phone or name" /></View>
           <RoundAction icon="find" label="Scan a code" onPress={() => setScan(true)} />
         </View>
@@ -120,7 +120,7 @@ export default function LookupScreen() {
         <TextInput label="Name" value={newCust.name} onChangeText={(v) => setNewCust((p) => ({ ...p, name: v }))} />
         <TextInput label="Email" keyboardType="email-address" autoCapitalize="none" value={newCust.email} onChangeText={(v) => setNewCust((p) => ({ ...p, email: v }))} />
         <TextInput label="Mobile, if you have it" keyboardType="phone-pad" value={newCust.phone} onChangeText={(v) => setNewCust((p) => ({ ...p, phone: v }))} />
-        {addMsg ? <Text accessibilityRole="alert" style={{ fontSize: 13, fontWeight: "600", color: floor.late }}>{addMsg}</Text> : null}
+        {addMsg ? <Text accessibilityRole="alert" style={{ fontSize: 14, fontWeight: "600", color: floor.late }}>{addMsg}</Text> : null}
         <Button label="Save" loading={adding} onPress={save} />
       </Sheet>
     </View>

@@ -5,7 +5,7 @@ import { T } from "./kit";
 export function RecordDetails({ text }: { text: string }) {
   const facts = text.split(" · ").filter(Boolean);
   return facts.length ? (
-    <View style={{ gap: 6, paddingTop: 5 }}>
+    <View style={{ gap: 8, paddingTop: 4 }}>
       {facts.map((fact, i) => (
         <T
           key={`${i}-${fact}`}

@@ -288,7 +288,7 @@ export default function HomeScreen() {
 
   return (
     <Screen tab bottomClearance={84} scene={(frame) => <HomeStageScene p={view} gutter={frame.gutter} />}>
-      <HomeScene p={view} gutter={width < 360 ? layout.screenInsetCompact : layout.screenInset} />
+      <HomeScene p={view} gutter={layout.screenInset} />
       <StoryViewer
         identityKey={ready ? `${auth.user.uid}:${auth.claims.tenantId}` : null}
         group={open}

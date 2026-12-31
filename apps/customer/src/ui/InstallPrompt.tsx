@@ -28,11 +28,11 @@ function isIos(): boolean {
 function Step({ n, icon, text }: { n: number; icon: "share" | "plus" | "check"; text: string }) {
   const { colors } = useExperienceTheme();
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 14, padding: 12, borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderSubtle }}>
-      <View style={{ width: 38, height: 38, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: colors.accentHaze }}>
-        {icon === "share" ? <ShareGlyph color={colors.accentStrong} /> : icon === "plus" ? <PlusGlyph color={colors.accentStrong} /> : <Icon name="check" color={colors.accentStrong} size={20} />}
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 16, padding: 16, borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderSubtle }}>
+      <View style={{ width: 40, height: 40, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: colors.accentHaze }}>
+        {icon === "share" ? <ShareGlyph color={colors.accentStrong} /> : icon === "plus" ? <PlusGlyph color={colors.accentStrong} /> : <Icon name="check" color={colors.accentStrong} size={24} />}
       </View>
-      <Text style={{ flex: 1, color: colors.textPrimary, fontSize: 14, lineHeight: 19 }}><Text style={{ color: colors.accentStrong, fontWeight: "700" }}>{n}.  </Text>{text}</Text>
+      <Text style={{ flex: 1, color: colors.textPrimary, fontSize: 14, lineHeight: 20 }}><Text style={{ color: colors.accentStrong, fontWeight: "700" }}>{n}.  </Text>{text}</Text>
     </View>
   );
 }
@@ -86,12 +86,12 @@ export function InstallPrompt() {
   };
 
   return (
-    <View style={{ width: "100%", padding: 18, gap: 14, borderRadius: 24, backgroundColor: colors.surfaceElevated, borderWidth: 1, borderColor: colors.borderSubtle }}>
+    <View style={{ width: "100%", padding: 16, gap: 16, borderRadius: 24, backgroundColor: colors.surfaceElevated, borderWidth: 1, borderColor: colors.borderSubtle }}>
       <Text style={{ color: colors.accentStrong, fontSize: 12, fontWeight: "700", letterSpacing: 2, textTransform: "uppercase" }}>Get the app</Text>
-      <Text style={{ color: colors.textPrimary, fontFamily: "Montserrat, Inter, sans-serif", fontSize: 14, lineHeight: 19, fontWeight: "700" }}>Add AutoDeck to your home screen</Text>
-      <Text style={{ color: colors.textSecondary, fontSize: 14, lineHeight: 19 }}>Opens full screen like an app, with one tap from your phone.</Text>
+      <Text style={{ color: colors.textPrimary, fontFamily: "Montserrat, Inter, sans-serif", fontSize: 14, lineHeight: 20, fontWeight: "700" }}>Add AutoDeck to your home screen</Text>
+      <Text style={{ color: colors.textSecondary, fontSize: 14, lineHeight: 20 }}>Opens full screen like an app, with one tap from your phone.</Text>
       {mode === "ios" ? (
-        <View style={{ gap: 10 }}>
+        <View style={{ gap: 8 }}>
           <Step n={1} icon="share" text="Tap the Share button in Safari's toolbar" />
           <Step n={2} icon="plus" text="Scroll down and tap Add to Home Screen" />
           <Step n={3} icon="check" text="Tap Add. AutoDeck appears on your home screen" />

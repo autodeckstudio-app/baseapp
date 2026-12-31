@@ -27,7 +27,7 @@ export function RefreshBenefitPanel(p: {
       style={{
         backgroundColor: colors.accentMuted,
         borderRadius: radius.lg,
-        padding: spacing.md,
+        padding: spacing.lg,
         marginBottom: spacing.lg,
         gap: spacing.xs,
       }}

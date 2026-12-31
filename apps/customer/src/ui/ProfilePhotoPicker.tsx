@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Image, Modal, Pressable, ScrollView, View } from "react-native";
 import { launchImageLibraryAsync } from "expo-image-picker";
-import { useExperienceTheme } from "@autodeck/ui/native";
+import { glassPane, useExperienceTheme } from "@autodeck/ui/native";
 import { NavIcon } from "./NavIcon";
 import { T } from "./kit";
 
@@ -34,15 +34,15 @@ export function ProfilePhotoPicker({ scope }: { scope: string }) {
   }
   return <>
     <Pressable accessibilityRole="button" accessibilityLabel="Choose photo preview" accessibilityHint="Opens a local preview. Your account photo will not change." accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => void choose()} style={({ pressed }) => ({ position: "absolute", right: -14, bottom: -14, width: 44, height: 44, alignItems: "center", justifyContent: "center", opacity: pressed || busy ? 0.6 : 1 })}>
-      <View pointerEvents="none" style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: colors.surfaceElevated, borderWidth: 1, borderColor: colors.borderSubtle, alignItems: "center", justifyContent: "center" }}><NavIcon name="edit" size={12} color={colors.textPrimary} cut={colors.surfaceElevated} /></View>
+      <View pointerEvents="none" style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: colors.surfaceElevated, borderWidth: 1, borderColor: colors.borderSubtle, alignItems: "center", justifyContent: "center" }}><NavIcon name="edit" size={16} color={colors.textPrimary} cut={colors.surfaceElevated} /></View>
     </Pressable>
     <Modal visible={Boolean(preview || error)} transparent animationType="fade" onRequestClose={() => { setPreview(null); setError(null); }}>
-      <View style={{ flex: 1, backgroundColor: colors.scrim, padding: 20, justifyContent: "center" }}><View accessibilityViewIsModal style={{ maxWidth: 480, maxHeight: "85%", width: "100%", alignSelf: "center", backgroundColor: colors.surfaceElevated, padding: 20, borderRadius: 24 }}>
+      <View style={{ flex: 1, backgroundColor: colors.scrim, padding: 16, justifyContent: "center" }}><View accessibilityViewIsModal style={{ maxWidth: 480, maxHeight: "85%", width: "100%", alignSelf: "center", ...glassPane(), padding: 16, borderRadius: 24 }}>
         <ScrollView contentContainerStyle={{ gap: 16 }}>
           <T role="heading">{preview ? "Photo preview" : "Photo picker"}</T>
           {preview ? <Image accessibilityLabel="Selected photo preview, not saved" source={{ uri: preview }} resizeMode="contain" style={{ width: "100%", height: 240, borderRadius: 14 }} /> : null}
           <T role="caption" tone="secondary">{error ?? "This preview is not saved to your account. Your account photo is unchanged."}</T>
-          <Pressable accessibilityRole="button" accessibilityLabel="Close photo preview" onPress={() => { setPreview(null); setError(null); }} style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start", paddingHorizontal: 12 }}><T>Close</T></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Close photo preview" onPress={() => { setPreview(null); setError(null); }} style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start", paddingHorizontal: 16 }}><T>Close</T></Pressable>
         </ScrollView>
       </View></View>
     </Modal>

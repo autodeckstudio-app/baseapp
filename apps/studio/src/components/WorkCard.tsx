@@ -28,7 +28,7 @@ export function WorkCard({ work, locked, onFitted, onWaiting }: { work: JobWork;
         const answer = fitted[p.lineId];
         return (
           <Section key={p.lineId} title={p.title} note={`${at.done} of ${at.total}`}>
-            <View style={{ ...panel, paddingHorizontal: 14 }}>
+            <View style={{ ...panel, paddingHorizontal: 16 }}>
               {p.steps.map((s, i) => {
                 const t = ticks[s.id], waiting = t?.waiting !== undefined, on = t !== undefined && !waiting;
                 return <TickRow key={s.id} first={i === 0} on={on} waiting={waiting} label={s.label} sub={waiting ? `Comes: ${t!.waiting}` : on ? whoWhen(t) ?? s.sub : s.sub} onPress={() => flip(s.id, on)}
@@ -65,7 +65,7 @@ export function FittedSheet({ job, part, work, onSaved }: { job: ServiceJob; par
     if (version) onSaved(version);
   }
   return (
-    <View style={{ gap: 14 }}>
+    <View style={{ gap: 16 }}>
       {other ? <TextInput label={`Which ${word} went on?`} value={name} onChangeText={setName} maxLength={120} /> : <Panel><ListRow wrap title={part.title} sub="As booked" /></Panel>}
       <Segment label="Which area" value={area} onChange={setArea} options={(["full_body", "full_front", "high_impact"] as const).map((id) => ({ id, label: AREA_LABEL[id] }))} />
       <TextInput label={`Number on the ${word === "film" ? "roll" : "bottle"}`} value={roll} onChangeText={setRoll} maxLength={60} autoCapitalize="characters" placeholder="Goes on the warranty" />
@@ -86,7 +86,7 @@ export function WaitingSheet({ step, work, onSaved }: { step: WorkStep; work: Jo
   const [busy, setBusy] = useState(false);
   const send = async (text: string) => { setBusy(true); const ok = await work.save({ waiting: { step: step.id, note: text } }); setBusy(false); if (ok) onSaved(); };
   return (
-    <View style={{ gap: 14 }}>
+    <View style={{ gap: 16 }}>
       <Quiet>{step.label}</Quiet>
       <TextInput label="When does it come?" placeholder="Today, 3 pm" value={note} onChangeText={setNote} maxLength={80} />
       {work.error ? <Note bad>{work.error}</Note> : null}

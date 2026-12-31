@@ -24,7 +24,7 @@ export function Tabs({ items, selectedKey, onSelect }: TabsProps) {
         flexDirection: "row",
         backgroundColor: colors.surfaceSunken,
         borderRadius: radius.md,
-        padding: spacing.xxs,
+        padding: spacing.xs,
       }}
     >
       {items.map((item) => {

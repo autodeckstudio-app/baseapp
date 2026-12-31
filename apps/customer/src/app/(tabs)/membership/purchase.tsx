@@ -11,8 +11,8 @@ import { ObjectHeader } from "../../../ui/ObjectHeader";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { doc, getDoc } from "firebase/firestore";
 import { COLLECTIONS } from "@autodeck/database";
-import { clubWashLine, pickupsLostOnUpgrade, upgradePaysFullPrice, upgradePricePaise, isNewFriend, normaliseReferralCode, washThatCounts, washesLostOnUpgrade, type Membership, type MembershipPlan, type ServiceJob } from "@autodeck/core";
-import { useExperienceTheme } from "@autodeck/ui/native";
+import { MEMBERSHIP_DURATION_DAYS, clubWashLine, pickupsLostOnUpgrade, upgradePaysFullPrice, upgradePricePaise, isNewFriend, normaliseReferralCode, washThatCounts, washesLostOnUpgrade, type Membership, type MembershipPlan, type ServiceJob } from "@autodeck/core";
+import { glassPane, useExperienceTheme } from "@autodeck/ui/native";
 import { washesWaiting } from "../../../ui/ClubToday";
 import { Button, Field, InformationFacts, Loading, Notice, Screen, T, rupees , ButtonRow } from "../../../ui/kit";
 import { db } from "../../../lib/firebase";
@@ -163,20 +163,20 @@ export default function PurchaseMembershipScreen() {
     return (
       <Screen header={plate(`Move to ${plan.name}`, `From ${activePlan?.name ?? active.tier}`)} bottomClearance={STEP_ROOM}
         dock={<Dock step price={rupees(upgradeQuote)} sub="You pay now" main={{ label: "Upgrade", disabled: purchasing, onPress: () => setAskUpgrade(true) }} />}>
-        <Section name="What you get each month"><PlanHolds plan={col} /></Section>
+        <Section name="What is included"><PlanHolds plan={col} /></Section>
         <MembershipUpgradeTerms tier={active.tier} paysFullPrice={upgradePaysFullPrice(active)} late={clubWashLine(rules)}/>
         {error ? <Notice title="Upgrade failed" body={error} /> : null}
         <Modal visible={askUpgrade} transparent animationType={reduce ? "none" : "fade"} onRequestClose={() => {if(!purchasing)setAskUpgrade(false)}}>
           <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.5)", alignItems: "center", justifyContent: "center", padding: 24 }}>
-            <View style={{ width: "100%", maxWidth: 420, maxHeight: "90%", borderRadius: 28, overflow: "hidden", borderWidth:1,borderColor:colors.borderSubtle,backgroundColor: colors.surface }}>
-              <ScrollView contentContainerStyle={{padding:24,gap:20}}>
+            <View style={{ width: "100%", maxWidth: 420, maxHeight: "90%", borderRadius: 24, overflow: "hidden", ...glassPane() }}>
+              <ScrollView contentContainerStyle={{padding:24,gap:24}}>
               <T role="heading">{copy.title}</T>
               {error?<T role="caption" tone="danger">{error}</T>:null}
               <InformationFacts items={copy.facts} />
               <View style={{gap:8}}>
                 <View style={{flexDirection:"row",gap:8}}>
-                  <View style={{flex:1,minWidth:0}}><Button style={{alignSelf:"stretch",paddingHorizontal:2,gap:2,marginTop:0,marginBottom:0}} label="Pay online" disabled={purchasing} busy={purchasing&&paymentAction==="razorpay_payment_link"} onPress={() => void confirmUpgrade("razorpay_payment_link")} /></View>
-                  <View style={{flex:1,minWidth:0}}><Button style={{alignSelf:"stretch",paddingHorizontal:2,gap:2,marginTop:0,marginBottom:0}} kind="quiet" label="At studio" disabled={purchasing} busy={purchasing&&paymentAction==="cash"} onPress={() => void confirmUpgrade("cash")} /></View>
+                  <View style={{flex:1,minWidth:0}}><Button style={{alignSelf:"stretch",paddingHorizontal:4,gap:0,marginTop:0,marginBottom:0}} label="Pay online" disabled={purchasing} busy={purchasing&&paymentAction==="razorpay_payment_link"} onPress={() => void confirmUpgrade("razorpay_payment_link")} /></View>
+                  <View style={{flex:1,minWidth:0}}><Button style={{alignSelf:"stretch",paddingHorizontal:4,gap:0,marginTop:0,marginBottom:0}} kind="quiet" label="At studio" disabled={purchasing} busy={purchasing&&paymentAction==="cash"} onPress={() => void confirmUpgrade("cash")} /></View>
                 </View>
                 <Button style={{alignSelf:"flex-end",marginTop:0,marginBottom:0}} kind="quiet" label={copy.cancel} disabled={purchasing} onPress={() => setAskUpgrade(false)} />
               </View>
@@ -204,7 +204,7 @@ export default function PurchaseMembershipScreen() {
     const isStudio = done === "studio";
     const payCopy = membershipOnlinePayCopy(payOutcome, active?.tier ?? null);
     return (
-      <Screen header={plate(plan.name, `${rupees(col.price)} a month`)}>
+      <Screen header={plate(plan.name, `${rupees(col.price)} for ${MEMBERSHIP_DURATION_DAYS} days`)}>
         <Notice
           title={isStudio ? "Pay at the studio to activate" : payCopy.title}
           body={isStudio ? undefined : payCopy.body}
@@ -214,7 +214,7 @@ export default function PurchaseMembershipScreen() {
             { label: "Unpaid requests", text: "Unpaid requests are cancelled automatically." },
           ] : payCopy.facts}
           action={
-            <View style={{ gap: 6 }}>
+            <View style={{ gap: 8 }}>
               <ButtonRow>{!isStudio ? <Button label="Pay online" busy={purchasing&&paymentAction==="razorpay_payment_link"} disabled={purchasing} onPress={() => void handlePurchase("razorpay_payment_link")} /> : null}
               <Button label="View status" kind="quiet" onPress={() => router.replace("/(tabs)/membership")} /></ButtonRow>
               {error ? <T role="caption" tone="tertiary">{error}</T> : null}
@@ -227,11 +227,11 @@ export default function PurchaseMembershipScreen() {
 
   return (
     <Screen header={plate(plan.name, "Pay here, or at the studio")} bottomClearance={STEP_ROOM}
-      dock={<Dock step price={rupees(counted?.toPayPaise ?? plan.priceInPaise)} sub={counted ? "Today only" : "A month"}
+      dock={<Dock step price={rupees(counted?.toPayPaise ?? plan.priceInPaise)} sub={counted ? "Today only" : `${MEMBERSHIP_DURATION_DAYS} days`}
         other={{ label: "At studio", busy: purchasing && paymentAction === "cash", disabled: purchasing || friendWrong, onPress: () => void handlePurchase("cash") }}
         main={{ label: "Pay online", busy: purchasing && paymentAction === "razorpay_payment_link", disabled: purchasing || friendWrong, onPress: () => void handlePurchase("razorpay_payment_link") }} />}>
       {counted ? <Panel testID="counted-wash"><PanelRow object="wash" title="Today's wash counts" sub={`It is the first of your ${plan.includedWashes}, and ${washesWaiting(plan.includedWashes - 1)}. Pay today, or the full price applies.`} value={`- ${rupees(counted.paise)}`} /></Panel> : null}
-      <Section name="What you get each month"><PlanHolds plan={col} /></Section>
+      <Section name="What is included"><PlanHolds plan={col} /></Section>
       {newHere ? <Field label="A friend's code (optional)" value={friendText} onChangeText={setFriend} autoCapitalize="characters" placeholder="AD2K7QX" maxLength={12} {...(friendWrong ? { error: "That does not look like a code" } : {})} /> : null}
       <MembershipActivationTerms rollover={carryOverLine()} discounted={plan.discountPercent>0} late={clubWashLine(rules)}/>
       {error ? <Notice title="Purchase failed" body={error} /> : null}
