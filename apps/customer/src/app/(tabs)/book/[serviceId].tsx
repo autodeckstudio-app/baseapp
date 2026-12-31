@@ -129,8 +129,15 @@ export default function BookServiceScreen() {
     setSelectedDate(cur=>want ?? (slots.some(s=>s.date===cur)?cur:slots[0]?.date??null));
   },[slots,day]);
 
+  // Resolve by value, even if the picker returns a copy. Only the current
+  // server row supplies duration, end time and overnight stay to confirmation.
+  const verifiedSlot = pickedSlot && verifiedSelection === selection
+    ? slots.find(s => s.startAt === pickedSlot.startAt && s.date === pickedSlot.date &&
+        s.startTime === pickedSlot.startTime && (!pickedSlot.estimatedEndAt || s.estimatedEndAt === pickedSlot.estimatedEndAt))
+    : undefined;
+
   async function handleSelectSlot(slot: AvailableSlot) {
-    if (!selectedVehicle || !serviceId || sizeSaving || !extraIds || total===null || verifiedSelection !== selection || !slots.includes(slot)) return;
+    if (!selectedVehicle || !serviceId || sizeSaving || !extraIds || total===null || slot !== verifiedSlot) return;
     if (!(Date.parse(slot.startAt) > Date.now())) {
       setPickedSlot(null);
       setSizeError("That time has passed. Choose another time.");
@@ -187,11 +194,11 @@ export default function BookServiceScreen() {
   const names = [service.name, ...extraIds.map((id) => catalogue.find((s) => s.id === id)?.name ?? "Service unavailable")];
   const open = slots.filter((slot) => Date.parse(slot.startAt) > Date.now());
   const sameDay = open.length > 0 && open.every((slot) => slot.estimatedEndDate === slot.date);
-  const ready = verifiedSelection === selection && !!pickedSlot && open.includes(pickedSlot) && !!selectedVehicle && !vehiclesError && !sizeSaving && total !== null;
+  const ready = !!verifiedSlot && open.includes(verifiedSlot) && !!selectedVehicle && !vehiclesError && !sizeSaving && total !== null;
   return (
     <Screen bottomClearance={STEP_ROOM} header={<ObjectHeader object="bookings" title="When suits you?" sub={stays ? `Your car stays ${stays} days` : sameDay ? "Ready the same day" : null} />}
       dock={<Dock step testID="book-total" price={total !== null ? rupees(total) : null} sub={names.length > 1 ? `${names.length} services, one visit` : total !== null ? "Everything included" : "Getting your price"}
-        main={{ label: pickedSlot ? verifiedSelection === selection ? "Continue" : "Checking time" : "Pick a time", disabled: !ready, busy: sizeSaving, onPress: () => { if (pickedSlot) void handleSelectSlot(pickedSlot); } }} />}>
+        main={{ label: pickedSlot ? verifiedSelection === selection ? "Continue" : "Checking time" : "Pick a time", disabled: !ready, busy: sizeSaving, onPress: () => { if (verifiedSlot) void handleSelectSlot(verifiedSlot); } }} />}>
       <Panel testID="book-summary">
         <PanelRow key="work" object={kindWords(kindOf(service)).object} title={names[0] ?? service.name} sub={names.length > 1 ? `With ${names.slice(1).join(", ")}` : combo ? combo.parts.join(", ") : null} />
         {selectedVehicle && !choosingVehicle ? <PanelRow key="car" {...(selectedVehicle.photoUrl ? { mark: <CarThumb car={selectedVehicle} height={34} width={44} radius={8} /> } : { object: "garage" as const })} title={`${selectedVehicle.make} ${selectedVehicle.model}`} sub={formatPlate(selectedVehicle.registrationNumber)}
