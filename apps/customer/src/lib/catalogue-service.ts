@@ -26,7 +26,14 @@ let catalogueRevision=0;
 let supply: Record<string, Supply> = {};
 /** Known only for products the studio counts. Read it after the catalogue has loaded; the server checks again. */
 export const supplyFor = (serviceId: string): Supply | null => supply[serviceId] ?? null;
-let memo: { at: number; scope:string; p: Promise<Service[]> } | null = null;
+type CatalogueEntry = { at: number; scope: string; p: Promise<Service[]>; list?: Service[] };
+let memo: CatalogueEntry | null = null;
+
+/** Reuse only the completed in-memory result the normal read would return right now. */
+export function currentCatalogue(): Service[] | null {
+  if (!memo || memo.scope !== priceCache.scopeKey() || Date.now() - memo.at >= TTL_MS) return null;
+  return memo.list ?? null;
+}
 /** Explicit refresh only invalidates display reads, never booked/quoted snapshots. */
 export function invalidateCatalogueDisplayReads(){catalogueRevision++;memo=null;totalsMemo.clear();totalsEpoch.clear();priceCache.clear();}
 
@@ -80,8 +87,9 @@ export async function getServiceCatalogue(category?: ServiceCategory, options?:{
   const scope=priceCache.scopeKey();
   if (memo && memo.scope===scope && Date.now() - memo.at < TTL_MS) return memo.p;
   const p = fetchCatalogue();
-  memo = { at: Date.now(), scope, p };
-  p.catch(() => { if (memo?.p === p) memo = null; });
+  const entry: CatalogueEntry = { at: Date.now(), scope, p };
+  memo = entry;
+  void p.then(list => { if (memo === entry) entry.list = list; }, () => { if (memo === entry) memo = null; });
   return p;
 }
 

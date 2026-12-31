@@ -6,7 +6,7 @@ vi.mock('./dev-catalogue-loader',()=>({devCatalogue:null}));
 vi.mock('../ui/kit',()=>({rupees:()=>''}));
 vi.mock('./imagery',()=>({primeVisuals:()=>{}}));
 import{BRAND_ENQUIRIES}from'@autodeck/core';
-import{getServiceCatalogue,peekCatalogue,getCatalogueDisplayTotals}from'./catalogue-service';
+import{currentCatalogue,invalidateCatalogueDisplayReads,getServiceCatalogue,peekCatalogue,getCatalogueDisplayTotals}from'./catalogue-service';
 import{catalogueReferences,setCatalogueReferences}from'./catalogue-references';
 import{referenceChoices}from'./services-navigation';
 afterEach(()=>{setCatalogueReferences(undefined);vi.unstubAllGlobals();h.call.mockReset()});
@@ -19,4 +19,23 @@ it('fresh bad publication removes cached brands, repaired exact publication surv
  h.call.mockResolvedValueOnce({data:{displayTotals:{}}});await getCatalogueDisplayTotals('suv',{fresh:true});expect(referenceChoices([],catalogueReferences())).toHaveLength(8);
  setCatalogueReferences(undefined);peekCatalogue();expect(referenceChoices([],catalogueReferences())).toEqual([]);
  h.call.mockResolvedValueOnce({data:{services:[],references:ppf}});await getServiceCatalogue(undefined,{fresh:true});expect(referenceChoices([],catalogueReferences())).toHaveLength(8);expect(h.call).toHaveBeenCalledTimes(4);
+});
+
+it("shares one pending read across 25 screens and never reuses an unpublished response", async () => {
+  vi.stubGlobal("__DEV__",false);
+  invalidateCatalogueDisplayReads();
+  let complete!: (data: unknown) => void;
+  h.call.mockReturnValueOnce(new Promise(resolve => { complete = resolve; }));
+  const reads = Array.from({length:25}, () => getServiceCatalogue());
+  expect(h.call).toHaveBeenCalledTimes(1);
+  expect(currentCatalogue()).toBeNull();
+  invalidateCatalogueDisplayReads();
+  complete({ data: { services: [] } });
+  await Promise.all(reads);
+  expect(currentCatalogue()).toBeNull();
+  h.call.mockResolvedValueOnce({ data: { services: [] } });
+  const list = await getServiceCatalogue();
+  expect(currentCatalogue()).toBe(list);
+  invalidateCatalogueDisplayReads();
+  expect(currentCatalogue()).toBeNull();
 });
