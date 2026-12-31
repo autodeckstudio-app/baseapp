@@ -301,7 +301,7 @@ describe("my cars (phase 2 design)", () => {
 describe("provenance", () => {
   it("does not attribute web-researched facts to the owner", () => {
     expect(read("src/lib/catalogue-service.ts")).not.toContain("Per Meet");
-    expect(read("src/lib/warranty-labels.ts")).toContain("WARRANTY-CLAIMS.md");
+    expect(read("../../packages/core/src/catalogue-warranty-display.ts")).toContain("WARRANTY-CLAIMS.md");
   });
 });
 

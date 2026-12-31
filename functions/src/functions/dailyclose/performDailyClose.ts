@@ -22,6 +22,25 @@ export const performDailyClose = onCall({ region: "asia-south1" , enforceAppChec
 
   const agg = await dayAggregates(user.claims.tenantId, data.studioId, data.date);
 
+  // What the day came to, stored the same way for a first close and a re-close.
+  const figures = {
+    serviceReturnsPaise: agg.serviceReturns?.returnedPaise ?? 0,
+    cashServiceReturnsPaise: agg.serviceReturns?.cashReturnedPaise ?? 0,
+    onlineServiceReturnsPaise: agg.serviceReturns?.onlineReturnedPaise ?? 0,
+    refundsPaidPaise: agg.refundsPaidPaise,
+    cashRefundsPaidPaise: agg.cashRefundsPaidPaise,
+    expectedCashPaise: agg.expectedCashPaise,
+    upiPaise: agg.upiPaise,
+    cardPaise: agg.razorpayPaise,
+    bankTransferPaise: agg.bankTransferPaise,
+    totalRevenuePaise: agg.totalRevenuePaise,
+    expensesPaise: agg.expensesPaise,
+    paymentCount: agg.paymentCount,
+    expenseCount: agg.expenseCount,
+    countedCashPaise: data.countedCashPaise,
+    variancePaise: data.countedCashPaise - agg.expectedCashPaise,
+  };
+
   const db = getFirestore();
   const docId = `${user.claims.tenantId}__${data.studioId}__${data.date}`;
   const ref = db.collection(COLLECTIONS.dailyClosings()).doc(docId);
@@ -39,21 +58,7 @@ export const performDailyClose = onCall({ region: "asia-south1" , enforceAppChec
         );
       }
       tx.update(ref, {
-        serviceReturnsPaise:agg.serviceReturns?.returnedPaise??0,
-        cashServiceReturnsPaise:agg.serviceReturns?.cashReturnedPaise??0,
-        onlineServiceReturnsPaise:agg.serviceReturns?.onlineReturnedPaise??0,
-        refundsPaidPaise: agg.refundsPaidPaise,
-        cashRefundsPaidPaise: agg.cashRefundsPaidPaise,
-        expectedCashPaise: agg.expectedCashPaise,
-        upiPaise: agg.upiPaise,
-        cardPaise: agg.razorpayPaise,
-        bankTransferPaise: agg.bankTransferPaise,
-        totalRevenuePaise: agg.totalRevenuePaise,
-        expensesPaise: agg.expensesPaise,
-        paymentCount: agg.paymentCount,
-        expenseCount: agg.expenseCount,
-        countedCashPaise: data.countedCashPaise,
-        variancePaise: data.countedCashPaise - agg.expectedCashPaise,
+        ...figures,
         notes: data.notes ?? before.notes,
         closedBy: user.uid,
         closedAt: now,
@@ -76,21 +81,7 @@ export const performDailyClose = onCall({ region: "asia-south1" , enforceAppChec
         studioId: data.studioId,
         date: data.date,
         status: "CLOSED",
-        serviceReturnsPaise:agg.serviceReturns?.returnedPaise??0,
-        cashServiceReturnsPaise:agg.serviceReturns?.cashReturnedPaise??0,
-        onlineServiceReturnsPaise:agg.serviceReturns?.onlineReturnedPaise??0,
-        refundsPaidPaise: agg.refundsPaidPaise,
-        cashRefundsPaidPaise: agg.cashRefundsPaidPaise,
-        expectedCashPaise: agg.expectedCashPaise,
-        upiPaise: agg.upiPaise,
-        cardPaise: agg.razorpayPaise,
-        bankTransferPaise: agg.bankTransferPaise,
-        totalRevenuePaise: agg.totalRevenuePaise,
-        expensesPaise: agg.expensesPaise,
-        paymentCount: agg.paymentCount,
-        expenseCount: agg.expenseCount,
-        countedCashPaise: data.countedCashPaise,
-        variancePaise: data.countedCashPaise - agg.expectedCashPaise,
+        ...figures,
         notes: data.notes ?? null,
         closedBy: user.uid,
         closedAt: now,

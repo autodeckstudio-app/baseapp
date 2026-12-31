@@ -51,5 +51,5 @@ confirmation is recorded in this repo. Values are web-sourced; verify against th
 - XPEL: 10 years only on Ultimate Plus and Stealth.
 - Kovalent: Graphene 7, Borophene 9 (registration needed). Graphene Matrix self-healing is heat-activated and not a warranty claim.
 - AutoDeck Care and Fireball coatings: blank until sourced.
-- Code: SITE_WARRANTY replaced by FILM_WARRANTY and BLANK_WARRANTY_IDS in apps/customer/src/lib/catalogue-service.ts, test in warranty-labels.test.ts.
+- Code: SITE_WARRANTY replaced by FILM_WARRANTY and BLANK_WARRANTY_IDS (now in packages/core/src/catalogue-warranty-display.ts), used by apps/customer/src/lib/catalogue-service.ts, test in warranty-labels.test.ts.
 - Server seed (packages/core/src/menu.ts) still carries the old brand-wide terms; it needs the same change at the held functions deploy.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyBrandWarranty } from "./warranty-labels";
+import { alignedCustomerWarranty as applyBrandWarranty } from "@autodeck/core";
 
 const svc = (id: string, name: string, w: string | null = "x") => ({ id, name, warrantyLabel: w }) as unknown as Parameters<typeof applyBrandWarranty>[0];
 

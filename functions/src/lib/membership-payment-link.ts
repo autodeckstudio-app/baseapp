@@ -1,8 +1,8 @@
 import type { Firestore } from "firebase-admin/firestore";
-import { FieldValue } from "firebase-admin/firestore";
 import type { Payment, Membership } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { ensureAdvanceLink } from "./advance-link.js";
+import { paymentLinkLease } from "./payment-link-lease.js";
 import type { PaymentProvider } from "./payment-provider.js";
 
 /** Memberships use the same reconcile-first, exclusive-create lifecycle as advances.
@@ -30,25 +30,12 @@ export async function obtainMembershipPaymentLink(db: Firestore, payment: Paymen
       }
       return { id: r.providerPaymentLinkId, amount: r.amount, currency: r.currency, paymentUrl: r.paymentUrl, status: r.status }; },
     createLink: params => provider.createPaymentLink(params),
-    claimCreate: (leaseId, knownLinkId) => db.runTransaction(async tx => {
-      const p = await assertPayable(tx);
-      // Never mint a link over a Standard Checkout order created on another device.
-      if (p.linkCreateLeaseId === "membership-standard-checkout" || (p.razorpayOrderId && !p.razorpayPaymentLinkId)) throw new Error("This membership already has a checkout in progress. Complete it on that device or contact the studio.");
-      if (p.linkCreateLeaseId && p.linkCreateLeaseId !== leaseId) return { kind: "held" as const, ambiguous: !!p.orderAmbiguous };
-      if (p.razorpayPaymentLinkId && p.razorpayPaymentLinkId !== knownLinkId) return { kind: "linked" as const, linkId: p.razorpayPaymentLinkId };
-      tx.update(ref, { linkCreateLeaseId: leaseId, orderAmbiguous: true, updatedAt: new Date().toISOString() }); return { kind: "acquired" as const };
-    }),
-    patch: patch => db.runTransaction(async tx => {
-      const p = (await tx.get(ref)).data() as Payment;
-      const history = { ...(patch.razorpayOrderId ? { priorOrderIds: FieldValue.arrayUnion(patch.razorpayOrderId) } : {}), priorLinkIds: FieldValue.arrayUnion(patch.razorpayPaymentLinkId) };
-      if (p.razorpayPaymentLinkId && p.razorpayPaymentLinkId !== patch.razorpayPaymentLinkId) { tx.update(ref, history); return { bound: false as const, winnerLinkId: p.razorpayPaymentLinkId }; }
-      tx.update(ref, { paymentUrl: patch.paymentUrl, razorpayPaymentLinkId: patch.razorpayPaymentLinkId, razorpayOrderId: patch.razorpayOrderId,
-        ...(patch.superseded?.linkId ? { priorLinkIds: FieldValue.arrayUnion(patch.superseded.linkId) } : {}),
-        ...(patch.superseded?.orderId ? { priorOrderIds: FieldValue.arrayUnion(patch.superseded.orderId) } : {}),
-        orderAmbiguous: false, linkCreateLeaseId: null, updatedAt: new Date().toISOString() }); return { bound: true as const };
+    ...paymentLinkLease(db, payment.id, {
+      assertPayable,
+      checkoutLease: "membership-standard-checkout",
+      checkoutBusy: "This membership already has a checkout in progress. Complete it on that device or contact the studio.",
     }),
     cancelLink: id => provider.cancelPaymentLink(id),
-    markAmbiguous: orderAmbiguous => ref.update({ orderAmbiguous }).then(() => undefined),
     flagManualReview: reason => db.collection(COLLECTIONS.staffAlerts()).doc(`membership_review_${payment.id}`).set({ id: `membership_review_${payment.id}`, kind: "membership_manual_review", tenantId: payment.tenantId, studioId: null, paymentId: payment.id, membershipId: payment.membershipId, reason: `${reason}. Ops: fetch by referenceId ${payment.id} and all current/prior link/order IDs BEFORE clearing any lease. Never blindly reset or create a replacement.`, createdAt: new Date().toISOString() }).then(() => undefined),
   });
 }

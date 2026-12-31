@@ -18,7 +18,7 @@ describe("no washes carry forward (owner rule, 18 Oct)", () => {
     expect(freshGrant.length).toBe(2);
     expect(freshGrant(plan(90000, 2), { jobId: "j", paise: 60000, day: "2026-12-26" } as never)).toMatchObject({ washesTotal: 2, washesUsed: 1 });
     // An upgrade has a plan to end already: it never counts a wash as well.
-    for (const f of ["upgradeMembership", "adminUpgradeMembership"]) expect(readFileSync(join(__dirname, `../../functions/membership/${f}.ts`), "utf8")).toContain("freshGrant(plan),");
+    for (const f of ["lib/pending-membership", "functions/membership/adminUpgradeMembership"]) expect(readFileSync(join(__dirname, `../../${f}.ts`), "utf8")).toContain("freshGrant(plan),");
   });
   it("every place that sets washesTotal uses the plan's includedWashes", () => {
     const bad: string[] = [];
@@ -68,7 +68,7 @@ describe("upgrade wiring", () => {
   });
   it("the upgrade callable starts fresh, charges the difference and needs an active plan", () => {
     const s = read("functions/membership/upgradeMembership.ts");
-    expect(s).toContain("...freshGrant(plan)");
+    expect(read("lib/pending-membership.ts")).toContain("...freshGrant(plan)");
     expect(s).toContain("upgradePricePaise(");
     expect(s).toContain("amount: difference");
     expect(s).toMatch(/need an active plan/);

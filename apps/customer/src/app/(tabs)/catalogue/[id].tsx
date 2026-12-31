@@ -2,13 +2,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { Linking } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { FIRST_STUDIO_ID, alignedCustomerPriceLabel, carLook, customerCatalogueEligible, customerRatingPrivacy, isSizePriced, type Service, type VehicleCategory } from "@autodeck/core";
+import { FIRST_STUDIO_ID, alignedCustomerPriceLabel, alignedCustomerWarranty, carLook, customerCatalogueEligible, customerRatingPrivacy, isSizePriced, type Service, type VehicleCategory } from "@autodeck/core";
 import { useAuth } from "../../../hooks/useAuth";
 import { useCataloguePublication } from "../../../hooks/useCataloguePublication";
 import { useVisitCart } from "../../../hooks/useVisitCart";
 import { useVisitPrice } from "../../../hooks/useVisitPrice";
 import { getAvailability, todayIST } from "../../../lib/booking-service";
-import { applyBrandWarranty, getServiceCatalogue, supplyFor } from "../../../lib/catalogue-service";
+import { getServiceCatalogue, supplyFor } from "../../../lib/catalogue-service";
 import { customerOfferingVisible } from "../../../lib/customer-offering-visibility";
 import { detailHomeBack } from "../../../lib/home-service-navigation";
 import { requireSignIn } from "../../../lib/require-sign-in";
@@ -49,7 +49,7 @@ export default function ServiceDetailScreen() {
   }, [id, held, tries, revision, who]);
 
   const list = menu && menu !== "failed" && menu.id === id ? menu.list : NONE;
-  const service = useMemo(() => { const s = list.find((x) => x.id === id); return s ? applyBrandWarranty(customerRatingPrivacy(s)) : null; }, [list, id]);
+  const service = useMemo(() => { const s = list.find((x) => x.id === id); return s ? alignedCustomerWarranty(customerRatingPrivacy(s)) : null; }, [list, id]);
   const cart = useVisitCart(list), cars = usePricingVehicle();
   const shown = useVehiclePrices(list, guest ? null : cars.category);
   const price = (s: Service) => servicePriceText(s, guest ? null : cars.category, shown);

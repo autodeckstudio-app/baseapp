@@ -58,24 +58,22 @@ export function listenToAccountLeaving(authUid: string, onData: (erasedOn: strin
   return onSnapshot(doc(db, COLLECTIONS.accountDeletionRequests(), authUid), (s) => onData(s.get("status") === "REQUESTED" ? String(s.get("purgeAfter") ?? "") || null : null), () => onData(null));
 }
 
+const carsOf = (customerId: string, tenantId: string) =>
+  query(collection(db, COLLECTIONS.vehicles()), where("ownerId", "==", customerId), where("tenantId", "==", tenantId));
+
 export function listenToCustomerVehicles(
   customerId: string,
   tenantId: string,
   onData: (vehicles: Vehicle[]) => void,
   onError: (err: Error) => void,
 ): Unsubscribe {
-  const q = query(
-    collection(db, COLLECTIONS.vehicles()),
-    where("ownerId", "==", customerId),
-    where("tenantId", "==", tenantId),
-  );
   // Archived cars are dropped client-side: a null-equality filter would hide
   // legacy records that predate the deletedAt field.
-  return onSnapshot(q, (snap) => onData(liveRecords<Vehicle>(snap.docs)), onError);
+  return onSnapshot(carsOf(customerId, tenantId), (snap) => onData(liveRecords<Vehicle>(snap.docs)), onError);
 }
 
 export const getCustomerCars = (customerId: string, tenantId: string): Promise<Vehicle[]> =>
-  getDocs(query(collection(db, COLLECTIONS.vehicles()), where("ownerId", "==", customerId), where("tenantId", "==", tenantId))).then((s) => liveRecords<Vehicle>(s.docs));
+  getDocs(carsOf(customerId, tenantId)).then((s) => liveRecords<Vehicle>(s.docs));
 
 export function listenToCustomerArchivedVehicles(
   customerId: string,
@@ -83,12 +81,7 @@ export function listenToCustomerArchivedVehicles(
   onData: (vehicles: Vehicle[]) => void,
   onError: (err: Error) => void,
 ): Unsubscribe {
-  const q = query(
-    collection(db, COLLECTIONS.vehicles()),
-    where("ownerId", "==", customerId),
-    where("tenantId", "==", tenantId),
-  );
-  return onSnapshot(q, (snap) => onData(snap.docs.map((d) => recordOf<Vehicle>(d)).filter((v) => !!v.deletedAt)), onError);
+  return onSnapshot(carsOf(customerId, tenantId), (snap) => onData(snap.docs.map((d) => recordOf<Vehicle>(d)).filter((v) => !!v.deletedAt)), onError);
 }
 
 export function listenToCustomerBookings(
