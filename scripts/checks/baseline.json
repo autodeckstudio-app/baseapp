@@ -1,7 +1,6 @@
 {
   "branch-name": [],
   "brand-tokens": [
-    "font name in apps/customer/src/ui/InstallPrompt.tsx",
     "font name in apps/customer/src/ui/PickupTimeField.tsx",
     "font name in apps/customer/src/ui/inputs.tsx",
     "font name in apps/customer/src/ui/kit.tsx",
