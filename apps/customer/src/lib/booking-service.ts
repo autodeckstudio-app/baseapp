@@ -1,3 +1,4 @@
+import { onPriceCacheScopeChange, priceCache } from "./price-cache";
 import { httpsCallable } from "firebase/functions";
 import type { LiveStudioInfo } from "./studio-info";
 import {
@@ -83,22 +84,43 @@ export async function getAvailability(
   /** Moving this booking: its own length counts, and its own place never blocks it. */
   bookingId?: string,
 ): Promise<AvailableSlot[]> {
+  const key = availabilityKey(serviceId, studioId, startDate, lookAheadDays, extraServiceIds);
+  const ticket = bookingId ? null : beginAvailabilityRead(key);
   const fn = httpsCallable<GetAvailabilityInput, GetAvailabilityOutput>(
     functions,
     "getAvailability",
   );
   const result = await fn({ serviceId, studioId, startDate, lookAheadDays, ...(extraServiceIds.length ? { extraServiceIds } : {}), ...(bookingId ? { bookingId } : {}) });
-  if (!bookingId) availabilityCache.set(availabilityKey(serviceId + extraServiceIds.join("+"), studioId, startDate, lookAheadDays), { at: Date.now(), slots: result.data.slots });
+  if (ticket && availabilityCache.get(key) === ticket) {
+    ticket.slots = result.data.slots;
+    ticket.at = Date.now();
+  }
   return futureOnly(result.data.slots);
 }
 
 // Slots fetched in the last minute, so opening Book right after a service page shows times at once. Always refetched after.
-const availabilityCache = new Map<string, { at: number; slots: AvailableSlot[] }>();
-const availabilityKey = (a: string, b: string, c: string, d: number) => `${a}|${b}|${c}|${d}`;
+type AvailabilityEntry = { at: number; slots: AvailableSlot[] | null };
+const availabilityCache = new Map<string, AvailabilityEntry>();
+onPriceCacheScopeChange(() => availabilityCache.clear());
+const availabilityKey = (service: string, studio: string, date: string, days: number, extras: string[]) =>
+  JSON.stringify([priceCache.scopeKey(), service, studio, date, days, extras]);
+
+// Only the latest request for a selection can populate the preview. Clearing the
+// map on sign-out also rejects an old response after signing back into the same account.
+function beginAvailabilityRead(key: string): AvailabilityEntry {
+  const ticket = { at: 0, slots: null };
+  availabilityCache.delete(key);
+  if (availabilityCache.size >= 24) {
+    const oldest = availabilityCache.keys().next().value;
+    if (oldest !== undefined) availabilityCache.delete(oldest);
+  }
+  availabilityCache.set(key, ticket);
+  return ticket;
+}
 const futureOnly = (slots: AvailableSlot[]) => { const now = Date.now(); return slots.filter((s) => { const t = Date.parse(s.startAt); return Number.isNaN(t) || t > now; }); };
 export function peekAvailability(serviceId: string, studioId: string, startDate: string, lookAheadDays = 14, extraServiceIds: string[] = []): AvailableSlot[] | null {
-  const hit = availabilityCache.get(availabilityKey(serviceId + extraServiceIds.join("+"), studioId, startDate, lookAheadDays));
-  return hit && Date.now() - hit.at < 60_000 ? futureOnly(hit.slots) : null;
+  const hit = availabilityCache.get(availabilityKey(serviceId, studioId, startDate, lookAheadDays, extraServiceIds));
+  return hit?.slots && Date.now() - hit.at < 60_000 ? futureOnly(hit.slots) : null;
 }
 
 export async function createBooking(input: CreateBookingInput): Promise<Booking> {
