@@ -69,3 +69,24 @@ export const stageArt = {
 
 /** The big words on the dark part. */
 export const stageHeading = { fontFamily: "Montserrat, Inter, system-ui, sans-serif", fontWeight: "700", letterSpacing: -0.4 } as const;
+
+/** Activated only in the customer app's existing theme bootstrap. */
+export function applyCustomerGarage() {
+  Object.assign(stage, {
+    night: "#101216", black: "#090B0F", deep: "#090B0F",
+    silver: "#0D0F12", sunk: "#0A0C10", panel: "#1B2027", field: "#242B34",
+    ink: "#F5F7FA", soft: "#BBC4CF", line: "#353D47", fieldEdge: "#758293",
+    plain: "#29313B", tube: "#404854", ember: "#EC8638", word: "#FFAC66",
+    danger: "#FF9793", done: "#74D9AC", noticeBg: "#382716", noticeInk: "#FFD8AD",
+  });
+  const bay = "radial-gradient(100% 105% at 84% 6%, #343941, transparent 92%), linear-gradient(115deg,#1B1E22,#111316)";
+  Object.assign(stageArt, {
+    page: "linear-gradient(#090B0F,#101318)", floor: "linear-gradient(#0D0F12,#0A0C10 640px)",
+    floorEdge: "none", panelEdge: "inset 0 1px 0 rgba(255,255,255,.09), inset 0 0 0 1px rgba(255,255,255,.04)",
+    tileEdge: "inset 0 1px 0 rgba(255,255,255,.2), inset 0 0 0 1px rgba(255,255,255,.08)",
+    water: bay, lacquer: bay, foam: bay, steel: bay, film: bay,
+    ticket: "linear-gradient(125deg,#303641,#14171D 72%)",
+    lowShade: "linear-gradient(#090B0FCC, transparent 26%, transparent 49%, #090B0FDD 78%, #0D0F12)",
+    showShade: "linear-gradient(#090B0FAA,transparent 24%,transparent 46%,#090B0FED 82%,#0D0F12)",
+  });
+}

@@ -1,6 +1,9 @@
 // The five kinds of care, each as the material it is about, with its lowest real price.
-import { View } from "react-native";
-import { MaterialTile, type Material } from "./floor";
+import { Platform, Pressable, Text, View, type ViewStyle } from "react-native";
+import { stage, stageArt } from "@autodeck/ui/tokens";
+import { L } from "../lib/i18n";
+import { GarageArt } from "./GarageArt";
+import type { Material } from "./floor";
 import type { FloatingObjectName } from "./FloatingObject";
 import type { AreaKey } from "../lib/services-area";
 
@@ -23,8 +26,24 @@ export function fromPrice(services: Priced[], area: AreaKey): string | null {
 
 export function ServiceMaterials({ services, onCategory }: { services: Priced[]; onCategory: (key: string) => void }) {
   return <View testID="home-service-shortcuts" style={{ gap: 8 }}>
-    {[HOMES.slice(0, 3), HOMES.slice(3)].map((row, r) => <View key={r} style={{ flexDirection: "row", gap: 8 }}>
-      {row.map((h) => <MaterialTile key={h.key} material={h.material} object={h.object} name={h.word} label={h.label} line={fromPrice(services, h.area) ?? "Price after a look"} wide={r === 1} onPress={() => onCategory(h.key)} />)}
-    </View>)}
+    {[HOMES.slice(0, 3), HOMES.slice(3)].map((row, r) => (
+      <View key={r} style={{ flexDirection: "row", gap: 8 }}>
+        {row.map(h => {
+          const line = fromPrice(services, h.area);
+          return <Pressable key={h.key} testID={`bay-${h.key}`} accessibilityRole="button"
+            accessibilityLabel={h.label} accessibilityHint={line ?? "Price after a look"} onPress={() => onCategory(h.key)}
+            style={({ pressed }) => ({
+              flex: 1, minWidth: 0, alignItems: "center", paddingVertical: 8, overflow: "hidden",
+              borderRadius: 16, backgroundColor: stage.panel, borderWidth: 1,
+              borderColor: pressed ? stage.ember : stage.line,
+              ...(Platform.OS === "web" ? { backgroundImage: stageArt[h.material], boxShadow: stageArt.tileEdge } as ViewStyle : {}),
+            })}>
+            <GarageArt material={h.material} object={h.object} size={r === 0 ? 72 : 80} />
+            <Text style={{ textAlign: "center", fontSize: 14, fontWeight: "700", lineHeight: 20, color: stage.onNight }}><L>{h.word}</L></Text>
+            {line ? <Text style={{ textAlign: "center", fontSize: 12, lineHeight: 16, color: stage.softOnNight }}>{line}</Text> : null}
+          </Pressable>;
+        })}
+      </View>
+    ))}
   </View>;
 }

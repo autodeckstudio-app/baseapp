@@ -4,7 +4,7 @@ import { Platform, Pressable, Switch, Text, View, type ViewStyle } from "react-n
 import { stage } from "@autodeck/ui/tokens";
 import { panelBox } from "./floor";
 
-const edge = (on: boolean) => ({ borderWidth: 1.5, borderColor: on ? stage.ink : "transparent" });
+const edge = (on: boolean) => ({ borderWidth: 1.5, borderColor: on ? stage.ember : "transparent" });
 
 /** One way of doing it. The chosen one has a dark rim; nothing else moves. */
 export function Choice({ title, sub, value, on, disabled = false, onPress }: { title: string; sub?: string | null; value?: string | null; on: boolean; disabled?: boolean; onPress: () => void }) {
@@ -22,7 +22,7 @@ export const Choices = ({ label, children }: { label: string; children: ReactNod
 const third = (Platform.OS === "web" ? "calc((100% - 16px) / 3)" : "31%") as ViewStyle["width"];
 /** A small box to press: a day or a time. */
 export function PickBox({ label, on, night = false, third: wide = false, disabled = false, onPress, children }: { label: string; on: boolean; night?: boolean; third?: boolean; disabled?: boolean; onPress: () => void; children: ReactNode }) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: on, ...(disabled ? { disabled } : {}) }} disabled={disabled} onPress={onPress} style={({ pressed }) => ({ ...panelBox, borderRadius: 14, ...edge(on), ...(on && night ? { backgroundColor: stage.ink, boxShadow: "none" } : {}), minHeight: 44, alignItems: "center", justifyContent: "center", ...(wide ? { width: third } : {}), opacity: disabled ? 0.45 : pressed ? 0.75 : 1 })}>{children}</Pressable>;
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: on, ...(disabled ? { disabled } : {}) }} disabled={disabled} onPress={onPress} style={({ pressed }) => ({ ...panelBox, borderRadius: 14, ...edge(on), ...(on && night ? { backgroundColor: stage.field, boxShadow: "none" } : {}), minHeight: 44, alignItems: "center", justifyContent: "center", ...(wide ? { width: third } : {}), opacity: disabled ? 0.45 : pressed ? 0.75 : 1 })}>{children}</Pressable>;
 }
 
 const half = (Platform.OS === "web" ? "calc((100% - 8px) / 2)" : "48%") as ViewStyle["width"];

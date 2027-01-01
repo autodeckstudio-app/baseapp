@@ -35,7 +35,7 @@ export function StageTubes({ height = 150, dim = false }: { height?: number; dim
 /** The one main action on the dark part: white, one line. It looks 36 tall; the press area is 44. */
 export function StagePill({ label, onPress, testID, disabled }: { label: string; onPress: () => void; testID?: string; disabled?: boolean }) {
   return <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={onPress} style={({ pressed }) => ({ minHeight: 44, justifyContent: "center", flexShrink: 1, opacity: disabled ? 0.6 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
-    <View style={{ height: 40, paddingHorizontal: 16, borderRadius: 18, backgroundColor: stage.onNight, alignItems: "center", justifyContent: "center" }}><Text numberOfLines={1} style={{ fontSize: 14, fontWeight: "600", color: stage.ink }}><L>{label}</L></Text></View>
+    <View style={{ height: 44, paddingHorizontal: 16, borderRadius: 14, backgroundColor: stage.ember, alignItems: "center", justifyContent: "center" }}><Text numberOfLines={1} style={{ fontSize: 14, fontWeight: "700", color: stage.black }}><L>{label}</L></Text></View>
   </Pressable>;
 }
 /** The second choice beside it: words only. */
@@ -90,7 +90,7 @@ export function Scene({ kind, back, gutter, bar, children, over, testID, onSide 
   const wide = useWindowDimensions().width > 640;
   const side = useSideSwipe(testID, onSide);
   return <View testID={testID} {...side} style={{ width: "100%", alignItems: "center", backgroundColor: stage.black, overflow: "hidden" }}>
-    <View style={{ width: "100%", maxWidth: 600, maxHeight: kind === "show" ? 640 : 430, aspectRatio: kind === "show" ? 3 / 4 : 78 / 70, ...(web ? ({ minHeight: kind === "show" ? 420 : 320 } as ViewStyle) : {}) }}>
+    <View style={{ width: "100%", maxWidth: 600, maxHeight: kind === "show" ? 420 : 380, aspectRatio: kind === "show" ? 78 / 70 : 78 / 64, ...(web ? ({ minHeight: kind === "show" ? 328 : 304 } as ViewStyle) : {}) }}>
       <Layer motion="st-far" {...(wide ? { style: { maskImage: "linear-gradient(90deg, transparent, black 14%, black 86%, transparent)", WebkitMaskImage: "linear-gradient(90deg, transparent, black 14%, black 86%, transparent)" } } : {})}>{back}</Layer>
       <View pointerEvents="none" style={{ ...fill, ...art(kind === "show" ? stageArt.showShade : stageArt.lowShade) }} />
       {over}

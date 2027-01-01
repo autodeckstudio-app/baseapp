@@ -94,3 +94,14 @@ it("studio contacts keep every action, a spoken name and a 44px target", async (
   for (const [i, b] of row.entries()) { const s = b.props.style({ pressed: true }); expect(Math.min(s.width, s.height)).toBeGreaterThanOrEqual(44); expect(s.transform).toBeUndefined(); await act(async () => b.props.onPress()); expect(fns[i]).toHaveBeenCalledOnce(); }
   await act(async () => r.unmount());
 });
+
+it("opens each first-visit concern and keeps live work first", async () => {
+  const p = base(), open = vi.fn();
+  p.onCategory = open;
+  const r = await draw(p);
+  for (const label of ["Dirty glass", "Dull paint", "Odd noise"]) await tap(r, label);
+  expect(open.mock.calls.map(call => call[0])).toEqual(["washing", "paint", "garage"]);
+  await act(async () => r.update(<Home p={{ ...p, live: { kicker: "Live now", title: "Working", detail: "", onPress: noop } }} />));
+  expect(button(r, "Odd noise")).toBeUndefined();
+  await act(async () => r.unmount());
+});
