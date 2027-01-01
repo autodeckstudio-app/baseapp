@@ -44,6 +44,7 @@ import { getServiceCatalogue} from "../../lib/catalogue-service";
 import { getStories, type StoryGroup } from "../../lib/story-service";
 import { homeStoryGroups, seenKeyOf } from "../../lib/story-groups";
 import type { HomeLive, HomeReminder, HomeViewProps } from "../../ui/home-view";
+import { InstallPrompt } from "../../ui/InstallPrompt";
 import { HomeScene, HomeStageScene } from "../../ui/HomeScene";
 import { Ghost } from "../../ui/floor";
 import { Scene, StageGhost } from "../../ui/stage";
@@ -101,13 +102,18 @@ export default function HomeScreen() {
   const publicFocusOwner=useRef<string|null>(null);
   // Publication invalidates catalogue only. Do not restart four unrelated
   // discovery requests (or discard their pending results) on initial version delivery.
+  const lastRefresh = useRef<{ owner: string; retry: number } | null>(null);
   useCataloguePublication(()=>setCatalogueTick(n=>n+1));
   useForegroundRefresh(()=>{if(publicFocusOwner.current!==owner){publicFocusOwner.current=owner;return;}setRetryTick(n=>n+1)},owner);
   useEffect(()=>{setOpen(null);setSeen(new Set())},[owner]);
   useEffect(()=>{
     if(!ready||!owner)return;
     let active=true;
-    void withReadDeadline(()=>getServiceCatalogue(undefined,{fresh:true})).then(rows=>{
+    // A publication already cleared the shared catalogue. Only an explicit
+    // refresh or new owner needs to invalidate it here.
+    const fresh = lastRefresh.current?.owner !== owner || lastRefresh.current?.retry !== retryTick;
+    lastRefresh.current = { owner, retry: retryTick };
+    void withReadDeadline(()=>getServiceCatalogue(undefined,{fresh})).then(rows=>{
       if(active)setCatalogueSource(previous=>sameAnswer(previous,{owner,rows,failed:false}));
     }).catch(()=>{
       if(active)setCatalogueSource(previous=>({owner,rows:previous.owner===owner?previous.rows:[],failed:true}));
@@ -236,6 +242,8 @@ export default function HomeScreen() {
   const vehicles = ([m.activeVehicle, ...m.otherVehicles].filter(Boolean) as NonNullable<typeof m.activeVehicle>[]).sort((a,b)=>a.id.localeCompare(b.id));
 
   const view: HomeViewProps = {
+    firstName: ready ? auth.user.displayName?.trim().split(/\s+/)[0] : undefined,
+    onHistory: (vehicle) => router.push({ pathname: "/(tabs)/garage/[id]", params: { id: vehicle.id, tab: "history", returnTo: "home" } }),
     studio: { hours: liveInfo?.operatingHours?.length?formatHours(liveInfo.operatingHours):"Opening hours unavailable", openText: openStatus(liveInfo?.operatingHours, liveInfo?.holidays,new Date(now),liveInfo?.timezone)?.text ?? null, open: openStatus(liveInfo?.operatingHours, liveInfo?.holidays,new Date(now),liveInfo?.timezone)?.open },
     campaign: offerToCampaign(offers, (h) => router.push(h as never),now),
     need: !!need,
@@ -282,6 +290,7 @@ export default function HomeScreen() {
 
   return (
     <Screen tab bottomClearance={84} scene={(frame) => <HomeStageScene p={view} gutter={frame.gutter} />}>
+      {!live && !reminders.length && !view.banner && !open ? <InstallPrompt home /> : null}
       <HomeScene p={view} gutter={layout.screenInset} />
       <StoryViewer
         identityKey={ready ? `${auth.user.uid}:${auth.claims.tenantId}` : null}

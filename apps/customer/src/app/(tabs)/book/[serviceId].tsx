@@ -54,7 +54,8 @@ export default function BookServiceScreen() {
   const [selectedDate,setSelectedDate] = useState<string|null>(null);
   const [slots, setSlots] = useState<AvailableSlot[]>([]);
   const [loading, setLoading] = useState(true);
-  const [slotsLoading, setSlotsLoading] = useState(false);
+  const [slotsLoading, setSlotsLoading] = useState(true);
+  const [verifiedSelection, setVerifiedSelection] = useState<string | null>(null);
   const [slotsError, setSlotsError] = useState(false);
   const [retryTick, setRetryTick] = useState(0);
   const [vehiclesError,setVehiclesError] = useState(false);
@@ -66,7 +67,7 @@ export default function BookServiceScreen() {
   // A combo is one fixed bundle: no options, no default selections, nothing added to price or time.
   const publicationRevision=useCataloguePublication();
   const combo = comboFor(catalogue, serviceId);
-  useEffect(() => { let alive = true; void getServiceCatalogue().then((c) => { if (alive) setCatalogue(c); }).catch(() => undefined); return () => { alive = false; }; }, [publicationRevision]);
+  // Use the same catalogue response for the primary service and the extras.
 
   useEffect(() => {
     setTotal(null);
@@ -78,7 +79,7 @@ export default function BookServiceScreen() {
 
   const ownerKey=listOwnerKey(auth);const owner=auth.status==='ready'&&ownerKey?`${auth.claims.tenantId}:${auth.user.uid}:${ownerKey.key}`:null;
   useEffect(()=>{let alive=true;setService(null);setSlots([]);setPickedSlot(null);setLoadError(false);setLoading(true);if(!serviceId||auth.status!=='ready'){setLoading(false);return;}
-    void getServiceCatalogue().then(list=>{if(alive)setService(list.find(s=>s.id===serviceId && s.active === true && customerOfferingVisible(s))??null)}).catch(()=>{if(alive)setLoadError(true)}).finally(()=>{if(alive)setLoading(false)});return()=>{alive=false};
+    void getServiceCatalogue().then(list=>{if(alive){setCatalogue(list);setService(list.find(s=>s.id===serviceId && s.active === true && customerOfferingVisible(s))??null)}}).catch(()=>{if(alive)setLoadError(true)}).finally(()=>{if(alive)setLoading(false)});return()=>{alive=false};
   },[serviceId,owner,retryTick,publicationRevision]);
   const preferredVehicle=useVehiclePreference(ownerKey?.key??null,auth.status==='ready'?auth.claims.tenantId:null);const preferredRef=useRef(preferredVehicle);preferredRef.current=preferredVehicle;
   useEffect(()=>{setVehicles([]);setSelectedVehicle(null);setVehiclesLoaded(false);setChoosingVehicle(false);setVehiclesError(false);if(auth.status!=='ready'||!ownerKey)return;let alive=true,initialized=false;
@@ -92,21 +93,35 @@ export default function BookServiceScreen() {
 
   useEffect(()=>{setSelectedCategory(normalizeSegment(selectedVehicle?.category));setSizeError(null);},[selectedVehicle?.id,selectedVehicle?.category]);
 
+  const selection = JSON.stringify([owner, serviceId, extrasKey, from, retryTick, publicationRevision]);
   useEffect(() => {
-    if (!extraIds || !serviceId || !service || service.priceOnRequest===true || serviceOnlineBookingIssue(service)) return;
+    setVerifiedSelection(null);
+    if (!extraIds || !serviceId || !service || service.id !== serviceId || service.priceOnRequest===true || serviceOnlineBookingIssue(service)) return;
     const ids=extraIds;
     const warm = peekAvailability(serviceId, FIRST_STUDIO_ID, from, 7, ids);
-    if (warm) setSlots(warm.filter(s=>Date.parse(s.startAt)>Date.now()));
-    setSlotsLoading(!warm);
+    const preview = warm?.filter(s => Date.parse(s.startAt) > Date.now()) ?? [];
+    setSlots(preview);
+    setSlotsLoading(!preview.length);
     setSlotsError(false);
     setPickedSlot(null);
     let alive = true;
     void getAvailability(serviceId, FIRST_STUDIO_ID, from, 7, ids)
-      .then((r) => { if (alive) setSlots(r.filter(s=>Date.parse(s.startAt)>Date.now())); })
-      .catch(() => { if (alive) setSlotsError(true); })
+      .then((r) => {
+        if (!alive) return;
+        const available = r.filter(s => Date.parse(s.startAt) > Date.now());
+        setSlots(available);
+        setPickedSlot(prev => prev ? available.find(s => s.startAt === prev.startAt && s.estimatedEndAt === prev.estimatedEndAt) ?? null : null);
+        setVerifiedSelection(selection);
+      })
+      .catch(() => {
+        if (!alive) return;
+        setSlots([]);
+        setPickedSlot(null);
+        setSlotsError(true);
+      })
       .finally(() => { if (alive) setSlotsLoading(false); });
     return () => { alive = false; };
-  }, [serviceId, service, retryTick,extrasKey,from]);
+  }, [serviceId, service, selection]);
 
   useEffect(()=>{
     const want = day && !later ? pickDay([...new Set(slots.map(s=>s.date))], day, todayIST()) : null;
@@ -114,8 +129,20 @@ export default function BookServiceScreen() {
     setSelectedDate(cur=>want ?? (slots.some(s=>s.date===cur)?cur:slots[0]?.date??null));
   },[slots,day]);
 
+  // Resolve by value, even if the picker returns a copy. Only the current
+  // server row supplies duration, end time and overnight stay to confirmation.
+  const verifiedSlot = pickedSlot && verifiedSelection === selection
+    ? slots.find(s => s.startAt === pickedSlot.startAt && s.date === pickedSlot.date &&
+        s.startTime === pickedSlot.startTime && (!pickedSlot.estimatedEndAt || s.estimatedEndAt === pickedSlot.estimatedEndAt))
+    : undefined;
+
   async function handleSelectSlot(slot: AvailableSlot) {
-    if (!selectedVehicle || !serviceId || sizeSaving || !extraIds || total===null) return;
+    if (!selectedVehicle || !serviceId || sizeSaving || !extraIds || total===null || slot !== verifiedSlot) return;
+    if (!(Date.parse(slot.startAt) > Date.now())) {
+      setPickedSlot(null);
+      setSizeError("That time has passed. Choose another time.");
+      return;
+    }
     if (!selectedCategory || !selectedVehicle.category) { setSizeError("Add your car type to book. It is saved once with the car."); return; }
     const vehicleId=selectedVehicle.id;
     router.push({
@@ -167,18 +194,18 @@ export default function BookServiceScreen() {
   const names = [service.name, ...extraIds.map((id) => catalogue.find((s) => s.id === id)?.name ?? "Service unavailable")];
   const open = slots.filter((slot) => Date.parse(slot.startAt) > Date.now());
   const sameDay = open.length > 0 && open.every((slot) => slot.estimatedEndDate === slot.date);
-  const ready = !!pickedSlot && !!selectedVehicle && !vehiclesError && !sizeSaving && total !== null;
+  const ready = !!verifiedSlot && open.includes(verifiedSlot) && !!selectedVehicle && !vehiclesError && !sizeSaving && total !== null;
   return (
     <Screen bottomClearance={STEP_ROOM} header={<ObjectHeader object="bookings" title="When suits you?" sub={stays ? `Your car stays ${stays} days` : sameDay ? "Ready the same day" : null} />}
       dock={<Dock step testID="book-total" price={total !== null ? rupees(total) : null} sub={names.length > 1 ? `${names.length} services, one visit` : total !== null ? "Everything included" : "Getting your price"}
-        main={{ label: pickedSlot ? "Continue" : "Pick a time", disabled: !ready, busy: sizeSaving, onPress: () => { if (pickedSlot) void handleSelectSlot(pickedSlot); } }} />}>
+        main={{ label: pickedSlot ? verifiedSelection === selection ? "Continue" : "Checking time" : "Pick a time", disabled: !ready, busy: sizeSaving, onPress: () => { if (verifiedSlot) void handleSelectSlot(verifiedSlot); } }} />}>
       <Panel testID="book-summary">
         <PanelRow key="work" object={kindWords(kindOf(service)).object} title={names[0] ?? service.name} sub={names.length > 1 ? `With ${names.slice(1).join(", ")}` : combo ? combo.parts.join(", ") : null} />
         {selectedVehicle && !choosingVehicle ? <PanelRow key="car" {...(selectedVehicle.photoUrl ? { mark: <CarThumb car={selectedVehicle} height={34} width={44} radius={8} /> } : { object: "garage" as const })} title={`${selectedVehicle.make} ${selectedVehicle.model}`} sub={formatPlate(selectedVehicle.registrationNumber)}
           {...(vehicles.length > 1 ? { word: "Change", label: "Change car", onPress: () => setChoosingVehicle(true) } : {})} /> : null}
       </Panel>
 
-      {vehiclesError ? <Notice title="Can't load your cars" body="Try again before choosing a time." action={<Button icon="refresh" label="Retry" onPress={()=>setRetryTick(n=>n+1)}/>}/> : vehicles.length === 0 ? (
+      {vehiclesError ? <Notice title="Can't load your cars" body="Try again before choosing a time." action={<Button icon="refresh" label="Retry" onPress={()=>setRetryTick(n=>n+1)}/>}/> : !vehiclesLoaded ? <Ghost height={72} /> : vehicles.length === 0 ? (
         <Notice title="Add your car first" body="We price and plan the work around it." action={<Button label="Add a car" onPress={() => router.push("/(tabs)/garage/add")} />} />
       ) : selectedVehicle && !choosingVehicle ? null : (
         <Section name="Which car?">

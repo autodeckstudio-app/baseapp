@@ -24,10 +24,14 @@ it("never covers a guest's first look at the catalogue", async () => {
   h.status = "unauthenticated";
   const r = await render();
   expect(r.toJSON()).toBeNull();
+  await act(async () => r.unmount());
 });
 it("offers itself to a signed-in customer, with the app's own buttons", async () => {
   h.status = "ready";
   const r = await render();
   const labels = r.root.findAllByType("kit-button").map((n: any) => n.props.label);
-  expect(labels).toEqual(["Got it", "Not now"]);
+  expect(labels).toEqual(["How to install", "Not now"]);
+  await act(async () => { r.root.findAllByType("kit-button")[0].props.onPress(); });
+  expect(JSON.stringify(r.toJSON())).toContain("Open as Web App");
+  await act(async () => r.unmount());
 });

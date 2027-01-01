@@ -1,18 +1,18 @@
-// The five kinds of care, each as the material it is about, with its lowest real price.
-import { View } from "react-native";
-import { MaterialTile, type Material } from "./floor";
-import type { FloatingObjectName } from "./FloatingObject";
+import { Image, Pressable, Text, View } from "react-native";
+import { stage } from "@autodeck/ui/tokens";
+import { NavIcon } from "./NavIcon";
+import { L } from "../lib/i18n";
+import { serviceImagery, detailingImage } from "../lib/imagery";
 import type { AreaKey } from "../lib/services-area";
 
 type Priced = { area: AreaKey; price: string };
-/** The approved order. `label` is the full name read out by screen readers. */
-const HOMES: Array<{ key: string; label: string; word: string; area: AreaKey; object: FloatingObjectName; material: Material }> = [
-  { key: "washing", label: "Wash & care", word: "Wash", area: "wash", object: "wash", material: "water" },
-  { key: "paint", label: "Protection", word: "Protect", area: "protect", object: "ceramic", material: "lacquer" },
-  { key: "detailing", label: "Detailing", word: "Detail", area: "detail", object: "surface", material: "foam" },
-  { key: "garage", label: "Repair", word: "Repair", area: "repair", object: "tools", material: "steel" },
-  { key: "modifications", label: "Modifications", word: "Modifications", area: "modifications", object: "layers", material: "film" },
-];
+const HOMES = [
+  { key: "washing", label: "Wash & care", area: "wash", photo: "washing" },
+  { key: "detailing", label: "Detailing", area: "detail", photo: "interior" },
+  { key: "paint", label: "Protection", area: "protect", photo: "ceramic" },
+  { key: "garage", label: "Repair", area: "repair", photo: "garage" },
+  { key: "modifications", label: "Modifications", area: "modifications", photo: "modifications" },
+] as const;
 const rupeeValue = (s: string) => { const n = Number(s.replace(/[^0-9]/g, "")); return s.includes("\u20b9") && n > 0 ? n : null; };
 /** The lowest real price in an area, or null. Quote-only services never set a "from" price. */
 export function fromPrice(services: Priced[], area: AreaKey): string | null {
@@ -21,10 +21,24 @@ export function fromPrice(services: Priced[], area: AreaKey): string | null {
   return best ? `from ${best.text}` : null;
 }
 
-export function ServiceMaterials({ services, onCategory }: { services: Priced[]; onCategory: (key: string) => void }) {
-  return <View testID="home-service-shortcuts" style={{ gap: 8 }}>
-    {[HOMES.slice(0, 3), HOMES.slice(3)].map((row, r) => <View key={r} style={{ flexDirection: "row", gap: 8 }}>
-      {row.map((h) => <MaterialTile key={h.key} material={h.material} object={h.object} name={h.word} label={h.label} line={fromPrice(services, h.area) ?? "Price after a look"} wide={r === 1} onPress={() => onCategory(h.key)} />)}
-    </View>)}
+export function ServiceMaterials({ services, onCategory }: { services: Priced[]; onCategory: (key: string, area: AreaKey) => void }) {
+  return <View testID="home-service-shortcuts">
+    {HOMES.map((h, index) => {
+      const line = fromPrice(services, h.area);
+      const photo = h.photo === "interior" ? detailingImage : serviceImagery[h.photo];
+      return <Pressable key={h.key} testID={`care-${h.key}`} accessibilityRole="button"
+        accessibilityLabel={h.label} accessibilityHint={line ?? "View services"}
+        onPress={() => onCategory(h.key, h.area)}
+        style={({ pressed }) => ({ opacity: pressed ? .64 : 1, flexDirection: "row", alignItems: "center", gap: 16, minHeight: 80 })}>
+        <Image source={photo} resizeMode="cover" accessible={false} style={{ width: 80, height: 56, borderRadius: 12, backgroundColor: stage.line }} />
+        <View style={{ flex: 1, alignSelf: "stretch", flexDirection: "row", gap: 8, alignItems: "center", borderTopWidth: index ? 1 : 0, borderColor: stage.line }}>
+          <View style={{ flex: 1, gap: 4, paddingVertical: 8 }}>
+            <Text style={{ fontSize: 16, lineHeight: 20, fontWeight: "600", color: stage.ink }}><L>{h.label}</L></Text>
+            {line ? <Text style={{ fontSize: 12, lineHeight: 16, color: stage.soft }}>{line}</Text> : null}
+          </View>
+          <NavIcon name="proceed" color={stage.ink} cut={stage.panel} size={24} />
+        </View>
+      </Pressable>;
+    })}
   </View>;
 }
