@@ -25,19 +25,19 @@ const VIEW: Record<ScenePicture, Spot> = { front: "service", paint: "paint", gla
 export function WorkScene({ picture, look, cut, waiting = false, title, sub, gutter, bar, children, testID, onSide }: { onSide?: ((step: 1 | -1) => void) | undefined; picture: ScenePicture; look: CarLook; /** A real photo of it, see carCut. */ cut?: CarCut | null | undefined; /** The car is not known yet: the empty studio, never another car. */ waiting?: boolean; title: string; sub?: string | null; gutter: number; bar: ReactNode; children?: ReactNode; testID?: string }) {
   useWorld({ spot: VIEW[picture], park: "stage", dim: 0 });
   useWorldCar(waiting ? null : look, cut);
-  return <Scene testID={testID ?? "work-scene"} kind="low" gutter={gutter} bar={bar} onSide={onSide}>
-    <StageWords title={title} sub={sub}>{children}</StageWords>
+  return <Scene testID={testID ?? "work-scene"} kind="low" gutter={gutter} bar={bar} onSide={onSide} card={children}>
+    <StageWords title={title} sub={sub} />
   </Scene>;
 }
 
 /** The five areas on the scene's lower edge. The open one is lit. */
 export function AreaTabs<K extends string>({ areas, value, onChange }: { areas: ReadonlyArray<{ key: K; name: string }>; value: K; onChange: (k: K) => void }) {
-  return <View {...mark("tabs")} accessibilityRole="tablist" accessibilityLabel="Kind of work" style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 8, marginBottom: -8 }}>
+  return <View {...mark("tabs")} accessibilityRole="tablist" accessibilityLabel="Kind of work" style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: -8 }}>
     {areas.map((a) => {
       const on = a.key === value;
       return <Pressable key={a.key} {...here(on)} accessibilityRole="tab" accessibilityLabel={a.name} accessibilityState={{ selected: on }} hitSlop={{ left: 5, right: 5 }} onPress={() => onChange(a.key)} style={{ minHeight: 44, justifyContent: "center" }}>
         <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: on ? "600" : "500", color: on ? stage.onNight : stage.softOnNight }}>{a.name}</Text>
-        {on ? <View style={{ position: "absolute", left: 0, right: 0, bottom: 6, height: 2, borderRadius: 2, backgroundColor: stage.onNight, ...css({ boxShadow: `0 0 10px 3px ${stage.ember}` }) }} /> : null}
+        {on ? <View style={{ position: "absolute", left: 0, right: 0, bottom: 6, height: 2, borderRadius: 2, backgroundColor: stage.onNight }} /> : null}
       </Pressable>;
     })}
   </View>;
@@ -54,7 +54,7 @@ export function PaintDots({ value, onChange }: { value: CarPaint; onChange: (p: 
 
 /** The one we would choose, on the material it is about. */
 export function PickCard({ material, object, kicker, name, line, price, note, action, onPress, testID }: { material: Material; object: FloatingObjectName; kicker?: string | null; name: string; line: string; price: string | null; note?: string | null; action: string; onPress: () => void; testID?: string }) {
-  return <View testID={testID} style={{ borderRadius: 18, overflow: "hidden", minHeight: 124, padding: 16, paddingBottom: 8, backgroundColor: stage.night, ...css({ background: stageArt[material], boxShadow: stageArt.tileEdge }) }}>
+  return <View testID={testID} style={{ borderRadius: 18, overflow: "hidden", minHeight: 124, padding: 16, paddingBottom: 8, backgroundColor: stage.deep, ...css({ background: stageArt[material], boxShadow: stageArt.tileEdge }) }}>
     <View pointerEvents="none" style={{ position: "absolute", right: 8, top: 4 }}><FloatingObject name={object} size={66} /></View>
     <View style={{ paddingRight: 72 }}>
       {kicker ? <Text numberOfLines={1} style={{ fontSize: 12, lineHeight: 16, color: stage.softOnNight }}>{kicker}</Text> : null}

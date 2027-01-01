@@ -1,3 +1,4 @@
+import { hello } from "../../lib/hello";
 import { orderWords } from "../../lib/order-words";
 import { areaOf } from "../../lib/services-area";
 import {useSharedVisit} from '../../hooks/useSharedVisit';
@@ -239,6 +240,7 @@ export default function HomeScreen() {
     studio: { hours: liveInfo?.operatingHours?.length?formatHours(liveInfo.operatingHours):"Opening hours unavailable", openText: openStatus(liveInfo?.operatingHours, liveInfo?.holidays,new Date(now),liveInfo?.timezone)?.text ?? null, open: openStatus(liveInfo?.operatingHours, liveInfo?.holidays,new Date(now),liveInfo?.timezone)?.open },
     campaign: offerToCampaign(offers, (h) => router.push(h as never),now),
     need: !!need,
+    hello: hello(new Date(now), auth.user.displayName),
     headline: homeHeadline({ model: car ? car.model : null, eventKicker: live?.kicker ?? null, needTitle: need?.title ?? null }, t),
     book: bookService ? { label: bookLabel(bookService.name, bookService.category, servicePriceText(bookService, pricingVehicle.category, vehiclePrices)), onPress: () => router.push(`/(tabs)/book/${bookService.id}`) } : null,
     care: careRings(carJobs, Object.fromEntries(catalogue.map((x) => [x.id, { id: x.id, name: x.name, category: x.category }])), warranties),

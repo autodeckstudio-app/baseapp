@@ -38,7 +38,7 @@ export function PaintDemo({ paint, only, onSee }: { paint: CarPaint; only?: Demo
   return <View testID="paint-demo" style={{ borderRadius: 16, overflow: "hidden", backgroundColor: stage.night }}>
     {Platform.OS === "web" && !still ? <View style={{ height: 172 }}>
       {createElement("canvas", { key: String(calm), ref: canvas, role: "img", "aria-label": `${WORDS[mode].before} Left is bare paint, right is ${w.half.toLowerCase()}`, style: { display: "block", width: "100%", height: 172, cursor: "pointer", touchAction: "manipulation" } })}
-      <View pointerEvents="none" style={{ position: "absolute", top: 10, left: 0, right: 0, flexDirection: "row" }}>{["Bare paint", w.half].map((x) => <Text key={x} style={{ flex: 1, textAlign: "center", fontSize: 12, lineHeight: 16, fontWeight: "500", color: stage.onNight, textShadowColor: stage.deep, textShadowRadius: 6 }}>{x}</Text>)}</View>
+      <View pointerEvents="none" style={{ position: "absolute", top: 10, left: 0, right: 0, flexDirection: "row" }}>{["Bare paint", w.half].map((x) => <Text key={x} style={{ flex: 1, textAlign: "center", fontSize: 12, lineHeight: 16, fontWeight: "500", color: stage.onPicture, textShadowColor: stage.deep, textShadowRadius: 6 }}>{x}</Text>)}</View>
     </View> : null}
     <View style={{ padding: 16, paddingBottom: 8, gap: 8 }}>
       {only ? null : <View accessibilityRole="tablist" accessibilityLabel="What to try" style={{ flexDirection: "row", borderRadius: 22, padding: 4, backgroundColor: stage.chip }}>{(["water", "stones"] as const).map((m) => {

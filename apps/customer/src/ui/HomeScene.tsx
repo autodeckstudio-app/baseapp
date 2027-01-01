@@ -18,7 +18,7 @@ import { NavIcon, type NavIconName } from "./NavIcon";
 import { StudioFooterMockup } from "./StudioFooterMockup";
 import { MoreLine, Panel, PanelRow, Section, panelBox } from "./floor";
 import { besideCar } from "../lib/my-cars";
-import { Scene, StageWords } from "./stage";
+import { Scene, StageCard, StageWords } from "./stage";
 import { AtPlace, useWorld } from "./use-world";
 import { useWorldCar } from "./car-cut";
 import { PLACES } from "../lib/world-space";
@@ -36,20 +36,20 @@ export function HomeStageScene({ p, gutter }: { p: HomeViewProps; gutter: number
   const go = p.onSelectCar ? besideCar(p.cars, car?.id, p.onSelectCar) : undefined;
   useWorld({ spot: "home", park: "stage", dim: 0, light: s.picture === "dark" ? 0.55 : s.picture === "covered" ? 0.35 : 1 });
   useWorldCar(car?.look ?? null, car?.cut);
+  const lead = { testID: "home-headline", title: s.title, sub: s.sub, main: action(s.main, "home-main"), other: action(s.other, "home-other") };
   return <Scene testID="home-scene" kind="show" gutter={gutter} onSide={go}
     bar={<AppBarView onBell={p.onBell} onBag={p.onStore} unread={p.unread} />}
     over={<>
-      {car ? <Pressable testID="home-car-hero" accessibilityRole="button" accessibilityLabel={`Open ${car.title}`} onPress={() => p.onCar(car)} style={{ position: "absolute", left: "12%", right: "12%", top: "42%", height: "28%" }} /> : null}
+      {car ? <Pressable testID="home-car-hero" accessibilityRole="button" accessibilityLabel={`Open ${car.title}`} onPress={() => p.onCar(car)} style={{ position: "absolute", left: "12%", right: "12%", top: "40%", height: "36%" }} /> : null}
       {p.onStore ? <Place at={PLACES.store} name="Store" onPress={p.onStore} /> : null}
       <Place at={PLACES.club} name="Club" onPress={p.onMembership} />
-    </>}>
-    {car && go ? <Pressable testID="home-next-car" accessibilityRole="button" accessibilityLabel={`${car.title}, car ${at + 1} of ${p.cars.length}. Show the next car`} onPress={() => go(1)} style={{ alignSelf: "flex-start", minHeight: 44, justifyContent: "center" }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-        <Text numberOfLines={1} style={{ fontSize: 14, fontWeight: "600", color: stage.softOnNight }}>{car.title}</Text>
-        <View style={{ flexDirection: "row", gap: 4 }}>{p.cars.map((c, n) => <View key={c.id} style={{ width: n === at ? 14 : 5, height: 5, borderRadius: 3, backgroundColor: n === at ? stage.onNight : stage.chipEdge }} />)}</View>
-      </View>
+    </>}
+    card={car ? <StageCard {...lead} /> : null}>
+    {p.hello ? <Text testID="home-hello" numberOfLines={1} style={{ fontSize: 14, lineHeight: 20, color: stage.softOnNight }}>{p.hello}</Text> : null}
+    {car ? <StageWords testID="home-car-name" title={car.title} /> : <StageWords {...lead} />}
+    {car && go ? <Pressable testID="home-next-car" accessibilityRole="button" accessibilityLabel={`${car.title}, car ${at + 1} of ${p.cars.length}. Show the next car`} onPress={() => go(1)} style={{ alignSelf: "flex-start", minWidth: 44, minHeight: 32, justifyContent: "center" }}>
+      <View style={{ flexDirection: "row", gap: 4 }}>{p.cars.map((c, n) => <View key={c.id} style={{ width: n === at ? 16 : 4, height: 4, borderRadius: 2, backgroundColor: n === at ? stage.onNight : stage.chipEdge }} />)}</View>
     </Pressable> : null}
-    <StageWords testID="home-headline" title={s.title} sub={s.sub} main={action(s.main, "home-main")} other={action(s.other, "home-other")} />
   </Scene>;
 }
 

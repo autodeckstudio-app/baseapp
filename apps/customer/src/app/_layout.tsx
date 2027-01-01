@@ -10,7 +10,7 @@ import { View, Platform, Pressable } from "react-native";
 import { groundFor } from "../lib/ground";
 import { setSurfaceMode, glassSurface } from "../lib/glass";
 import { Stack } from "expo-router";
-import { stage } from "@autodeck/ui/tokens";
+import { worldHall } from "@autodeck/ui/tokens";
 import { StatusBar } from "expo-status-bar";
 import { httpsCallable } from "firebase/functions";
 import type { CarAddition } from "@autodeck/core";
@@ -98,12 +98,12 @@ function ThemedRoot() {
       bodyDoc.head.appendChild(st);
     }
     const meta = bodyDoc.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", stage.night);
+    if (meta) meta.setAttribute("content", worldHall.canvas);
   }, [name, GROUND_COLOR]);
   return (
     <View style={{ flex: 1, backgroundColor: GROUND_COLOR }}>
       <StudioWorld />
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
       {LOCAL_TEST_NOTICE ? (
         <View style={{ backgroundColor: "#FFF3D6", borderBottomWidth: 1, borderColor: "rgba(151,99,18,0.4)", paddingVertical: 4, paddingHorizontal: 16, alignItems: "center" }}>
           <T role="label" tone="primary" style={{ color: "#6B4A08", fontWeight: "600" }}>{LOCAL_TEST_NOTICE}</T>
@@ -126,7 +126,7 @@ function ThemedRoot() {
 
 export default function RootLayout() {
   return (
-    <ExperienceThemeProvider name="night">
+    <ExperienceThemeProvider name="light">
       <CustomerAuthProvider><ThemedRoot /></CustomerAuthProvider>
     </ExperienceThemeProvider>
   );

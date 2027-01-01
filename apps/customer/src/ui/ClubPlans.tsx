@@ -15,12 +15,12 @@ export function ClubPlans({ cols, picked, onPick, gutter = 16 }: { cols: Compare
       const on = c.id === picked;
       return <Pressable key={c.id} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${c.name}, ${rupees(c.price)} for ${MEMBERSHIP_DURATION_DAYS} days`} onPress={() => onPick(c.id)} style={({ pressed }) => ({ width: 200, height: 118, borderRadius: 16, padding: 16, justifyContent: "space-between", borderWidth: 2, borderColor: on ? stage.ember : "transparent", ...(web ? ({ backgroundImage: METAL[Math.min(i, 2)], backgroundOrigin: "border-box" } as ViewStyle) : { backgroundColor: stage.night }), opacity: pressed ? 0.85 : 1 })}>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-          <Text numberOfLines={1} style={{ ...stageHeading, flexShrink: 1, fontSize: 16, lineHeight: 20, color: stage.onNight } as never}>{c.name}</Text>
-          {c.current || c.best ? <Text style={{ fontSize: 12, lineHeight: 16, color: stage.onNight }}>{c.current ? "Your plan" : "Best rate"}</Text> : null}
+          <Text numberOfLines={1} style={{ ...stageHeading, flexShrink: 1, fontSize: 16, lineHeight: 20, color: stage.onPicture } as never}>{c.name}</Text>
+          {c.current || c.best ? <Text style={{ fontSize: 12, lineHeight: 16, color: stage.onPicture }}>{c.current ? "Your plan" : "Best rate"}</Text> : null}
         </View>
         <View style={{ gap: 0 }}>
-          <Text style={{ fontSize: 14, lineHeight: 20, color: stage.onNight }}>{`${c.washes} washes`}</Text>
-          <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: "600", color: stage.onNight }}>{`${rupees(c.price)} for ${MEMBERSHIP_DURATION_DAYS} days`}</Text>
+          <Text style={{ fontSize: 14, lineHeight: 20, color: stage.onPicture }}>{`${c.washes} washes`}</Text>
+          <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: "600", color: stage.onPicture }}>{`${rupees(c.price)} for ${MEMBERSHIP_DURATION_DAYS} days`}</Text>
         </View>
       </Pressable>;
     })}

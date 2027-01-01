@@ -31,7 +31,9 @@ describe("the studio hall on a phone", () => {
   });
   it("the light follows the hour that was picked and the level a page asks for", () => {
     expect([hourOf("09:30"), hourOf("14:00"), hourOf("18:00")]).toEqual(["morning", "midday", "evening"]);
-    expect(lightsFor("home", 1)[1]).toBeGreaterThan(lightsFor("home", 0.4)[1]); expect(lightsFor("home", 0.4)[1]).toBeGreaterThan(lightsFor("home", 0)[1]);
+    expect(lightsFor("home", 1)[0]).toBeGreaterThan(lightsFor("home", 0.4)[0]); expect(lightsFor("home", 0.4)[0]).toBeGreaterThan(lightsFor("home", 0)[0]);
+    // It is a bright place: even the softest light leaves it day.
+    expect(lightsFor("home", 0)[0]).toBeGreaterThan(0.6);
   });
   it("travel arrives without swinging past", () => {
     const g = new Glide(0, 0, 0.5); g.to = 10;

@@ -10,7 +10,7 @@ import { sweepCar } from "../lib/world-state";
 import { useWorldCar, type CarCut } from "./car-cut";
 import { Tube } from "./floor";
 import { useWorld } from "./use-world";
-import { Scene, StageWords, type StageAction } from "./stage";
+import { Scene, StageCard, StageWords, type StageAction } from "./stage";
 
 const web = Platform.OS === "web";
 /** The light the ready car waits in. */
@@ -52,13 +52,15 @@ export function VisitScene({ picture, look, cut, gutter, bar, title, sub, main, 
   const inBay = picture === "live" || (picture === "booked" && !!done);
   useWorld({ spot: inBay ? "bay" : "home", park: inBay ? "bay" : "stage", dim: 0, reached: picture === "live" ? reached : 0, light: picture === "covered" ? WAITING : picture === "lit" || inBay ? 1 : 0.55 });
   useWorldCar(look, cut);
-  return <Scene testID={testID ?? "visit-scene"} kind="show" gutter={gutter} bar={bar} over={cover}>
-    <StageWords title={title} sub={sub} main={main} other={other} big={!!big} done={!!done}>
-      {picture === "live" && step !== undefined ? <View accessible accessibilityRole="progressbar" accessibilityLabel={`Step ${Math.max(step + 1, 0)} of ${VISIT_STEPS.length}, ${VISIT_STEPS[step] ?? "Not here yet"}`} style={{ marginTop: 16 }}>
+  const live = picture === "live" && step !== undefined;
+  const card = main || other || live || children ? <StageCard sub={sub} main={main} other={other}>
+      {live ? <View accessible accessibilityRole="progressbar" accessibilityLabel={`Step ${Math.max(step + 1, 0)} of ${VISIT_STEPS.length}, ${VISIT_STEPS[step] ?? "Not here yet"}`}>
         <Tube value={reached} onNight />
         <VisitSteps step={step} />
       </View> : null}
       {children}
-    </StageWords>
+    </StageCard> : null;
+  return <Scene testID={testID ?? "visit-scene"} kind="show" gutter={gutter} bar={bar} over={cover} card={card}>
+    <StageWords title={title} sub={card ? null : sub} big={!!big} done={!!done} />
   </Scene>;
 }

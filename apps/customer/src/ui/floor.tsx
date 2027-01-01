@@ -2,7 +2,7 @@
 // a section with a bold name, a panel with rows, the light tube, the material tiles and the dark ticket.
 import { createElement, type ReactNode } from "react";
 import { Platform, Pressable, Text, View, type ViewStyle } from "react-native";
-import { stage, stageArt, stageHeading } from "@autodeck/ui/tokens";
+import { stage, stageArt, stageHeading, worldHall } from "@autodeck/ui/tokens";
 import { L } from "../lib/i18n";
 import { FloatingObject, type FloatingObjectName } from "./FloatingObject";
 import { part, useRows } from "./touches";
@@ -15,7 +15,7 @@ const shadow = (css: string): ViewStyle => (web ? ({ boxShadow: css } as ViewSty
 
 /** Where the panes of a page stand, over the dimmed hall. */
 export function Floor({ children, gutter, gap = 24, bottom }: { children: ReactNode; gutter: number; gap?: number; bottom: number }) {
-  return <View testID="floor" style={{ flexGrow: 1, zIndex: 3, ...(web ? ({ backgroundImage: "linear-gradient(rgba(12,13,16,.55), rgba(12,13,16,.8) 160px)" } as object) : {}) }}>
+  return <View testID="floor" style={{ flexGrow: 1, zIndex: 3, ...(web ? ({ backgroundImage: `linear-gradient(rgba(230,236,244,0), rgba(230,236,244,.8) 24px, ${worldHall.canvas} 56px)` } as object) : {}) }}>
     <View {...part("floor")} style={{ width: "100%", maxWidth: 600, alignSelf: "center", paddingHorizontal: gutter, paddingTop: 8, paddingBottom: (web ? `calc(${bottom}px + env(safe-area-inset-bottom))` : bottom) as unknown as number, gap }}>{children}</View>
   </View>;
 }
@@ -88,7 +88,7 @@ export function Ticket({ line, code, children }: { line: string; code?: string |
 export type Material = "water" | "lacquer" | "foam" | "steel" | "film";
 /** One kind of care, shown as the material it is about. */
 export function MaterialTile({ material, object, name, line, wide, onPress, label }: { material: Material; object: FloatingObjectName; name: string; line: string; wide?: boolean; onPress: () => void; label?: string }) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={label ?? name} onPress={onPress} style={({ pressed }) => ({ flex: 1, minWidth: 0, height: wide ? 76 : 88, borderRadius: 14, overflow: "hidden", padding: 8, justifyContent: "flex-end", ...(web ? ({ background: stageArt[material], boxShadow: stageArt.tileEdge } as ViewStyle) : { backgroundColor: stage.night }), transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+  return <Pressable accessibilityRole="button" accessibilityLabel={label ?? name} onPress={onPress} style={({ pressed }) => ({ flex: 1, minWidth: 0, height: wide ? 76 : 88, borderRadius: 14, overflow: "hidden", padding: 8, justifyContent: "flex-end", ...(web ? ({ background: stageArt[material], boxShadow: stageArt.tileEdge } as ViewStyle) : { backgroundColor: stage.deep }), transform: [{ scale: pressed ? 0.97 : 1 }] })}>
     <View pointerEvents="none" style={{ position: "absolute", right: -2, top: -2 }}><FloatingObject name={object} size={54} /></View>
     <Text numberOfLines={1} style={{ fontSize: 14, lineHeight: 20, fontWeight: "600", color: stage.onNight }}><L>{name}</L></Text>
     <Text numberOfLines={1} style={{ fontSize: 12, lineHeight: 16, color: stage.softOnNight }}>{line}</Text>

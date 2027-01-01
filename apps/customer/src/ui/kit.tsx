@@ -218,14 +218,14 @@ export function Screen({
   const appBarRow = bar ? <AppBar onBack={bar.back} trailing={barTrailing} /> : null;
   const floor = <Floor gutter={gutter} bottom={bottomClearance} gap={tab ? metrics.tabGap : metrics.sectionGap}>{children}</Floor>;
   // The open part scrolls away with the page; the hall behind it dims and lifts (lib/world-state.ts).
-  const content = <>{top ? null : scene ? scene({ bar: appBarRow, gutter }) : <NightBand><StageHead gutter={gutter} bar={appBarRow}>{header}</StageHead></NightBand>}{floor}</>;
+  const content = <>{top ? null : scene ? scene({ bar: appBarRow, gutter }) : <StageHead gutter={gutter} bar={appBarRow}>{header}</StageHead>}{floor}</>;
   if (!focused) return null;
   return (
     <FreshPage.Provider value={fresh}><Ambient>
       <View ref={page} testID="screen-safe-area" {...mark("page")} style={{flex:1,paddingTop:safeTop}}>
       {sheet ? <Pressable accessible={false} tabIndex={-1} aria-hidden onPress={bar?.back} {...mv("peek")} /> : null}
       <View testID={sheet ? "glass-sheet" : undefined} style={sheet ? { flex: 1, width: "100%", maxWidth: 632, alignSelf: "center", borderTopLeftRadius: 24, borderTopRightRadius: 24, overflow: "hidden", ...glassPane(true), borderBottomWidth: 0 } : { flex: 1 }}>
-      {top ? <NightBand><StageHead gutter={gutter} bar={appBarRow} pinned><View style={{ gap: space.gap }}>{header}{top}</View></StageHead></NightBand> : null}
+      {top ? <StageHead gutter={gutter} bar={appBarRow} pinned><View style={{ gap: space.gap }}>{header}{top}</View></StageHead> : null}
       {scroll ? <ScrollView {...(tab ? mark("pull") : {})} style={viewportBottomInset?{marginBottom:viewportBottomInset}:undefined} showsVerticalScrollIndicator={false} testID="screen-scroll" ref={scrollRef} scrollEventThrottle={16} onLayout={restoreOffset} onContentSizeChange={restoreOffset} onScrollBeginDrag={cancelRestore} onTouchStart={cancelRestore} {...(Platform.OS==='web'?{onWheel:cancelRestore}:{})} onScroll={(e) => {if(!scrollActive.current)return;const y=e.nativeEvent.contentOffset.y;const target=offsets.current.get(scrollIdentity)??0;if(restorePending.current){if(Math.abs(y-target)>1)return;restorePending.current=false;}offsets.current.set(scrollIdentity,y);pageScrolled(y)}} contentContainerStyle={{ flexGrow: 1 }}><ScreenScrollCheckpointContext.Provider value={checkpoint}><ScreenScrollContext.Provider value={()=>{restorePending.current=false;offsets.current.set(scrollIdentity,0);scrollRef.current?.scrollTo({y:0,animated:true})}}>{content}</ScreenScrollContext.Provider></ScreenScrollCheckpointContext.Provider></ScrollView> : content}
       {focused ? dock : null}
       </View></View>
@@ -233,10 +233,6 @@ export function Screen({
   );
 }
 
-/** Anything placed on the dark studio takes the light-on-dark colours by itself. */
-export function NightBand({ children }: { children: ReactNode }) {
-  return <ExperienceThemeProvider name="night">{children}</ExperienceThemeProvider>;
-}
 
 /** A list or a few lines sit straight on the page: rows and hairlines, no box (owner, 23 Dec 2026).
  *  `inset` is the one light card, for a form or something that needs setting apart. */

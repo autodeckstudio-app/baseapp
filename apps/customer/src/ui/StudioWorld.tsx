@@ -7,12 +7,13 @@ import { reducedMotion } from "@autodeck/ui/web";
 import { useAuth } from "../hooks/useAuth";
 import { WORLD_CSS } from "../lib/world-style";
 import { forgetCar, hasCar, joinWorld, lastCar, showCar } from "../lib/world-state";
+import { needsStill } from "../lib/world-pace";
 import { watchTouches } from "../lib/page-move";
 
 const web = Platform.OS === "web";
 const SEEN = "autodeck.world.seen";
 type Phone = Navigator & { connection?: { saveData?: boolean }; deviceMemory?: number };
-const weak = () => { const n = navigator as Phone; return reducedMotion() || n.connection?.saveData === true || (n.deviceMemory ?? 4) < 2; };
+const weak = () => { const n = navigator as Phone; return needsStill() || reducedMotion() || n.connection?.saveData === true || (n.deviceMemory ?? 4) < 2; };
 const wait = (ms: number) => new Promise<void>((ok) => { setTimeout(ok, ms); });
 
 function addStyle(): void {

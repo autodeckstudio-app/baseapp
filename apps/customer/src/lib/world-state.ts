@@ -6,7 +6,7 @@ type Wish = { rank: number; scene: Partial<Scene> };
 const wishes = new Map<symbol, Wish>();
 let world: World | null = null, queued = false, car: string | null = null, side: 1 | -1 | 0 = 0, sideAt = 0, scrolled = 0;
 let ahead: Partial<Scene> | null = null;
-const REST: Scene = { spot: "quiet", park: "stage", light: 1, hour: null, reached: 0, dim: 0.5 };
+const REST: Scene = { spot: "quiet", park: "stage", light: 1, hour: null, reached: 0, dim: 0.82 };
 const CAR_KEY = "autodeck.world.car";
 type Box = { getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem(k: string): void };
 const box = (): Box | null => { try { return (globalThis as { localStorage?: Box }).localStorage ?? null; } catch { return null; } };

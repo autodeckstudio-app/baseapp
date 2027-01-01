@@ -1,6 +1,6 @@
 import { useLang } from "../lib/i18n";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-// Customer tab bar: icons only on dark glass, the AD mark in the centre, a small light over the open tab.
+// Customer tab bar: icons only on white glass, the AD mark in the centre, a small light over the open tab.
 // The open tab's icon fills in as the light slides over it.
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Platform, Pressable, View } from "react-native";
@@ -9,6 +9,7 @@ import { Monogram, NAV_BAR, NavLamp, emitTabPressed, navGlass } from "@autodeck/
 import { navCovered, onNavCovered } from "../lib/nav-scroll";
 import { headFor } from "../lib/world-state";
 import type { Spot } from "../lib/world-space";
+import { stage } from "@autodeck/ui/tokens";
 import { mv } from "./touches";
 
 const SPOT: Record<string, Spot> = { index: "home", catalogue: "service", garage: "cars", bookings: "quiet", profile: "quiet" };
@@ -39,7 +40,7 @@ export function RaisedTabBar({ state, descriptors, navigation, icons }: Props) {
     >
       <View style={{ width: "100%", maxWidth: 360 }}>
       <View style={{ flexDirection: "row", alignItems: "center", width: "100%", paddingHorizontal: NAV_BAR.side, ...navGlass(true) }}>
-        <NavLamp index={visible.findIndex((r) => r.key === activeKey)} count={visible.length} dark />
+        <NavLamp index={visible.findIndex((r) => r.key === activeKey)} count={visible.length} dark={false} beam={false} />
         {visible.map((route) => {
           const focused = activeKey === route.key;
           const label = word(descriptors[route.key]?.options.title ?? route.name);
@@ -61,13 +62,13 @@ export function RaisedTabBar({ state, descriptors, navigation, icons }: Props) {
             >
               {route.name === "index" ? (
                 // AD monogram with no circle; a subtle orange glow appears only while Home is selected.
-                <View style={[{ width: 48, height: 32, alignItems: "center", justifyContent: "center" }, focused && Platform.OS === "web" ? ({ filter: "drop-shadow(0 0 10px rgba(236,134,56,0.6))" } as object) : null, focused && Platform.OS !== "web" ? { shadowColor: "#EC8638", shadowOpacity: 0.6, shadowRadius: 10, shadowOffset: { width: 0, height: 0 } } : null]}>
-                  <Monogram />
+                <View style={[{ width: 48, height: 32, alignItems: "center", justifyContent: "center" }, focused && Platform.OS === "web" ? ({ filter: "none" } as object) : null, focused && Platform.OS !== "web" ? { shadowColor: "#EC8638", shadowOpacity: 0.6, shadowRadius: 10, shadowOffset: { width: 0, height: 0 } } : null]}>
+                  <Monogram ink={stage.onNight} />
                 </View>
               ) : (
               <View style={{ width: 48, height: 32, borderRadius: 9999, alignItems: "center", justifyContent: "center" }}>
-                <View {...mv("fade")} style={{ opacity: focused ? 0 : 1 }}><NavIcon name={icons[route.name] ?? "services"} color="rgba(255,255,255,0.75)" size={24} cut="#16181C" /></View>
-                <View {...mv("fade")} style={{ position: "absolute", opacity: focused ? 1 : 0, transform: [{ scale: focused ? 1 : 0.7 }] }}><NavIcon name={icons[route.name] ?? "services"} color="#FFFFFF" size={24} filled cut="#16181C" /></View>
+                <View {...mv("fade")} style={{ opacity: focused ? 0 : 1 }}><NavIcon name={icons[route.name] ?? "services"} color={stage.dimOnNight} size={24} cut={stage.night} /></View>
+                <View {...mv("fade")} style={{ position: "absolute", opacity: focused ? 1 : 0, transform: [{ scale: focused ? 1 : 0.7 }] }}><NavIcon name={icons[route.name] ?? "services"} color={stage.onNight} size={24} filled cut={stage.night} /></View>
               </View>
               )}
             </Pressable>

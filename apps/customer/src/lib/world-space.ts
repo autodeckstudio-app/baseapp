@@ -7,47 +7,47 @@ export type Spot = "home" | "service" | "paint" | "glass" | "wheel" | "book" | "
 export type Pose = { x: number; y: number; z: number; /** Turned to the right, radians. */ turn: number; /** Where eye height sits on the screen, 0 top to 1 bottom. */ eye: number };
 const pose = (x: number, y: number, z: number, eye: number, turn = 0): Pose => ({ x, y, z, turn, eye });
 export const POSES: Record<Spot, Pose> = {
-  home: pose(0, -8.3, 1.3, 0.36),
-  service: pose(0.1, -7.5, 1.15, 0.27),
-  paint: pose(-1.1, -7.5, 0.95, 0.27, 0.146),
-  glass: pose(0.15, -5.7, 1.35, 0.27),
-  wheel: pose(0.1, -5.5, 0.75, 0.25),
-  book: pose(0, -11.4, 1.5, 0.13),
-  bay: pose(11, -8.3, 1.3, 0.34),
-  club: pose(3.95, 3.7, 1.5, 0.36),
-  cars: pose(0, -8.1, 1.05, 0.33),
-  store: pose(-3.95, 4.3, 1.8, 0.36),
-  quiet: pose(0, -9.4, 1.9, 0.24),
-  gate: pose(0, -4.6, 1.5, 0.42),
+  home: pose(0, -10.8, 1.3, 0.38),
+  service: pose(0.1, -10.8, 1.2, 0.33),
+  paint: pose(-1.3, -10.2, 1, 0.33, 0.13),
+  glass: pose(0.2, -10, 1.35, 0.33),
+  wheel: pose(0.5, -9.8, 0.8, 0.33),
+  book: pose(0, -13.4, 1.5, 0.15),
+  bay: pose(11, -11, 1.3, 0.31),
+  club: pose(3.95, 1, 1.5, 0.35),
+  cars: pose(-0.5, -10.4, 1.1, 0.37, 0.05),
+  store: pose(-3.95, 1.4, 1.8, 0.35),
+  quiet: pose(0, -12.6, 1.9, 0.2),
+  gate: pose(0, -7.5, 1.5, 0.4),
 };
 export type Parking = "stage" | "bay";
 export const PARKING: Record<Parking, readonly [number, number]> = { stage: [0, 0], bay: [11, 0] };
 /** What a customer can touch in the hall, at the height of its name. */
 export const PLACES = { store: [-3.95, 10, 5.5], club: [3.95, 10, 5.5], door: [0, 10, 2.1] } as const;
 
-/** How bright each group of lights is: rings, stage, bay, store, lounge, door. */
+/** How bright each group of lights is: daylight, lamps under the roof, bay, store, lounge, door. Daylight hardly changes: only the place we stand at lights up. */
 export type Lights = readonly [number, number, number, number, number, number];
 const LIGHTS: Record<Spot, Lights> = {
-  home: [0.8, 1, 0.25, 0.85, 0.85, 0],
-  service: [0.45, 1.25, 0.1, 0.45, 0.45, 0],
-  paint: [0.3, 1.35, 0.1, 0.35, 0.35, 0],
-  glass: [0.55, 1.1, 0.1, 0.45, 0.45, 0],
-  wheel: [0.35, 1.3, 0.1, 0.4, 0.4, 0],
-  book: [0.7, 0.9, 0.3, 0.6, 0.6, 0],
-  bay: [0.3, 0.3, 1, 0.5, 0.2, 0],
-  club: [0.3, 0.3, 0, 0.3, 1.15, 0],
-  cars: [1, 1, 0.1, 0.5, 0.5, 0],
-  store: [0.3, 0.3, 0, 1.1, 0.3, 0],
-  quiet: [0.5, 0.5, 0.2, 0.5, 0.5, 0],
-  gate: [0.9, 0.6, 0.1, 0.5, 0.5, 0.6],
+  home: [1, 0.5, 0.5, 0.6, 0.6, 0],
+  service: [1.04, 0.4, 0.3, 0.45, 0.45, 0],
+  paint: [1.08, 0.35, 0.3, 0.4, 0.4, 0],
+  glass: [1.04, 0.4, 0.3, 0.45, 0.45, 0],
+  wheel: [1.04, 0.4, 0.3, 0.45, 0.45, 0],
+  book: [1, 0.5, 0.4, 0.5, 0.5, 0],
+  bay: [0.9, 0.4, 1, 0.4, 0.4, 0],
+  club: [0.85, 0.8, 0, 0.4, 1.1, 0],
+  cars: [1.02, 0.5, 0.3, 0.5, 0.5, 0],
+  store: [0.85, 0.8, 0, 1.1, 0.4, 0],
+  quiet: [1, 0.4, 0.3, 0.45, 0.45, 0],
+  gate: [1, 0.5, 0.3, 0.5, 0.5, 0.4],
 };
 /** The hour the customer picked changes the light: cool morning, clear midday, amber evening. */
 export type Hour = "morning" | "midday" | "evening";
 export const hourOf = (time: string): Hour => { const h = Number(time.slice(0, 2)); return h < 12 ? "morning" : h < 17 ? "midday" : "evening"; };
-const COOL = [0.8, 0.92, 1.1] as const, CLEAR = [0.9, 0.96, 1.02] as const, AMBER = [1.12, 0.74, 0.44] as const;
+const COOL = [0.93, 1, 1.08] as const, CLEAR = [1.03, 1, 0.96] as const, AMBER = [1.14, 0.9, 0.7] as const;
 export const ringTint = (hour: Hour | null): readonly [number, number, number] => (hour === "morning" ? COOL : hour === "evening" ? AMBER : CLEAR);
-const OFF: Lights = [0.05, 0.03, 0.05, 0.12, 0.12, 0];
-/** `level` 0 is the hall at night, 1 its full light. */
+const OFF: Lights = [0.72, 0.9, 0.7, 0.9, 0.9, 0];
+/** `level` 0 is the soft light before opening, with the lamps on, 1 is full daylight. */
 export const lightsFor = (spot: Spot, level = 1): Lights => { const on = LIGHTS[spot]; return OFF.map((o, i) => o + ((on[i] ?? 0) - o) * level) as unknown as Lights; };
 
 /** Half the width the camera sees, one metre away. A phone held upright sees the car from edge to edge; wider screens see more hall, never a bigger car. */
