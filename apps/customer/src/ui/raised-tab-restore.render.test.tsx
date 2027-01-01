@@ -6,10 +6,12 @@ vi.mock("../lib/i18n", () => ({ useLang: () => ({ t: (s: string) => s }) }));
 vi.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({ bottom: 0 }) }));
 vi.mock("react-native", () => ({
   Platform: { OS: "web" },
+  Text: (p: any) => React.createElement("text", p),
   View: (p: any) => React.createElement("view", p),
   Pressable: (p: any) => React.createElement("pressable", p),
 }));
 vi.mock("@autodeck/ui/native", () => ({
+  useReduceTransparency: () => false,
   Monogram: () => null, NAV_BAR: { side: 8 }, NavLamp: () => null,
   emitTabPressed: h.emitTabPressed, navGlass: () => ({}),
 }));
