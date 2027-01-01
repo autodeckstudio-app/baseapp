@@ -1,3 +1,4 @@
+import { GarageArt } from "../GarageArt";
 // The few pieces every Services page is made of: the scene with its area names, the pick card, a product row's small
 // picture, the switch for an extra and the three steps.
 import { createElement, useEffect, useState, type ReactNode } from "react";
@@ -39,7 +40,7 @@ export function AreaTabs<K extends string>({ areas, value, onChange }: { areas: 
       const on = a.key === value;
       return <Pressable key={a.key} {...here(on)} accessibilityRole="tab" accessibilityLabel={a.name} accessibilityState={{ selected: on }} hitSlop={{ left: 5, right: 5 }} onPress={() => onChange(a.key)} style={{ minHeight: 44, justifyContent: "center" }}>
         <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: on ? "600" : "500", color: on ? stage.onNight : stage.softOnNight }}>{a.name}</Text>
-        {on ? <View style={{ position: "absolute", left: 0, right: 0, bottom: 6, height: 2, borderRadius: 2, backgroundColor: stage.onNight, ...css({ boxShadow: `0 0 10px 3px ${stage.ember}` }) }} /> : null}
+        {on ? <View style={{ position: "absolute", left: 0, right: 0, bottom: 6, height: 3, borderRadius: 2, backgroundColor: stage.ember, ...css({ boxShadow: `0 0 10px 3px ${stage.ember}` }) }} /> : null}
       </Pressable>;
     })}
   </View>;
@@ -57,8 +58,8 @@ export function PaintDots({ value, onChange }: { value: CarPaint; onChange: (p: 
 /** The one we would choose, on the material it is about. */
 export function PickCard({ material, object, kicker, name, line, price, note, action, onPress, testID }: { material: Material; object: FloatingObjectName; kicker?: string | null; name: string; line: string; price: string | null; note?: string | null; action: string; onPress: () => void; testID?: string }) {
   return <View testID={testID} style={{ borderRadius: 18, overflow: "hidden", minHeight: 124, padding: 16, paddingBottom: 8, backgroundColor: stage.night, ...css({ background: stageArt[material], boxShadow: stageArt.tileEdge }) }}>
-    <View pointerEvents="none" style={{ position: "absolute", right: 8, top: 4 }}><FloatingObject name={object} size={66} /></View>
-    <View style={{ paddingRight: 72 }}>
+    <View pointerEvents="none" style={{ position: "absolute", right: 8, top: 8, width: 80 }}><GarageArt material={material} object={object} size={64} /></View>
+    <View style={{ paddingRight: 80 }}>
       {kicker ? <Text numberOfLines={1} style={{ fontSize: 12, lineHeight: 16, color: stage.softOnNight }}>{kicker}</Text> : null}
       <Text accessibilityRole="header" numberOfLines={2} style={{ marginTop: 0, fontSize: 16, lineHeight: 20, fontWeight: "600", letterSpacing: -0.1, color: stage.onNight }}>{name}</Text>
       <Text numberOfLines={2} style={{ marginTop: 0, fontSize: 14, lineHeight: 20, color: stage.softOnNight }}>{line}</Text>
@@ -147,7 +148,7 @@ export function Folds({ items, testID }: { items: ReadonlyArray<{ title: string;
 export function Chips({ label, options, value, onChange }: { label: string; options: readonly string[]; value: string; onChange: (v: string) => void }) {
   return <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="radiogroup" accessibilityLabel={label} contentContainerStyle={{ gap: 8 }} style={{ marginVertical: -4 }}>
     {options.map((o) => { const on = o === value; return <Pressable key={o} accessibilityRole="radio" accessibilityLabel={o} aria-checked={on} accessibilityState={{ checked: on }} onPress={() => onChange(o)} style={{ minHeight: 44, justifyContent: "center" }}>
-      <View style={{ height: 40, justifyContent: "center", paddingHorizontal: 16, borderRadius: 18, backgroundColor: on ? stage.ink : stage.panel }}><Text style={{ fontSize: 14, fontWeight: "500", color: on ? stage.onNight : stage.ink }}>{o}</Text></View>
+      <View style={{ height: 40, justifyContent: "center", paddingHorizontal: 16, borderRadius: 18, backgroundColor: on ? stage.ember : stage.panel }}><Text style={{ fontSize: 14, fontWeight: "500", color: on ? stage.black : stage.ink }}>{o}</Text></View>
     </Pressable>; })}
   </ScrollView>;
 }

@@ -1,3 +1,4 @@
+import {stage} from '@autodeck/ui/tokens';
 import React from 'react';
 import {it,expect,vi} from 'vitest';
 import {act,create} from 'react-test-renderer';
@@ -9,10 +10,10 @@ import {Ring} from './touches';
 for(const mode of ['light','night'])it(`${mode} busy primary action keeps a contrasting spinner and remains disabled`,async()=>{
  h.name=mode;const onPress=vi.fn();let tree:any;
  await act(async()=>{tree=create(<Button label="Pay sample total" busy onPress={onPress}/>)});
- expect(tree.root.findByType(Ring).props.color).toBe(mode==='light'?'#ffffff':'#202831');
+ expect(tree.root.findByType(Ring).props.color).toBe(stage.black);
  const button=tree.root.findByType(Pressable);expect(button.props.disabled).toBe(true);
- const style=StyleSheet.flatten(button.props.style({pressed:false}));// Compact hairline direction (19 Nov user pick): small ink primary.
- expect(style.backgroundColor).toBe(mode==='light'?'#16181C':'#ecf1f7');
+ const style=StyleSheet.flatten(button.props.style({pressed:false}));
+ expect(style.backgroundColor).toBe(stage.ember);
  await act(async()=>tree.unmount());
 });
 it('plain row prices use themed data text instead of an unstyled native string',async()=>{

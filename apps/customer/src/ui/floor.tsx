@@ -23,8 +23,9 @@ export function Floor({ children, gutter, gap = 24, bottom, flat = false }: { ch
 export const panelBox: ViewStyle = { borderRadius: 16, backgroundColor: stage.panel, ...shadow(stageArt.panelEdge) };
 
 export function SectionName({ children, side }: { children: string; side?: ReactNode }) {
-  return <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-    <Text accessibilityRole="header" style={{ flexShrink: 1, fontSize: 16, lineHeight: 20, fontWeight: "600", letterSpacing: -0.1, color: stage.ink }}><L>{children}</L></Text>
+  return <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+    <View accessible={false} style={{ width: 4, height: 16, borderRadius: 1, transform: [{ skewX: "-18deg" }], backgroundColor: stage.ember }} />
+    <Text accessibilityRole="header" style={{ flex: 1, ...stageHeading, fontSize: 16, lineHeight: 24, color: stage.ink } as never}><L>{children}</L></Text>
     {side}
   </View>;
 }

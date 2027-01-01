@@ -2,10 +2,10 @@
 // stories, how the car is doing, services as materials, what protection does, the Club and the studio.
 // Every value comes from the screen's live reads; an empty source hides its section.
 import { useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { stage } from "@autodeck/ui/tokens";
 import { homeStage, type HomeAct, type HomeStep } from "../lib/home-stage";
-import { paintOf } from "../lib/car-shots";
+import { workShot, paintOf } from "../lib/car-shots";
 import type { HomeViewProps } from "./home-view";
 import { AppBarView } from "./AppBarView";
 import { CampaignSlot } from "./CampaignSlot";
@@ -18,7 +18,8 @@ import { NavIcon, type NavIconName } from "./NavIcon";
 import { StudioFooterMockup } from "./StudioFooterMockup";
 import { MoreLine, Panel, PanelRow, Section, panelBox } from "./floor";
 import { besideCar } from "../lib/my-cars";
-import { Scene, StageWords } from "./stage";
+import { Scene, ScenePhoto, StageWords } from "./stage";
+import { L } from "../lib/i18n";
 
 /** The scene on top. The page passes it to Screen, so it scrolls away under the floor. */
 export function HomeStageScene({ p, gutter }: { p: HomeViewProps; gutter: number }) {
@@ -45,8 +46,37 @@ export function HomeStageScene({ p, gutter }: { p: HomeViewProps; gutter: number
         <View style={{ flexDirection: "row", gap: 4 }}>{p.cars.map((c, n) => <View key={c.id} style={{ width: n === at ? 14 : 5, height: 5, borderRadius: 3, backgroundColor: n === at ? stage.onNight : stage.chipEdge }} />)}</View>
       </View>
     </Pressable> : null}
-    <StageWords testID="home-headline" title={s.title} sub={s.sub} main={action(s.main, "home-main")} other={action(s.other, "home-other")} />
+    <StageWords testID="home-headline" title={car && !event && !go && !p.need ? car.title : s.title} sub={s.sub ?? (car && !event && !go && !p.need ? car.colour ?? null : null)} main={action(s.main, "home-main")} other={action(s.other, "home-other")} />
   </Scene>;
+}
+
+const concerns = [
+  { label: "Dirty glass", shot: "glass", key: "washing", hint: "Wash & care" },
+  { label: "Dull paint", shot: "paint", key: "paint", hint: "Protection" },
+  { label: "Odd noise", shot: "wheel", key: "garage", hint: "Repair" },
+] as const;
+
+function QuickCare({ p }: { p: HomeViewProps }) {
+  const active = p.cars.find(c => c.id === p.activeCarId) ?? p.cars[0];
+  const { width, fontScale } = useWindowDimensions();
+  const stack = width < 350 || fontScale > 1.15;
+  return <View testID="home-start" style={{ flexDirection: stack ? "column" : "row", gap: 8 }}>
+    {concerns.map(c => (
+      <Pressable key={c.key} accessibilityRole="button" accessibilityLabel={c.label} accessibilityHint={c.hint}
+        onPress={() => p.onCategory(c.key)} style={({ pressed }) => ({
+          ...(stack ? {} : { flex: 1 }), minWidth: 0, minHeight: stack ? 72 : 96,
+          justifyContent: "flex-end", overflow: "hidden", backgroundColor: stage.panel, borderRadius: 16,
+          borderWidth: 1, borderColor: pressed ? stage.ember : stage.fieldEdge,
+        })}>
+        <ScenePhoto src={workShot(active?.look ?? "punch-blue", c.shot)} position="50% 50%" fade={false} />
+        <View pointerEvents="none" style={{ padding: 8, paddingTop: 16, ...(Platform.OS === "web"
+          ? { backgroundImage: "linear-gradient(transparent,rgba(6,8,11,.94) 55%)" } as object
+          : { backgroundColor: stage.night }) }}>
+          <Text style={{ textAlign: "center", fontSize: 14, lineHeight: 20, fontWeight: "600", color: stage.onNight }}><L>{c.label}</L></Text>
+        </View>
+      </Pressable>
+    ))}
+  </View>;
 }
 
 export function HomeScene({ p, gutter }: { p: HomeViewProps; gutter: number }) {
@@ -61,13 +91,7 @@ export function HomeScene({ p, gutter }: { p: HomeViewProps; gutter: number }) {
 
     {p.reminders.length ? <Panel testID="home-reminders">{p.reminders.slice(0, 2).map((r) => <PanelRow key={r.title} object={r.open ? "bookings" : r.tab === "protection" ? "ceramic" : "document"} title={r.title} sub={r.detail} word="See" tone={r.danger ? "danger" : undefined} onPress={r.open ?? (() => p.onReminders(r))} />)}</Panel> : null}
 
-    {noHistory ? <Section name="Start with what you notice" testID="home-start">
-      <Panel>
-        <PanelRow object="wash" title="It gets dirty quickly" word="Choose" onPress={() => p.onCategory("washing")} />
-        <PanelRow object="surface" title="The paint looks dull" word="Choose" onPress={() => p.onCategory("paint")} />
-        <PanelRow object="tools" title="It feels or sounds wrong" word="Choose" onPress={() => p.onCategory("garage")} />
-      </Panel>
-    </Section> : p.care?.length && !event ? <CareMeters testID="home-care" care={p.care} onPress={(k) => press[k]?.()} /> : null}
+    {noHistory ? <QuickCare p={p} /> : p.care?.length && !event ? <CareMeters testID="home-care" care={p.care} onPress={(k) => press[k]?.()} /> : null}
 
     <Section name="Services" testID="home-services" side={<MoreLine label="See all" spoken="Explore every service" onPress={p.onAllServices} />}>
       <ServiceMaterials services={p.services} onCategory={p.onCategory} />

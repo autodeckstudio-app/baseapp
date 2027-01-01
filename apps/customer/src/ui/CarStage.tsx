@@ -59,7 +59,7 @@ const TAGS = [
 ] as const;
 
 /** A name never climbs into the bar at the top of the page, which ends about 60 px down on the smallest phone. */
-const stemOf = (t: (typeof TAGS)[number], top: number) => (t.down ? t.stem : Math.max(12, Math.min(t.stem, Math.round(top * 4.8) - 88)));
+const stemOf = (t: (typeof TAGS)[number], top: number) => (t.down ? Math.min(t.stem, 24) : Math.max(12, Math.min(t.stem, Math.round(top * 3.2) - 84)));
 
 /** Parts of the car to press: each opens the care for that part. */
 export function CarTags({ look, on, onPart }: { look: CarLook; on: boolean; onPart: (category: string) => void }) {

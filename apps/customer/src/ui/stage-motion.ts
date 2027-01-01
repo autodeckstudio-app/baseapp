@@ -15,6 +15,10 @@ const CSS = `
 .mv-down:before{content:"";display:block;width:14px;height:14px;margin:-7px;border-radius:50%;background:${stage.ember}}
 .mv-busy>circle{stroke-dasharray:15 42}
 @media (prefers-reduced-motion:no-preference){
+.ad-part{transition:transform .19s cubic-bezier(.18,.8,.28,1)}
+[role="button"]:focus-visible .ad-part{transform:translateY(-3px) rotate(-4deg)}
+@media (hover:hover){[role="button"]:hover .ad-part{transform:translateY(-3px) rotate(-4deg)}}
+[role="button"]:active .ad-part{transform:scale(.92) rotate(5deg);transition-duration:.08s}
 .st-drive{animation:st-drive 1.25s cubic-bezier(.16,.84,.3,1) both}
 .st-strike{animation:st-strike 1s linear both}
 .st-late{animation-delay:1.1s}

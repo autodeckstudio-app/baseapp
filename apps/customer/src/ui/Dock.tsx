@@ -18,15 +18,15 @@ export const DOCK_ROOM = STEP_ROOM + NAV_ROOM;
 export function DockBar({ children, testID = "dock", step = false }: { children: ReactNode; testID?: string | undefined; step?: boolean | undefined }) {
   // Pages stay in the app while another is open, so this follows the open page, not the bar's life.
   useFocusEffect(useCallback(() => (step ? coverNav() : undefined), [step]));
-  return <View testID={testID} style={{ position: "absolute", left: 0, right: 0, bottom: 0, zIndex: 5, alignItems: "center", ...glassPane(), borderLeftWidth: 0, borderRightWidth: 0, borderBottomWidth: 0, paddingBottom: (web ? `calc(${step ? 0 : NAV_ROOM}px + env(safe-area-inset-bottom))` : step ? 0 : NAV_ROOM) as unknown as number }}>
+  return <View testID={testID} style={{ position: "absolute", left: 0, right: 0, bottom: 0, zIndex: 5, alignItems: "center", ...glassPane(), backgroundColor: stage.night, borderTopColor: stage.line, borderLeftWidth: 0, borderRightWidth: 0, borderBottomWidth: 0, paddingBottom: (web ? `calc(${step ? 0 : NAV_ROOM}px + env(safe-area-inset-bottom))` : step ? 0 : NAV_ROOM) as unknown as number }}>
     <View style={{ width: "100%", maxWidth: 600, paddingHorizontal: 16, paddingVertical: 8, gap: 8 }}>{children}</View>
   </View>;
 }
 /** The black button at the end of the bar. */
 export function DockButton({ label, onPress, disabled, busy, doing = "One moment", done }: DockAction) {
   const off = !!disabled || !!busy;
-  return <Pressable {...mv("fade")} testID="dock-main" accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: off, busy: !!busy }} disabled={off} onPress={onPress} style={({ pressed }) => ({ height: 44, justifyContent: "center", paddingHorizontal: 16, borderRadius: 24, backgroundColor: stage.ink, opacity: disabled && !busy ? 0.5 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
-    <SwapWords text={busy ? doing : label} style={{ fontSize: 14, fontWeight: "600", color: stage.onNight }} before={busy ? <Ring /> : done ? <Ring done /> : null} />
+  return <Pressable {...mv("fade")} testID="dock-main" accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: off, busy: !!busy }} disabled={off} onPress={onPress} style={({ pressed }) => ({ height: 44, justifyContent: "center", paddingHorizontal: 16, borderRadius: 14, backgroundColor: stage.ember, opacity: disabled && !busy ? 0.5 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+    <SwapWords text={busy ? doing : label} style={{ fontSize: 14, fontWeight: "600", color: stage.black }} before={busy ? <Ring color={stage.black} /> : done ? <Ring color={stage.black} done /> : null} />
   </Pressable>;
 }
 
