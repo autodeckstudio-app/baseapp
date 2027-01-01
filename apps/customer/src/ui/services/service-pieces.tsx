@@ -148,7 +148,7 @@ export function Folds({ items, testID }: { items: ReadonlyArray<{ title: string;
 export function Chips({ label, options, value, onChange }: { label: string; options: readonly string[]; value: string; onChange: (v: string) => void }) {
   return <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="radiogroup" accessibilityLabel={label} contentContainerStyle={{ gap: 8 }} style={{ marginVertical: -4 }}>
     {options.map((o) => { const on = o === value; return <Pressable key={o} accessibilityRole="radio" accessibilityLabel={o} aria-checked={on} accessibilityState={{ checked: on }} onPress={() => onChange(o)} style={{ minHeight: 44, justifyContent: "center" }}>
-      <View style={{ height: 40, justifyContent: "center", paddingHorizontal: 16, borderRadius: 18, backgroundColor: onstage.ember : stage.panel }}><Text style={{ fontSize: 14, fontWeight: "500", color: on ? stage.black : stage.ink }}>{o}</Text></View>
+      <View style={{ height: 40, justifyContent: "center", paddingHorizontal: 16, borderRadius: 18, backgroundColor: on ? stage.ember : stage.panel }}><Text style={{ fontSize: 14, fontWeight: "500", color: on ? stage.black : stage.ink }}>{o}</Text></View>
     </Pressable>; })}
   </ScrollView>;
 }
