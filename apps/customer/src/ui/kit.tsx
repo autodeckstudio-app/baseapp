@@ -8,7 +8,7 @@ import { useReduceMotion } from "../lib/reduce-motion";
 // Screens compose these instead of styling raw views.
 import { backFallback } from "../lib/back-nav";
 import { AppBar } from "./AppBar";
-import { createContext, isValidElement, useContext, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, isValidElement, useContext, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
   Animated,
@@ -205,6 +205,8 @@ export function Screen({
   const page = useRef<View>(null);
   const dom = () => page.current as unknown as HTMLElement | null;
   const behind = () => Platform.OS === "web" && !open.current && !!dom()?.closest?.("[aria-hidden=true]");
+  // Back takes the page away at once, so its picture is made while it is still there.
+  useLayoutEffect(()=>()=>{if(Platform.OS==="web"&&open.current)pageLeaves(dom())},[]);
   useEffect(()=>{if(behind())setFocused(false)},[]);
   useEffect(()=>{if(focused)restoreOffset()},[focused,restoreOffset]);
   useEffect(() => { if (Platform.OS !== "web" || !focused || behind()) return; const el = dom(); if (el) pageArrives(el); pageScrolled(offsets.current.get(activeScrollIdentity.current) ?? 0); }, [focused]);

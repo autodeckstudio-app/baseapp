@@ -10,6 +10,7 @@ export const WORLD_CSS = `
 .wd-car{position:absolute;left:0;top:0;width:400px;height:300px;transform-origin:0 0;opacity:0;transition:opacity .35s;will-change:transform}
 .wd-car.wd-here{opacity:1}.wd-car.wd-out{opacity:0}
 .wd-car img{position:absolute;inset:0;width:100%;height:100%;user-select:none;-webkit-user-drag:none}
+.wd-car:before{content:"";position:absolute;left:5%;right:3%;top:66%;height:17%;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.85),rgba(0,0,0,.5) 55%,transparent)}
 .wd-body{filter:brightness(var(--lit,1))}
 .wd-shine{opacity:0;filter:brightness(2.1) saturate(.8);-webkit-mask-image:linear-gradient(105deg,transparent 42%,black 50%,transparent 58%);mask-image:linear-gradient(105deg,transparent 42%,black 50%,transparent 58%);-webkit-mask-size:300% 100%;mask-size:300% 100%;-webkit-mask-position:120% 0;mask-position:120% 0}
 @media (prefers-reduced-motion:no-preference){.wd-sweep .wd-shine{animation:wd-sweep 1.3s cubic-bezier(.4,0,.2,1)}}

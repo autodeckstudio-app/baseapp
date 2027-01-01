@@ -18,7 +18,7 @@ export type World = {
   car(next: CarPicture | null): void;
   /** Pushed up by a page that scrolls. */ lift(pixels: number): void;
   /** Something laid over the hall at a fixed place in it. Returns how to take it away. */ pin(el: HTMLElement, at: readonly [number, number, number] | "car", scroll?: () => number): () => void;
-  /** The door opens, the lamps come on, the car drives in. Resolves when it stands. */ enter(full: boolean): Promise<void>;
+  /** The lamps come on over the car, which already stands there in the dark. Resolves when all is lit. */ enter(full: boolean): Promise<void>;
   /** A band of light runs along the car. */ sweep(): void;
   stop(): void;
 };
@@ -160,7 +160,7 @@ export function openWorld(box: HTMLElement, still: boolean, signal: AbortSignal)
     if (draw && !lost) draw(matrix(p, W, H, up.at), p, lights, door.at * 1.7, arch.at, 0.5 * (canvas.height / H) * 0.62 * Math.min(W, 620) / 0.63);
     shade.style.opacity = Math.min(0.9, dim.at).toFixed(3);
     place(p);
-    if (now) now.box.style.setProperty("--lit", String(Math.max(0.06, now.lit.at * Math.min(1, on[1] ?? 1)).toFixed(3)));
+    if (now) now.box.style.setProperty("--lit", String(Math.max(0.03, now.lit.at * Math.min(1, on[1] ?? 1)).toFixed(3)));
     if (moving || t - awake < 400) raf = requestAnimationFrame(frame); else look[0].to = look[1].to = 0;
   }
   const settle = () => { for (const g of [...Object.values(cam), ...lamps, ...tint, dim, up, arch, door]) g.jump(g.to); for (const s of all) { s.x.jump(s.x.to); s.y.jump(s.y.to); } };
@@ -187,12 +187,12 @@ export function openWorld(box: HTMLElement, still: boolean, signal: AbortSignal)
     car(next) {
       if (next && now && now.box.dataset["src"] === next.src) return;
       const from = still ? 0 : next?.from ?? 0, old = now, [x, y] = PARKING[still ? "stage" : scene.park]; now = null;
-      if (old) { old.gone = true; if (from) { old.x.soft = 0.8; old.x.to = old.x.at - from * 7; } else old.box.classList.add("wd-out"); if (!from) setTimeout(() => { old.box.remove(); all.delete(old); wake(); }, still ? 0 : 320); }
+      if (old) { old.gone = true; old.lit.soft = 0.3; old.lit.to = 0; if (from) { old.x.soft = 0.7; old.x.to = old.x.at - from * 1.2; } old.box.classList.add("wd-out"); setTimeout(() => { old.box.remove(); all.delete(old); wake(); }, still ? 0 : 320); }
       if (next) {
         const b = el("wd-car"), img = el("wd-body", "img") as HTMLImageElement, shine = el("wd-shine", "img") as HTMLImageElement;
         b.dataset["src"] = next.src; for (const i of [img, shine]) { i.alt = ""; i.draggable = false; i.decoding = "async"; i.src = next.src; }
         img.onload = () => { b.classList.add("wd-here"); wake(); }; b.append(img, shine); cars.append(b);
-        now = { box: b, x: new Glide(x + from * 7, x, 0.95), y: new Glide(y, y, 0.95), gone: false, lit: new Glide(litOf(scene), litOf(scene), 0.8) }; all.add(now);
+        now = { box: b, x: new Glide(x + from * 1.2, x, 0.9), y: new Glide(y, y, 0.95), gone: false, lit: new Glide(from ? 0 : litOf(scene), litOf(scene), 0.8) }; all.add(now);
       }
       wake();
     },
@@ -202,10 +202,12 @@ export function openWorld(box: HTMLElement, still: boolean, signal: AbortSignal)
       if (still) return;
       struck = performance.now();
       if (full && now) {
-        const car = now; door.jump(0); cam.y.jump(-5.4); cam.eye.jump(0.45); cam.z.jump(1.5); car.y.jump(19); car.lit.jump(0.3); aim(); car.y.to = 19;
-        lamps.forEach((g, i) => { g.jump(g.to * (i === 5 ? 0 : 1)); }); (lamps[5] as Glide).to = 1.1; door.to = 1; wake();
-        await wait(700); car.y.soft = 2.1; car.y.to = 0; car.lit.to = 1; cam.y.soft = 2.1; wake();
-        await wait(1500); door.to = 0; (lamps[5] as Glide).to = 0; wake(); await wait(900);
+        // A photo sliding in looks like a photo. So the car already stands there in the dark: its edge shows first, then the
+        // lamps come on above it, a band of light runs along it, and the camera settles.
+        const car = now; cam.y.jump(-6.2); cam.eye.jump(0.42); cam.z.jump(0.8); cam.x.jump(-0.9); car.lit.jump(0); aim(); car.lit.to = 0;
+        lamps.forEach((g, i) => { g.jump(i === 3 || i === 4 ? g.to * 0.4 : 0); }); wake();
+        await wait(500); struck = performance.now(); aim(); car.lit.soft = 1.9; car.lit.to = 1; for (const g of Object.values(cam)) g.soft = 2.3; wake();
+        await wait(1100); world.sweep(); await wait(1100);
       } else { cam.y.jump(cam.y.to + 0.7); aim(); await wait(900); }
     },
     sweep() { const s = now?.box; if (!s || still) return; s.classList.remove("wd-sweep"); void s.offsetWidth; s.classList.add("wd-sweep"); },

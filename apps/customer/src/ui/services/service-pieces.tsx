@@ -21,7 +21,7 @@ const web = Platform.OS === "web";
 const css = (o: object): ViewStyle => (web ? (o as ViewStyle) : {});
 
 /** Where the view goes for each kind of work: the whole side, the glass, a wheel. Inside work and paint stand where the car fills the screen. */
-const VIEW: Record<ScenePicture, Spot> = { front: "service", paint: "service", glass: "glass", wheel: "wheel", cabin: "glass" };
+const VIEW: Record<ScenePicture, Spot> = { front: "service", paint: "paint", glass: "glass", wheel: "wheel", cabin: "glass" };
 export function WorkScene({ picture, look, cut, waiting = false, title, sub, gutter, bar, children, testID, onSide }: { onSide?: ((step: 1 | -1) => void) | undefined; picture: ScenePicture; look: CarLook; /** A real photo of it, see carCut. */ cut?: CarCut | null | undefined; /** The car is not known yet: the empty studio, never another car. */ waiting?: boolean; title: string; sub?: string | null; gutter: number; bar: ReactNode; children?: ReactNode; testID?: string }) {
   useWorld({ spot: VIEW[picture], park: "stage", dim: 0 });
   useWorldCar(waiting ? null : look, cut);

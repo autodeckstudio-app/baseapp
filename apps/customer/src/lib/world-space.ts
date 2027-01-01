@@ -3,12 +3,13 @@
 // Metres. x to the right, y away from the door of the app, z up. The car stands on the round stage at 0, 0.
 
 /** Where the customer is. `book` is any sheet: the whole car, small, above its edge. `quiet` is any page of words: the same hall from further back, dimmed. */
-export type Spot = "home" | "service" | "glass" | "wheel" | "book" | "bay" | "club" | "cars" | "store" | "quiet" | "gate";
+export type Spot = "home" | "service" | "paint" | "glass" | "wheel" | "book" | "bay" | "club" | "cars" | "store" | "quiet" | "gate";
 export type Pose = { x: number; y: number; z: number; /** Turned to the right, radians. */ turn: number; /** Where eye height sits on the screen, 0 top to 1 bottom. */ eye: number };
 const pose = (x: number, y: number, z: number, eye: number, turn = 0): Pose => ({ x, y, z, turn, eye });
 export const POSES: Record<Spot, Pose> = {
   home: pose(0, -8.3, 1.3, 0.36),
   service: pose(0.1, -7.5, 1.15, 0.27),
+  paint: pose(-1.1, -7.5, 0.95, 0.27, 0.146),
   glass: pose(0.15, -5.7, 1.35, 0.27),
   wheel: pose(0.1, -5.5, 0.75, 0.25),
   book: pose(0, -11.4, 1.5, 0.13),
@@ -29,6 +30,7 @@ export type Lights = readonly [number, number, number, number, number, number];
 const LIGHTS: Record<Spot, Lights> = {
   home: [0.8, 1, 0.25, 0.85, 0.85, 0],
   service: [0.45, 1.25, 0.1, 0.45, 0.45, 0],
+  paint: [0.3, 1.35, 0.1, 0.35, 0.35, 0],
   glass: [0.55, 1.1, 0.1, 0.45, 0.45, 0],
   wheel: [0.35, 1.3, 0.1, 0.4, 0.4, 0],
   book: [0.7, 0.9, 0.3, 0.6, 0.6, 0],
