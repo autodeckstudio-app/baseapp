@@ -12,7 +12,7 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="AutoDeck" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="theme-color" content="#15171B" />
     <!-- AutoDeck type, self-hosted (SIL OFL 1.1, from @fontsource-variable): Montserrat headings, Inter body. -->
     <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
@@ -50,6 +50,14 @@
           height: 100dvh;
         }
       }
+      /* On the home screen the page runs behind the clock, down to the edge. */
+      @media (display-mode: standalone) {
+        html,
+        body,
+        #root {
+          height: 100vh;
+        }
+      }
       html {
         -webkit-text-size-adjust: 100%;
         overscroll-behavior: none;
@@ -60,6 +68,15 @@
     <noscript>You need to enable JavaScript to run this app.</noscript>
     <!-- Seen only until the app itself has loaded; the app replaces it. -->
     <div id="root"><img class="opening" src="/sign-in/wordmark.svg" alt="AutoDeck" width="150" height="13" /></div>
+    <script id="install-offer">
+      // Chrome offers the install once, before any page is ready for it. Kept here for lib/install.ts.
+      window.addEventListener("beforeinstallprompt", function (event) {
+        event.preventDefault();
+        window.adInstall = event;
+        window.dispatchEvent(new Event("ad-install"));
+      });
+      window.addEventListener("appinstalled", function () { window.adInstall = null; });
+    </script>
     <script id="chunk-recovery">
       // A deploy renames every chunk. If this page asks for one the new build no longer has, reload once
       // with a cache-busting query instead of staying blank. A repeat inside ten seconds shows the message instead.

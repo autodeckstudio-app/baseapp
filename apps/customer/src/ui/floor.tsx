@@ -1,12 +1,11 @@
-// The silver floor under the studio scene, and the few pieces every page is made of:
-// a section with a bold name, a light panel with rows, the light tube, the material tiles and the dark ticket.
-import { createElement, useContext, type ReactNode } from "react";
+// The few pieces every page is made of, as panes of dark glass over the studio world:
+// a section with a bold name, a panel with rows, the light tube, the material tiles and the dark ticket.
+import { createElement, type ReactNode } from "react";
 import { Platform, Pressable, Text, View, type ViewStyle } from "react-native";
 import { stage, stageArt, stageHeading } from "@autodeck/ui/tokens";
 import { L } from "../lib/i18n";
 import { FloatingObject, type FloatingObjectName } from "./FloatingObject";
-import { FLOOR_LIP } from "./stage";
-import { FreshPage, mv, useRows } from "./touches";
+import { part, useRows } from "./touches";
 
 export { Ghost } from "./stage";
 
@@ -14,10 +13,10 @@ const web = Platform.OS === "web";
 const art = (css: string, flat: string): ViewStyle => (web ? ({ backgroundImage: css, backgroundColor: flat } as ViewStyle) : { backgroundColor: flat });
 const shadow = (css: string): ViewStyle => (web ? ({ boxShadow: css } as ViewStyle) : {});
 
-export function Floor({ children, gutter, gap = 24, bottom, flat = false }: { children: ReactNode; gutter: number; gap?: number; bottom: number; /** Under a pinned bar: no rounded lip. */ flat?: boolean }) {
-  const fresh = useContext(FreshPage);
-  return <View testID="floor" style={{ flexGrow: 1, zIndex: 3, marginTop: flat ? 0 : -FLOOR_LIP, borderTopLeftRadius: flat ? 0 : 20, borderTopRightRadius: flat ? 0 : 20, ...art(stageArt.floor, stage.silver), ...(flat ? {} : shadow(stageArt.floorEdge)) }}>
-    <View {...(fresh ? mv("page") : {})} style={{ width: "100%", maxWidth: 600, alignSelf: "center", paddingHorizontal: gutter, paddingTop: 16, paddingBottom: (web ? `calc(${bottom}px + env(safe-area-inset-bottom))` : bottom) as unknown as number, gap }}>{children}</View>
+/** Where the panes of a page stand, over the dimmed hall. */
+export function Floor({ children, gutter, gap = 24, bottom }: { children: ReactNode; gutter: number; gap?: number; bottom: number }) {
+  return <View testID="floor" style={{ flexGrow: 1, zIndex: 3, ...(web ? ({ backgroundImage: "linear-gradient(rgba(12,13,16,.55), rgba(12,13,16,.8) 160px)" } as object) : {}) }}>
+    <View {...part("floor")} style={{ width: "100%", maxWidth: 600, alignSelf: "center", paddingHorizontal: gutter, paddingTop: 8, paddingBottom: (web ? `calc(${bottom}px + env(safe-area-inset-bottom))` : bottom) as unknown as number, gap }}>{children}</View>
   </View>;
 }
 
@@ -34,7 +33,7 @@ export function Section({ name, side, children, testID, gap = 8 }: { name?: stri
   return <View testID={testID} style={{ gap }}>{name ? <SectionName side={side}>{name}</SectionName> : null}{children}</View>;
 }
 
-/** Rows in one light panel, split by hairlines. Falsy children are skipped. */
+/** Rows in one panel, split by hairlines. Falsy children are skipped. */
 export function Panel({ children, testID }: { children: ReactNode; testID?: string }) {
   const rows = (Array.isArray(children) ? children.flat() : [children]).filter(Boolean) as ReactNode[];
   const arrive = useRows(rows.length);

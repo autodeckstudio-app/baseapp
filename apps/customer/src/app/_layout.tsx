@@ -7,7 +7,7 @@ import "../lib/friend-code";
 import "../lib/car-from-site";
 import { useEffect, useState } from "react";
 import { View, Platform, Pressable } from "react-native";
-import { groundFor, groundImageFor } from "../lib/ground";
+import { groundFor } from "../lib/ground";
 import { setSurfaceMode, glassSurface } from "../lib/glass";
 import { Stack } from "expo-router";
 import { stage } from "@autodeck/ui/tokens";
@@ -17,12 +17,13 @@ import type { CarAddition } from "@autodeck/core";
 import { connectCarList } from "@autodeck/ui/car-list";
 import { functions } from "../lib/firebase";
 import { installTouch, registerOfflineShell } from "@autodeck/ui/web";
-import { AutoExperienceThemeProvider, useExperienceTheme, installWebFonts } from "@autodeck/ui/native";
+import { ExperienceThemeProvider, useExperienceTheme, installWebFonts } from "@autodeck/ui/native";
 import { CustomerAuthProvider, useAuth } from "../hooks/useAuth";
 import { NavigationGuard } from "../ui/NavigationGuard";
 import { onForegroundPush, syncPushRegistration } from "../lib/push";
 import { installWebVitals } from "../lib/web-vitals";
 import { T } from "../ui/kit";
+import { StudioWorld } from "../ui/StudioWorld";
 import { ConnectionBanner } from "../ui/ConnectionBanner";
 import { OfflineSavedCopy } from "../ui/saved-copy";
 import { ContractUpdateBanner } from "../ui/ContractUpdateBanner";
@@ -84,12 +85,11 @@ function ThemedRoot() {
   }, []);
   setSurfaceMode(name);
   const GROUND_COLOR = groundFor(name);
-  const COALMINE = groundImageFor(name);
   useEffect(() => {
     if (Platform.OS !== "web" || !bodyDoc) return;
     bodyDoc.body.style.backgroundColor = GROUND_COLOR;
     bodyDoc.documentElement.style.backgroundColor = GROUND_COLOR;
-    bodyDoc.documentElement.style.colorScheme = name === "night" ? "dark" : "light";
+    bodyDoc.documentElement.style.colorScheme = "dark";
     if (!bodyDoc.getElementById("ad-ground-fix")) {
       // React Navigation paints its light default theme behind every scene on web; let the root ground show through.
       const st = bodyDoc.createElement("style");
@@ -101,7 +101,8 @@ function ThemedRoot() {
     if (meta) meta.setAttribute("content", stage.night);
   }, [name, GROUND_COLOR]);
   return (
-    <View style={{ flex: 1, backgroundColor: GROUND_COLOR, ...(Platform.OS === "web" ? ({ backgroundImage: COALMINE } as object) : null) }}>
+    <View style={{ flex: 1, backgroundColor: GROUND_COLOR }}>
+      <StudioWorld />
       <StatusBar style="light" />
       {LOCAL_TEST_NOTICE ? (
         <View style={{ backgroundColor: "#FFF3D6", borderBottomWidth: 1, borderColor: "rgba(151,99,18,0.4)", paddingVertical: 4, paddingHorizontal: 16, alignItems: "center" }}>
@@ -112,7 +113,7 @@ function ThemedRoot() {
       <ContractUpdateBanner />
       <NativeUpdateGate><OfflineSavedCopy><CustomerSessionBoundary><ErrorBoundary>
       <NavigationGuard key={name}>
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: "transparent" }, animation: "fade", animationDuration: 250 }}>
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: "transparent" }, animation: "none" }}>
           <Stack.Screen name="(auth)" />
           <Stack.Screen name="(tabs)" />
         </Stack>
@@ -125,8 +126,8 @@ function ThemedRoot() {
 
 export default function RootLayout() {
   return (
-    <AutoExperienceThemeProvider>
+    <ExperienceThemeProvider name="night">
       <CustomerAuthProvider><ThemedRoot /></CustomerAuthProvider>
-    </AutoExperienceThemeProvider>
+    </ExperienceThemeProvider>
   );
 }

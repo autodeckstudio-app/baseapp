@@ -10,6 +10,7 @@ import type { ServicesPath } from "../../lib/services-navigation";
 import { TabPills } from "../TabPills";
 import { Panel, PanelRow, Section, type Material } from "../floor";
 import { PaintDemo } from "./PaintDemo";
+import type { CarCut } from "../car-cut";
 import { AreaTabs, BrandMark, PaintDots, PickCard, ProductMark, WorkScene } from "./service-pieces";
 import type { ReactNode } from "react";
 
@@ -27,10 +28,10 @@ export interface ServicesPageProps {
 const priceWord = (p: ServicesPageProps, s: Service) => (needsFreeCheck(s) ? { value: "Free check" } : asksForPrice(s) ? { word: "Ask" } : { value: p.price(s) });
 
 /** The scene on top: the customer's own car, in its own colour or the one being tried on. */
-export function ServicesAreaScene({ view, look, waiting, tried, gutter, bar, onArea, onTry, onSide }: { onSide?: ((step: 1 | -1) => void) | undefined; view: AreaView; look: CarLook; waiting?: boolean; tried: CarPaint | null; gutter: number; bar: ReactNode; onArea: (a: AreaKey) => void; onTry: (p: CarPaint) => void }) {
+export function ServicesAreaScene({ view, look, cut, waiting, tried, gutter, bar, onArea, onTry, onSide }: { onSide?: ((step: 1 | -1) => void) | undefined; view: AreaView; look: CarLook; cut?: CarCut | null | undefined; waiting?: boolean; tried: CarPaint | null; gutter: number; bar: ReactNode; onArea: (a: AreaKey) => void; onTry: (p: CarPaint) => void }) {
   const area = AREAS.find((a) => a.key === view.area)!, level = area.key === "protect" ? LEVELS.find((l) => l.key === view.level) : undefined;
   const mods = area.key === "modifications", shown = mods && tried ? inPaint(look, tried) : look;
-  return <WorkScene testID="services-scene" picture={level?.picture ?? area.picture} look={shown} waiting={!!waiting} title={level?.headline ?? area.headline} gutter={gutter} bar={bar} onSide={onSide}>
+  return <WorkScene testID="services-scene" picture={level?.picture ?? area.picture} look={shown} cut={shown === look ? cut : null} waiting={!!waiting} title={level?.headline ?? area.headline} gutter={gutter} bar={bar} onSide={onSide}>
     {mods ? <PaintDots value={tried ?? paintOfLook(look)} onChange={onTry} /> : null}
     <AreaTabs areas={AREAS} value={view.area} onChange={onArea} />
   </WorkScene>;

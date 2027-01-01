@@ -43,7 +43,7 @@ export function PaintDemo({ paint, only, onSee }: { paint: CarPaint; only?: Demo
     <View style={{ padding: 16, paddingBottom: 8, gap: 8 }}>
       {only ? null : <View accessibilityRole="tablist" accessibilityLabel="What to try" style={{ flexDirection: "row", borderRadius: 22, padding: 4, backgroundColor: stage.chip }}>{(["water", "stones"] as const).map((m) => {
         const on = m === mode;
-        return <Pressable key={m} accessibilityRole="tab" accessibilityLabel={WORDS[m].tab} accessibilityState={{ selected: on }} onPress={() => change(m)} hitSlop={{ top: 4, bottom: 4 }} style={{ flex: 1, height: 40, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: on ? stage.onNight : "transparent" }}><Text style={{ fontSize: 14, fontWeight: on ? "600" : "500", color: on ? stage.ink : stage.onNight }}>{WORDS[m].tab}</Text></Pressable>;
+        return <Pressable key={m} accessibilityRole="tab" accessibilityLabel={WORDS[m].tab} accessibilityState={{ selected: on }} onPress={() => change(m)} hitSlop={{ top: 4, bottom: 4 }} style={{ flex: 1, height: 40, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: on ? stage.onNight : "transparent" }}><Text style={{ fontSize: 14, fontWeight: on ? "600" : "500", color: on ? stage.night : stage.onNight }}>{WORDS[m].tab}</Text></Pressable>;
       })}</View>}
       <View style={{ flexDirection: "row", alignItems: "center", gap: 4, marginRight: still || Platform.OS !== "web" ? 0 : -4 }}>
         <Text accessibilityLiveRegion="polite" style={{ flex: 1, marginRight: 8, minHeight: 40, fontSize: 14, lineHeight: 20, color: stage.softOnNight }}>{played || still || Platform.OS !== "web" ? w.after : w.before}</Text>

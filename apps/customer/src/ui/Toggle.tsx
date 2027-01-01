@@ -8,7 +8,7 @@ export function Toggle({ label, spoken, on, onPress }: { label: string; spoken: 
   return (
     <Pressable accessibilityRole="checkbox" accessibilityLabel={spoken} aria-checked={on} accessibilityState={{ checked: on }} hitSlop={3} onPress={onPress}
       style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: 40, borderRadius: 24, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: on ? stage.ink : colors.borderSubtle, backgroundColor: on ? stage.ink : "transparent", opacity: pressed ? 0.7 : 1 })}>
-      <Text numberOfLines={1} style={{ fontSize: 14, fontWeight: on ? "600" : "500", color: on ? stage.onNight : colors.textSecondary }}>{label}</Text>
+      <Text numberOfLines={1} style={{ fontSize: 14, fontWeight: on ? "600" : "500", color: on ? stage.night : colors.textSecondary }}>{label}</Text>
     </Pressable>
   );
 }

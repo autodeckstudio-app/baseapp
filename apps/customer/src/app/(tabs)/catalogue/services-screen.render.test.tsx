@@ -3,6 +3,7 @@ import { act, create } from "react-test-renderer";
 import { beforeEach, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({ owner: "one", rows: [] as any[], reads: [] as ((rows: any[]) => void)[], published: null as null | (() => void), area: null as any, list: null as any, visit: null as any, picker: null as any, cars: [] as any[], choose: vi.fn(), ids: [] as string[], params: {} as any, router: { push: vi.fn(), replace: vi.fn(), navigate: vi.fn(), back: vi.fn(), setParams: vi.fn(), canGoBack: vi.fn(() => false) } }));
+vi.mock("../../../lib/vehicle-service", () => ({ resolveVehiclePhotoUrl: async () => null, sharedCarUrl: async () => null }));
 vi.mock("expo-router", () => ({ useRouter: () => h.router, useLocalSearchParams: () => h.params }));
 vi.mock("../../../ui/services/ServicesArea", () => ({ ServicesArea: (p: any) => { h.area = p; return null; }, ServicesAreaScene: () => null }));
 vi.mock("../../../ui/services/ServicesList", () => ({ ServicesList: (p: any) => { h.list = p; return null; } }));

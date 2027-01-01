@@ -1,7 +1,8 @@
 // Customer tabs: Bookings, Services, Home (centre, AD monogram), Garage, You. One tab per
 // journey: book (Services), track and pay (Bookings), car and papers (Garage).
 // Membership, notifications and approvals are nested routes with a back bar.
-import { View } from "react-native";
+import { createElement } from "react";
+import { Platform, View } from "react-native";
 import { Tabs } from "expo-router";
 import { useExperienceTheme } from "@autodeck/ui/native";
 import { RaisedTabBar } from "../../ui/RaisedTabBar";
@@ -16,11 +17,11 @@ export default function TabsLayout() {
   return (
     <View style={{ flex: 1 }}>
     <Tabs backBehavior="history"
-      tabBar={(props) => <RaisedTabBar state={props.state as never} descriptors={props.descriptors as never} navigation={props.navigation as never} icons={TAB_ICON} />}
+      tabBar={(props) => <>{Platform.OS === "web" ? createElement("div", { id: "ad-leaving", "aria-hidden": true, style: { position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" } }) : null}<RaisedTabBar state={props.state as never} descriptors={props.descriptors as never} navigation={props.navigation as never} icons={TAB_ICON} /></>}
       screenOptions={() => ({
         headerShown: false,
         sceneStyle: { backgroundColor: "transparent" },
-        // Every page opens on the same dark band, so it stays put and only the page under it comes up (touches.tsx). A fade would flash pale.
+        // The hall stays; the pages over it come and go by themselves (lib/page-move.ts).
         animation: "none",
         // Keep visited tabs mounted: the default detaches them, which throws away
         // scroll position, so Back would land on the top of the page again.

@@ -15,7 +15,7 @@ export function OrderSteps({ booking }: { booking: Booking }) {
       const done = i < now.at, here = i === now.at;
       return <View key={title} accessible accessibilityLabel={`${title}, ${done ? "done" : here ? "now" : "later"}`} style={{ flexDirection: "row", gap: 8 }}>
         <View style={{ width: 18, alignItems: "center" }}>
-          <View style={{ width: 16, height: 16, marginTop: 0, borderRadius: 8, alignItems: "center", justifyContent: "center", backgroundColor: done ? stage.ink : stage.panel, borderWidth: done ? 0 : 3, borderColor: here ? stage.ember : stage.line }}>{done ? <NavIcon name="check" size={16} color={stage.ink} cut={stage.panel} /> : null}</View>
+          <View style={{ width: 16, height: 16, marginTop: 0, borderRadius: 8, alignItems: "center", justifyContent: "center", backgroundColor: done ? stage.ink : stage.panel, borderWidth: done ? 0 : 3, borderColor: here ? stage.ember : stage.line }}>{done ? <NavIcon name="check" size={16} color={stage.night} cut={stage.ink} /> : null}</View>
           {i < STEPS.length - 1 ? <View style={{ flex: 1, width: 2, backgroundColor: done ? stage.ink : stage.line }} /> : null}
         </View>
         <Text style={{ flex: 1, paddingBottom: 8, fontSize: 14, lineHeight: 20, fontWeight: here ? "600" : "500", color: here || done ? stage.ink : stage.soft }}>{title}</Text>

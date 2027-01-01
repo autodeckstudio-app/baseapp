@@ -4,6 +4,7 @@ import { expect, it, vi } from "vitest";
 import type { Service } from "@autodeck/core";
 
 const h = vi.hoisted(() => ({ read: vi.fn() }));
+vi.mock("../lib/vehicle-service", () => ({ resolveVehiclePhotoUrl: async () => null, sharedCarUrl: async () => null }));
 vi.mock("../lib/private-photo-service", () => ({ readPrivatePhoto: h.read }));
 import { AfterVisit } from "./after-visit";
 import { CheckInCode, checkInSquare } from "./check-in-code";

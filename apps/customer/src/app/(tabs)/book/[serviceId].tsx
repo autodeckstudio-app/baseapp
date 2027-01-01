@@ -1,4 +1,5 @@
 import { ObjectHeader } from "../../../ui/ObjectHeader";
+import { WorldHour } from "../../../ui/use-world";
 import { Choice, Choices } from "../../../ui/choices";
 import { kindOf, kindWords } from "../../../lib/services-area";
 import { Dock, STEP_ROOM } from "../../../ui/Dock";
@@ -172,6 +173,7 @@ export default function BookServiceScreen() {
     <Screen bottomClearance={STEP_ROOM} header={<ObjectHeader object="bookings" title="When suits you?" sub={stays ? `Your car stays ${stays} days` : sameDay ? "Ready the same day" : null} />}
       dock={<Dock step testID="book-total" price={total !== null ? rupees(total) : null} sub={names.length > 1 ? `${names.length} services, one visit` : total !== null ? "Everything included" : "Getting your price"}
         main={{ label: pickedSlot ? "Continue" : "Pick a time", disabled: !ready, busy: sizeSaving, onPress: () => { if (pickedSlot) void handleSelectSlot(pickedSlot); } }} />}>
+      <WorldHour time={pickedSlot?.startTime} />
       <Panel testID="book-summary">
         <PanelRow key="work" object={kindWords(kindOf(service)).object} title={names[0] ?? service.name} sub={names.length > 1 ? `With ${names.slice(1).join(", ")}` : combo ? combo.parts.join(", ") : null} />
         {selectedVehicle && !choosingVehicle ? <PanelRow key="car" {...(selectedVehicle.photoUrl ? { mark: <CarThumb car={selectedVehicle} height={34} width={44} radius={8} /> } : { object: "garage" as const })} title={`${selectedVehicle.make} ${selectedVehicle.model}`} sub={formatPlate(selectedVehicle.registrationNumber)}

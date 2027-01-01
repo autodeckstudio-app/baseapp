@@ -73,7 +73,7 @@ import { readyHero } from "../../../lib/ready-hero";
 import { peekVisit, rememberVisits, visitOwner } from "../../../lib/visit-snapshot";
 import { QuickTrack } from "../../../ui/QuickTrack";
 import { carCut, useSharedPictures } from "../../../ui/car-cut";
-import { CoverPull, VisitScene, type CoverHandle } from "../../../ui/VisitScene";
+import { LightUp, VisitScene, type LightHandle } from "../../../ui/VisitScene";
 import { Panel, PanelRow, Section } from "../../../ui/floor";
 import { PAY_TO_KEEP, dayWords } from "../../../lib/home-stage";
 import { ShowOff } from "../../../ui/ShowOff";
@@ -145,7 +145,7 @@ export default function BookingDetailScreen() {
   const [approvals, setApprovals] = useState<ApprovalRequest[]>([]);
   const liveApprovalsRef=useRef(approvals);liveApprovalsRef.current=approvals;
   const [inspection, setInspection] = useState<Inspection | null>(null);
-  const cover = useRef<CoverHandle>(null);
+  const cover = useRef<LightHandle>(null);
   const [unveiled, setUnveiled] = useState<string | null>(null);
   const [showing, setShowing] = useState(false);
   const reviewEdits=useRef(0);
@@ -458,9 +458,9 @@ export default function BookingDetailScreen() {
   const bookNext = () => { if (mockWriteBlocked()) return; router.push({ pathname: "/(tabs)/book/[serviceId]", params: { serviceId: booking.serviceId, vehicleId: booking.vehicleId, ...(nextDay ? { day: nextDay } : {}) } }); };
   const again = { label: "Book again", onPress: bookNext };
   const words: Pick<Parameters<typeof VisitScene>[0], "picture" | "title" | "sub" | "main" | "other" | "big" | "step" | "reached" | "cover"> =
-    // The cover stays the same picture after it came off here, so the car is never drawn twice.
-    ready_ && (justNow || !wasUnveiled(booking.id)) ? { picture: "covered", cover: <CoverPull look={look} cut={cut} handle={cover} onOff={() => { rememberUnveiled(booking.id); setUnveiled(booking.id); }} />,
-      ...(justNow ? { title: "There it is", sub: ready_.line, main: showOff } : { title: cut ? "Turn up the light" : "Pull the cover", sub: ready_.title, main: { label: cut ? "Light it up" : "Pull it for me", onPress: () => cover.current?.pull() } }) }
+    // The light stays up on the car after it came on here.
+    ready_ && (justNow || !wasUnveiled(booking.id)) ? { picture: "covered", cover: <LightUp handle={cover} onLit={() => { rememberUnveiled(booking.id); setUnveiled(booking.id); }} />,
+      ...(justNow ? { title: "There it is", sub: ready_.line, main: showOff } : { title: "Turn up the light", sub: ready_.title, main: { label: "Light it up", onPress: () => cover.current?.up() } }) }
     : ready_ ? { picture: "lit", title: "There it is", sub: ready_.line, main: showOff }
     : liveStage && reachedNow !== "PENDING_VEHICLE" && booking.quoteStatus === "quoted" && !job?.visitId ? { picture: "live", title: "Your price is ready", sub: "We start only after your yes.", step: jobStage(reachedNow)?.index ?? 0, reached: lightReached(reachedNow) }
     : liveStage && reachedNow !== "PENDING_VEHICLE" ? { picture: "live", title: liveMinutes ? `${liveMinutes} min to go` : liveStage.headline, big: !!liveMinutes, sub: liveMinutes ? liveStage.headline : stay && (jobStage(reachedNow)?.index ?? 0) < 3 ? `Goes home ${dayWords(stay.until, todayIST())}` : svc?.name ?? null, step: jobStage(reachedNow)?.index ?? 0, reached: lightReached(reachedNow), main: { label: "Message us", icon: "chat", onPress: () => router.navigate("/(tabs)/messages") } }

@@ -26,10 +26,14 @@ import {
 } from "react-native";
 import { useRouter, useSegments, useFocusEffect } from "expo-router";
 // Compact, labelled glass actions. Primary intent keeps a warm rim, never a large orange fill.
-import { useReduceTransparency, type GlassProps, useExperienceTheme, ExperienceThemeProvider, onTabPressed } from "@autodeck/ui/native";
-import { stage, stageArt } from "@autodeck/ui/tokens";
+import { useReduceTransparency, type GlassProps, useExperienceTheme, ExperienceThemeProvider, onTabPressed, glassPane } from "@autodeck/ui/native";
+import { stage } from "@autodeck/ui/tokens";
 import { Floor, SectionName, panelBox } from "./floor";
 import { Ghost, HeadRow, StageHead } from "./stage";
+import { useWorld } from "./use-world";
+import type { Scene as WorldScene } from "../lib/world";
+import { pageScrolled } from "../lib/world-state";
+import { isSheet, pageArrives, pageLeaves } from "../lib/page-move";
 import { material, fontFamily, layout, radius, space, type as typeScale, type TypeRole } from "@autodeck/ui/theme";
 
 const FALLBACK: Record<TypeRole["family"], string> = {
@@ -107,7 +111,7 @@ function useBar(appBar?: string, onBackOverride?: () => void) {
 }
 
 export function Ambient({ children }: { children?: ReactNode }) {
-  return <View style={{ flex: 1, backgroundColor: stage.night }}>{children}</View>;
+  return <View style={{ flex: 1, ...(Platform.OS === "web" ? {} : { backgroundColor: stage.night }) }}>{children}</View>;
 }
 
 /** Every quiet page opens the same way: its name and one line of real detail. */
@@ -118,6 +122,13 @@ export function PageHeader({ title, sub }: { title: string; sub?: string | null 
 /** One section heading size for every list on every page. */
 export function SectionTitle({ children }: { children: ReactNode }) {
   return typeof children === "string" ? <SectionName>{children}</SectionName> : <T role="heading">{children}</T>;
+}
+
+/** Where in the hall a page of words stands. */
+function quietScene(segs: string[], sheet: boolean): Partial<WorldScene> {
+  const root = segs[0] === "(tabs)" ? segs[1] ?? "" : segs[0] ?? "", dim = sheet ? 0.12 : 0.62;
+  const spot: WorldScene["spot"] = root === "membership" || root === "gifts" || root === "offers" ? "club" : root === "store" || root === "shop" ? "store" : root === "book" ? "book" : root === "garage" ? "cars" : root === "catalogue" || root === "services" ? "service" : "quiet";
+  return { spot: sheet ? "book" : spot, dim };
 }
 
 const ScreenScrollContext=createContext<()=>void>(()=>{});
@@ -178,33 +189,44 @@ export function Screen({
   if(scrollCheckpointRef)scrollCheckpointRef.current=checkpoint;
   const {width}=useWindowDimensions();
   const gutter=layout.screenInset;
-  const [focused, setFocused] = useState(true), [fresh, setFresh] = useState(true);
+  const [focused, setFocused] = useState(true), [fresh, setFresh] = useState(true), open = useRef(false);
   useFocusEffect(useCallback(() => {
-    scrollActive.current=true;setFocused(true);
+    open.current=true;scrollActive.current=true;setFocused(true);
     restorePending.current=true;
     return () => {
       // A browser focus/click may scroll just before blur, ahead of throttled onScroll.
       // Sample its actual node before teardown so the last visible origin wins.
       if(Platform.OS==='web'&&!restorePending.current){const node=scrollRef.current?.getScrollableNode?.() as {scrollTop?:number}|undefined;if(typeof node?.scrollTop==='number')offsets.current.set(scrollIdentity,node.scrollTop);}
-      scrollActive.current=false;restorePending.current=false;setFocused(false);setFresh(false)
+      if(Platform.OS==='web')pageLeaves(dom());
+      open.current=false;scrollActive.current=false;restorePending.current=false;setFocused(false);setFresh(false)
     };
   }, [scrollIdentity]));
+  // After Back the router can build the page that was left once more, behind this one. It was never opened, so it shows nothing.
+  const page = useRef<View>(null);
+  const dom = () => page.current as unknown as HTMLElement | null;
+  const behind = () => Platform.OS === "web" && !open.current && !!dom()?.closest?.("[aria-hidden=true]");
+  useEffect(()=>{if(behind())setFocused(false)},[]);
   useEffect(()=>{if(focused)restoreOffset()},[focused,restoreOffset]);
+  useEffect(() => { if (Platform.OS !== "web" || !focused || behind()) return; const el = dom(); if (el) pageArrives(el); pageScrolled(offsets.current.get(activeScrollIdentity.current) ?? 0); }, [focused]);
   const segs = useSegments() as string[];
+  const sheet = Platform.OS === "web" && !tab && isSheet(segs.join("/"));
+  useWorld(focused ? quietScene(segs, sheet) : null, 0);
   const myTab = segs[0] === "(tabs)" ? (segs[1] ?? "index") : "";
   useEffect(() => onTabPressed((t) => { if (t === myTab) {restorePending.current=false;offsets.current.set(activeScrollIdentity.current,0);scrollRef.current?.scrollTo({ y: 0, animated: true });} }), [myTab]);
   const appBarRow = bar ? <AppBar onBack={bar.back} trailing={barTrailing} /> : null;
-  const floor = <Floor gutter={gutter} bottom={bottomClearance} gap={tab ? metrics.tabGap : metrics.sectionGap} flat={!!top}>{children}</Floor>;
-  // The dark studio scrolls away with the page; the silver floor slides over it.
+  const floor = <Floor gutter={gutter} bottom={bottomClearance} gap={tab ? metrics.tabGap : metrics.sectionGap}>{children}</Floor>;
+  // The open part scrolls away with the page; the hall behind it dims and lifts (lib/world-state.ts).
   const content = <>{top ? null : scene ? scene({ bar: appBarRow, gutter }) : <NightBand><StageHead gutter={gutter} bar={appBarRow}>{header}</StageHead></NightBand>}{floor}</>;
   if (!focused) return null;
   return (
     <FreshPage.Provider value={fresh}><Ambient>
-      <View testID="screen-safe-area" {...mark("page")} style={{flex:1,paddingTop:safeTop}}>
+      <View ref={page} testID="screen-safe-area" {...mark("page")} style={{flex:1,paddingTop:safeTop}}>
+      {sheet ? <Pressable accessible={false} tabIndex={-1} aria-hidden onPress={bar?.back} {...mv("peek")} /> : null}
+      <View testID={sheet ? "glass-sheet" : undefined} style={sheet ? { flex: 1, width: "100%", maxWidth: 632, alignSelf: "center", borderTopLeftRadius: 24, borderTopRightRadius: 24, overflow: "hidden", ...glassPane(true), borderBottomWidth: 0 } : { flex: 1 }}>
       {top ? <NightBand><StageHead gutter={gutter} bar={appBarRow} pinned><View style={{ gap: space.gap }}>{header}{top}</View></StageHead></NightBand> : null}
-      {scroll ? <ScrollView {...(tab ? mark("pull") : {})} style={{...(Platform.OS==="web"?{backgroundImage:stageArt.page} as object:{backgroundColor:stage.silver}),...(viewportBottomInset?{marginBottom:viewportBottomInset}:{})}} showsVerticalScrollIndicator={false} testID="screen-scroll" ref={scrollRef} scrollEventThrottle={16} onLayout={restoreOffset} onContentSizeChange={restoreOffset} onScrollBeginDrag={cancelRestore} onTouchStart={cancelRestore} {...(Platform.OS==='web'?{onWheel:cancelRestore}:{})} onScroll={(e) => {if(!scrollActive.current)return;const y=e.nativeEvent.contentOffset.y;const target=offsets.current.get(scrollIdentity)??0;if(restorePending.current){if(Math.abs(y-target)>1)return;restorePending.current=false;}offsets.current.set(scrollIdentity,y)}} contentContainerStyle={{ flexGrow: 1 }}><ScreenScrollCheckpointContext.Provider value={checkpoint}><ScreenScrollContext.Provider value={()=>{restorePending.current=false;offsets.current.set(scrollIdentity,0);scrollRef.current?.scrollTo({y:0,animated:true})}}>{content}</ScreenScrollContext.Provider></ScreenScrollCheckpointContext.Provider></ScrollView> : content}
+      {scroll ? <ScrollView {...(tab ? mark("pull") : {})} style={viewportBottomInset?{marginBottom:viewportBottomInset}:undefined} showsVerticalScrollIndicator={false} testID="screen-scroll" ref={scrollRef} scrollEventThrottle={16} onLayout={restoreOffset} onContentSizeChange={restoreOffset} onScrollBeginDrag={cancelRestore} onTouchStart={cancelRestore} {...(Platform.OS==='web'?{onWheel:cancelRestore}:{})} onScroll={(e) => {if(!scrollActive.current)return;const y=e.nativeEvent.contentOffset.y;const target=offsets.current.get(scrollIdentity)??0;if(restorePending.current){if(Math.abs(y-target)>1)return;restorePending.current=false;}offsets.current.set(scrollIdentity,y);pageScrolled(y)}} contentContainerStyle={{ flexGrow: 1 }}><ScreenScrollCheckpointContext.Provider value={checkpoint}><ScreenScrollContext.Provider value={()=>{restorePending.current=false;offsets.current.set(scrollIdentity,0);scrollRef.current?.scrollTo({y:0,animated:true})}}>{content}</ScreenScrollContext.Provider></ScreenScrollCheckpointContext.Provider></ScrollView> : content}
       {focused ? dock : null}
-      </View>
+      </View></View>
     </Ambient></FreshPage.Provider>
   );
 }
@@ -446,16 +468,19 @@ export function Chip({ label, tone = "neutral", onDark, small }: { label: string
   );
 }
 
+/** The page is on its way. The hall is already there, so only the shape of its panes waits, and only if it takes a moment. */
 export function Loading({ label = "Loading", inside, tab }: { label?: string; /** A main page: it can be pulled down to load again while it is still waiting. */ tab?: boolean; /** Part of a page that already has its own header. */ inside?: boolean }) {
-  const { width } = useWindowDimensions(), gutter = layout.screenInset;
+  const gutter = layout.screenInset, page = useRef<View>(null);
   const safeTop = (Platform.OS === "web" ? "env(safe-area-inset-top, 0px)" : 0) as unknown as number;
-  if (inside) return <View accessibilityLiveRegion="polite" style={{ gap: 16 }}><T tone="secondary">{label}</T><Ghost height={72} /><Ghost height={132} /></View>;
-  // The shape of the page it is about to become: the dark band with one line of words, then rows on the floor.
-  return <Ambient><View {...(tab && Platform.OS === "web" ? { dataSet: { page: "1", pull: "1" } } : {})} accessibilityLiveRegion="polite" style={{ flex: 1, paddingTop: safeTop }}>
-    <NightBand><StageHead gutter={gutter}><View style={{ height: 116, justifyContent: "flex-end" }}><T tone="secondary">{label}</T></View></StageHead></NightBand>
-    <Floor gutter={gutter} bottom={96} gap={metrics.sectionGap}><Ghost height={72} /><Ghost height={132} /><Ghost height={132} /></Floor>
+  useEffect(() => { const el = page.current as unknown as HTMLElement | null; if (Platform.OS === "web" && el && !inside) pageArrives(el); }, []);
+  const wait = <><View style={OUT_OF_SIGHT}><T tone="secondary">{label}</T></View><Ghost height={72} /><Ghost height={132} />{inside ? null : <Ghost height={132} />}</>;
+  if (inside) return <View accessibilityLiveRegion="polite" style={{ gap: 16 }}>{wait}</View>;
+  return <Ambient><View ref={page} {...(tab && Platform.OS === "web" ? { dataSet: { page: "1", pull: "1" } } : {})} accessibilityLiveRegion="polite" style={{ flex: 1, paddingTop: safeTop }}>
+    <View {...mv("wait")} style={{ paddingTop: 176 }}><Floor gutter={gutter} bottom={96} gap={metrics.sectionGap}>{wait}</Floor></View>
   </View></Ambient>;
 }
+/** Read out, not shown. */
+const OUT_OF_SIGHT = { position: "absolute", width: 1, height: 1, overflow: "hidden", opacity: 0 } as const;
 
 /** Explicit facts only. The caller owns wording and grouping; never split unknown text. */
 export function InformationFacts({ items }: { items: { label?: string; text: string }[] }) {

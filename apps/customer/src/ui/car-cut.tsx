@@ -2,9 +2,10 @@
 // It is their own photo when they gave one, otherwise a photo of the same model in the same paint. Null: use the studio picture.
 import { createElement, useEffect, useState } from "react";
 import { Platform } from "react-native";
-import { isCutPhoto, realCar, sharedPicture, type Vehicle } from "@autodeck/core";
+import { isCutPhoto, realCar, sharedPicture, type CarLook, type Vehicle } from "@autodeck/core";
 import { loadCarList } from "@autodeck/ui/car-list";
 import { stageArt } from "@autodeck/ui/tokens";
+import { showCar } from "../lib/world-state";
 import { sharedCarUrl } from "../lib/vehicle-service";
 import { useVehiclePhotoUri } from "./car-photo-uri";
 
@@ -47,6 +48,12 @@ export function useCut(cut: CarCut | null | undefined): { src: string | null; wa
   if (cut && "src" in cut) return { src: cut.src, waiting: false };
   if (shared) return { src: other?.id === shared ? other.uri : null, waiting: other?.id !== shared };
   return { src: uri, waiting: !!own && !uri && !failed };
+}
+
+/** This car stands in the studio, as its own photo or as the same model in the same paint. */
+export function useWorldCar(look: CarLook | null, cut?: CarCut | null): void {
+  const real = useCut(cut ?? null), src = !look ? null : real.src ?? (real.waiting ? null : `/cars/cut/${look}.webp`);
+  useEffect(() => { if (src) showCar(src); }, [src]);
 }
 
 /** Every cut-out has the same frame (1200 x 900) with the wheels at 700, so any car stands on the same line. */

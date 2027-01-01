@@ -7,6 +7,9 @@ const CSS = `
 .st-off{opacity:0}
 .st-tags>*{opacity:1;transition:opacity .3s}
 .st-tags.st-wait>*{opacity:0}
+/* The room above a sheet: the whole car, and nothing while something is being typed. */
+[data-mv="peek"]{height:min(23vh,190px)}
+[data-page]:has(input:not([type=checkbox]):focus,textarea:focus) [data-mv="peek"]{height:8px}
 .st-fill{transform-origin:0 50%}
 .mv-reel{display:inline-block;overflow:hidden;vertical-align:top}
 .mv-reel>i{display:block;font-style:normal;white-space:pre;text-align:center}
@@ -20,7 +23,6 @@ const CSS = `
 .st-late{animation-delay:1.1s}
 .st-lift{animation:st-lift .9s .1s ease-out both}
 .st-rise{animation:st-rise .45s ease-out both}
-.st-tube{animation:st-tube .5s both}
 .st-grow{animation:st-grow .8s cubic-bezier(.2,.8,.2,1) both}
 .st-bead{animation:st-bead .8s cubic-bezier(.2,.8,.2,1) both}
 .st-ghost{animation:st-ghost 1.3s ease-in-out infinite alternate}
@@ -31,8 +33,9 @@ const CSS = `
 .mv-busy{animation:mv-turn .7s linear infinite}
 .mv-done>circle{stroke-dasharray:57;transform:rotate(-90deg);transform-origin:50% 50%;animation:mv-ring .28s ease-out backwards}
 .mv-done>path{stroke-dasharray:14 18;animation:mv-tick .18s .22s ease-out backwards}
+[data-mv="peek"]{transition:height .24s cubic-bezier(.22,1,.36,1)}
 [data-mv="fade"]{transition:opacity .18s,transform .2s cubic-bezier(.22,1,.36,1)}
-[data-mv="page"]{animation:mv-up .28s cubic-bezier(.22,1,.36,1) backwards}
+[data-mv="wait"]{animation:st-rise .3s .22s ease-out backwards}
 [data-mv="row"]{animation:mv-up .28s cubic-bezier(.22,1,.36,1) backwards}
 [data-mv="swap"]{animation:mv-up .24s cubic-bezier(.22,1,.36,1) backwards}
 [data-mv="bag"]{transform-origin:50% 100%;animation:mv-land .24s .34s ease-out}
@@ -52,7 +55,6 @@ const CSS = `
 @keyframes st-strike{0%{opacity:0}12%{opacity:.55}20%{opacity:.12}34%{opacity:.7}44%{opacity:.35}100%{opacity:1}}
 @keyframes st-lift{from{opacity:1}to{opacity:0}}
 @keyframes st-rise{from{opacity:0}to{opacity:1}}
-@keyframes st-tube{0%{opacity:0}30%{opacity:.7}45%{opacity:.1}100%{opacity:.34}}
 @keyframes st-grow{from{transform:scaleX(0)}to{transform:none}}
 @keyframes st-bead{from{transform:translateX(-100%)}to{transform:none}}
 @keyframes st-ghost{from{opacity:.45}to{opacity:1}}

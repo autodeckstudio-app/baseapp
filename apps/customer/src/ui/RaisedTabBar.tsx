@@ -2,12 +2,16 @@ import { useLang } from "../lib/i18n";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 // Customer tab bar: icons only on dark glass, the AD mark in the centre, a small light over the open tab.
 // The open tab's icon fills in as the light slides over it.
-import { useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { Platform, Pressable, View } from "react-native";
 import { NavIcon, type NavIconName } from "./NavIcon";
 import { Monogram, NAV_BAR, NavLamp, emitTabPressed, navGlass } from "@autodeck/ui/native";
 import { navCovered, onNavCovered } from "../lib/nav-scroll";
+import { headFor } from "../lib/world-state";
+import type { Spot } from "../lib/world-space";
 import { mv } from "./touches";
+
+const SPOT: Record<string, Spot> = { index: "home", catalogue: "service", garage: "cars", bookings: "quiet", profile: "quiet" };
 
 type Route = { key: string; name: string };
 type Props = {
@@ -21,11 +25,15 @@ export function RaisedTabBar({ state, descriptors, navigation, icons }: Props) {
   const { t: word } = useLang();
   const insets = useSafeAreaInsets();
   const visible = state.routes.filter((r2) => descriptors[r2.key]?.options.href !== null && icons[r2.name]);
-  const activeKey = state.routes[state.index]?.key;
+  const openKey = state.routes[state.index]?.key;
+  // The light and the camera leave with the finger; the page follows one frame later.
+  const [going, setGoing] = useState<string | null>(null), activeKey = going ?? openKey;
+  useEffect(() => { setGoing(null); }, [openKey]);
   const covered = useSyncExternalStore(onNavCovered, navCovered, navCovered);
   if (covered) return null;
   return (
     <View
+      {...(Platform.OS === "web" ? { dataSet: { tabsBar: "1" } } : {})}
       pointerEvents="box-none"
       style={{ position: "absolute", left: 0, right: 0, bottom: (Platform.OS === "web" ? "calc(8px + env(safe-area-inset-bottom))" : 8 + insets.bottom) as unknown as number, alignItems: "center", paddingHorizontal: 32 }}
     >
@@ -44,8 +52,10 @@ export function RaisedTabBar({ state, descriptors, navigation, icons }: Props) {
               onPress={() => {
                 const ev = navigation.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
                 if (ev.defaultPrevented) return;
-                navigation.navigate(route.name, { screen: "index", params: { cat: undefined, brand: undefined, need: undefined } });
-                emitTabPressed(route.name);
+                const open = () => { navigation.navigate(route.name, { screen: "index", params: { cat: undefined, brand: undefined, need: undefined } }); emitTabPressed(route.name); };
+                if (Platform.OS !== "web" || route.key === openKey) { open(); return; }
+                setGoing(route.key); headFor(SPOT[route.name] ?? "quiet");
+                requestAnimationFrame(() => { setTimeout(open); });
               }}
               style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: 44, alignItems: "center", justifyContent: "center", paddingVertical: 4, opacity: pressed ? 0.7 : 1 })}
             >

@@ -1,13 +1,15 @@
 // The few pieces every Services page is made of: the scene with its area names, the pick card, a product row's small
 // picture, the switch for an extra and the three steps.
-import { createElement, useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Image, Platform, Pressable, ScrollView, Text, View, type ViewStyle } from "react-native";
 import type { CarLook, CarPaint } from "@autodeck/core";
 import { PAINT_HEX } from "@autodeck/core";
 import { stage, stageArt } from "@autodeck/ui/tokens";
-import { workShot } from "../../lib/car-shots";
 import { choiceMedia } from "../../lib/choice-media";
 import type { ScenePicture } from "../../lib/services-area";
+import type { Spot } from "../../lib/world-space";
+import { useWorldCar, type CarCut } from "../car-cut";
+import { useWorld } from "../use-world";
 import { FloatingObject, type FloatingObjectName } from "../FloatingObject";
 import { NavIcon } from "../NavIcon";
 import type { DockAction } from "../Dock";
@@ -18,16 +20,12 @@ import { Scene, StagePill, StageWords } from "../stage";
 const web = Platform.OS === "web";
 const css = (o: object): ViewStyle => (web ? (o as ViewStyle) : {});
 
-/** The scene's picture. A new one fades in over the last, once it has arrived. */
-function ScenePictures({ src }: { src: string }) {
-  const [stack, setStack] = useState([src]), [shown, setShown] = useState<string | null>(null);
-  useEffect(() => setStack((old) => (old[old.length - 1] === src ? old : [...old.slice(-1), src])), [src]);
-  if (!web) return null;
-  return <>{stack.map((s, i) => createElement("img", { key: s, src: s, alt: "", "aria-hidden": true, decoding: "async", draggable: false, onLoad: () => setShown(s), className: i === stack.length - 1 ? (shown === s ? "st-rise" : "st-off") : undefined, style: { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: "50% 0" } }))}</>;
-}
-
-export function WorkScene({ picture, look, waiting = false, title, sub, gutter, bar, children, testID, onSide }: { onSide?: ((step: 1 | -1) => void) | undefined; picture: ScenePicture; look: CarLook; /** The car is not known yet: the empty studio, never another car. */ waiting?: boolean; title: string; sub?: string | null; gutter: number; bar: ReactNode; children?: ReactNode; testID?: string }) {
-  return <Scene testID={testID ?? "work-scene"} kind="low" gutter={gutter} bar={bar} onSide={onSide} back={waiting ? null : <ScenePictures src={workShot(look, picture)} />}>
+/** Where the view goes for each kind of work: the whole side, the glass, a wheel. Inside work and paint stand where the car fills the screen. */
+const VIEW: Record<ScenePicture, Spot> = { front: "service", paint: "service", glass: "glass", wheel: "wheel", cabin: "glass" };
+export function WorkScene({ picture, look, cut, waiting = false, title, sub, gutter, bar, children, testID, onSide }: { onSide?: ((step: 1 | -1) => void) | undefined; picture: ScenePicture; look: CarLook; /** A real photo of it, see carCut. */ cut?: CarCut | null | undefined; /** The car is not known yet: the empty studio, never another car. */ waiting?: boolean; title: string; sub?: string | null; gutter: number; bar: ReactNode; children?: ReactNode; testID?: string }) {
+  useWorld({ spot: VIEW[picture], park: "stage", dim: 0 });
+  useWorldCar(waiting ? null : look, cut);
+  return <Scene testID={testID ?? "work-scene"} kind="low" gutter={gutter} bar={bar} onSide={onSide}>
     <StageWords title={title} sub={sub}>{children}</StageWords>
   </Scene>;
 }
@@ -147,7 +145,7 @@ export function Folds({ items, testID }: { items: ReadonlyArray<{ title: string;
 export function Chips({ label, options, value, onChange }: { label: string; options: readonly string[]; value: string; onChange: (v: string) => void }) {
   return <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="radiogroup" accessibilityLabel={label} contentContainerStyle={{ gap: 8 }} style={{ marginVertical: -4 }}>
     {options.map((o) => { const on = o === value; return <Pressable key={o} accessibilityRole="radio" accessibilityLabel={o} aria-checked={on} accessibilityState={{ checked: on }} onPress={() => onChange(o)} style={{ minHeight: 44, justifyContent: "center" }}>
-      <View style={{ height: 40, justifyContent: "center", paddingHorizontal: 16, borderRadius: 18, backgroundColor: on ? stage.ink : stage.panel }}><Text style={{ fontSize: 14, fontWeight: "500", color: on ? stage.onNight : stage.ink }}>{o}</Text></View>
+      <View style={{ height: 40, justifyContent: "center", paddingHorizontal: 16, borderRadius: 18, backgroundColor: on ? stage.ink : stage.panel }}><Text style={{ fontSize: 14, fontWeight: "500", color: on ? stage.night : stage.ink }}>{o}</Text></View>
     </Pressable>; })}
   </ScrollView>;
 }

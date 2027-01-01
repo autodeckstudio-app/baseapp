@@ -188,7 +188,7 @@ export default function HomeScreen() {
   }, [owner, bookService?.id]);
   useSharedPictures(home.model ? [home.model.activeVehicle, ...home.model.otherVehicles] : []);
   if (!ready || !home.model) {
-    return <Screen tab scene={(frame) => <Scene kind="show" gutter={frame.gutter} bar={frame.bar} back={null}><StageGhost /></Scene>}><Ghost height={96} /><Ghost height={120} /><Ghost height={120} /></Screen>;
+    return <Screen tab scene={(frame) => <Scene kind="show" gutter={frame.gutter} bar={frame.bar}><StageGhost /></Scene>}><Ghost height={96} /><Ghost height={120} /><Ghost height={120} /></Screen>;
   }
   const m = home.model;
   const car = m.activeVehicle;
