@@ -3,7 +3,7 @@ import { expect, it, vi } from "vitest";
 import { act, create } from "react-test-renderer";
 import { Pressable } from "react-native";
 vi.mock("react-native", async () => ({ ...await vi.importActual<any>("react-native"), Image: "Image" }));
-vi.mock("../lib/imagery", () => ({ sceneImagery: {}, serviceImagery: {}, vehicleImagery: {} }));
+vi.mock("../lib/imagery", () => ({ sceneImagery: {}, serviceImagery: {}, detailingImage: 1, vehicleImagery: {} }));
 vi.mock("./CampaignSlot", () => ({ CampaignSlot: "CampaignSlot" }));
 vi.mock("./StudioFooterMockup", () => ({ StudioFooterMockup: "StudioFooterMockup" }));
 vi.mock("../lib/vehicle-service", () => ({ resolveVehiclePhotoUrl: async () => null }));
@@ -92,5 +92,25 @@ it("studio contacts keep every action, a spoken name and a 44px target", async (
   const r = await draw(p), row = r.root.findByProps({ testID: "home-studio-contacts" }).findAllByType(Pressable);
   expect(row.map((b: any) => b.props.accessibilityLabel)).toEqual(names);
   for (const [i, b] of row.entries()) { const s = b.props.style({ pressed: true }); expect(Math.min(s.width, s.height)).toBeGreaterThanOrEqual(44); expect(s.transform).toBeUndefined(); await act(async () => b.props.onPress()); expect(fns[i]).toHaveBeenCalledOnce(); }
+  await act(async () => r.unmount());
+});
+
+it("opens each first-visit concern and keeps live work first", async () => {
+  const p = base(), open = vi.fn();
+  p.onCategory = open;
+  const r = await draw(p);
+  for (const label of ["Dirty glass", "Dull paint", "Odd noise"]) await tap(r, label);
+  expect(open.mock.calls.map(call => call[0])).toEqual(["washing", "paint", "garage"]);
+  await act(async () => r.update(<Home p={{ ...p, live: { kicker: "Live now", title: "Working", detail: "", onPress: noop } }} />));
+  expect(button(r, "Odd noise")).toBeUndefined();
+  await act(async () => r.unmount());
+});
+
+it("greets the current owner and opens history for their selected vehicle", async () => {
+  const p = base(), onHistory = vi.fn();
+  const r = await draw({ ...p, firstName: "Meet", onHistory });
+  expect(text(r)).toContain("Welcome back, Meet");
+  await tap(r, "History");
+  expect(onHistory).toHaveBeenCalledWith(p.cars[0]);
   await act(async () => r.unmount());
 });

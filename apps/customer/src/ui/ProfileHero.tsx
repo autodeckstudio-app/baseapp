@@ -10,7 +10,7 @@ export function ProfileHero({ name, email, photoUrl, photoScope, onEdit }: { nam
   const [failed, setFailed] = useState(false);
   useEffect(() => setFailed(false), [photoUrl]);
   return (
-    <View testID="profile-hero" style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 48 }}>
+    <View testID="profile-hero" style={{ flexDirection: "row", alignItems: "center", gap: 16, minHeight: 56 }}>
       <View style={{ width: 48, height: 48 }}>
         <View style={{ overflow: "hidden", width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center", backgroundColor: stage.night, borderWidth: 1, borderColor: stage.line }}>
           {photoUrl && !failed ? <Image accessibilityLabel="Your Google profile photo" source={{ uri: photoUrl }} onError={() => setFailed(true)} style={{ width: 48, height: 48 }} /> : <Text style={{ color: floor.onInk, fontSize: 16, fontWeight: "700" }}>{(name.trim()[0] ?? "A").toUpperCase()}</Text>}
@@ -18,12 +18,12 @@ export function ProfileHero({ name, email, photoUrl, photoScope, onEdit }: { nam
         <ProfilePhotoPicker scope={photoScope ?? JSON.stringify([name, email, photoUrl])} />
       </View>
       <View style={{ flex: 1, minWidth: 0, gap: metrics.identityGap / 4 }}>
-        <Text accessibilityRole="header" style={{ ...stageHeading, fontSize: 16, lineHeight: 20, color: stage.ink } as never}>{name}</Text>
+        <Text accessibilityRole="header" style={{ ...stageHeading, fontSize: 24, lineHeight: 28, color: stage.ink } as never}>{name}</Text>
         {/* A long address wraps; it is never cut. */}
         {email ? <Text style={{ color: stage.soft, fontSize: 12, lineHeight: 16 }}>{email}</Text> : null}
       </View>
       <Pressable accessibilityRole="button" accessibilityLabel="Edit name" onPress={onEdit} style={({ pressed }) => ({ minWidth: 44, minHeight: 44, alignItems: "flex-end", justifyContent: "center", opacity: pressed ? 0.7 : 1 })}>
-        <Text style={{ color: stage.word, fontSize: 14, fontWeight: "500" }}><L>Edit</L></Text>
+        <Text style={{ color: stage.ink, fontSize: 14, fontWeight: "500" }}><L>Edit</L></Text>
       </Pressable>
     </View>
   );

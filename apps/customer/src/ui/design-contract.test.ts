@@ -109,8 +109,11 @@ describe("one design system and one place for everything",()=>{
     expect(bar).toContain("<NavIcon name={icons[route.name]");
     expect(bar).toContain("size={24}");
     expect(bar).not.toContain("FloatingObject");
-    // Dark island bar with no per-tab labels and no circle behind the AD monogram (19 Nov user nav choice).
-    expect(bar).toContain('"#16181C"');
+    // The selected tab is visible without relying on colour alone.
+    expect(bar).toContain("accessibilityLabel={label}");
+    expect(bar).toContain("selected: true");
+    expect(bar).toContain(">{label}</Text>");
+    expect(bar).toContain("useReduceTransparency");
     expect(bar).not.toContain("fontSize:9");
   });
   it("puts Home in the centre with the AD monogram and Services beside it",()=>{

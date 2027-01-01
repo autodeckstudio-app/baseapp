@@ -236,6 +236,8 @@ export default function HomeScreen() {
   const vehicles = ([m.activeVehicle, ...m.otherVehicles].filter(Boolean) as NonNullable<typeof m.activeVehicle>[]).sort((a,b)=>a.id.localeCompare(b.id));
 
   const view: HomeViewProps = {
+    firstName: ready ? auth.user.displayName?.trim().split(/\s+/)[0] : undefined,
+    onHistory: (vehicle) => router.push({ pathname: "/(tabs)/garage/[id]", params: { id: vehicle.id, tab: "history", returnTo: "home" } }),
     studio: { hours: liveInfo?.operatingHours?.length?formatHours(liveInfo.operatingHours):"Opening hours unavailable", openText: openStatus(liveInfo?.operatingHours, liveInfo?.holidays,new Date(now),liveInfo?.timezone)?.text ?? null, open: openStatus(liveInfo?.operatingHours, liveInfo?.holidays,new Date(now),liveInfo?.timezone)?.open },
     campaign: offerToCampaign(offers, (h) => router.push(h as never),now),
     need: !!need,

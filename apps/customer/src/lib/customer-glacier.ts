@@ -1,7 +1,8 @@
-import {colors,isNightPalette,stage} from '@autodeck/ui/tokens';
+import {colors,isNightPalette,stage,applyOwnerSurfaces} from '@autodeck/ui/tokens';
 import {lightColors,nightColors,darkColors} from '@autodeck/ui/theme';
 /** Approved customer palette only. Staff applications never import this module. */
 export function applyCustomerGlacier(){
+ applyOwnerSurfaces();
  // One look at every hour (Customer design, Dec 2026): silver floor, light panels, near-black words, orange for what can be pressed.
  Object.assign(lightColors,{canvas:stage.silver,canvasDeep:stage.sunk,surface:stage.panel,surfaceElevated:stage.field,borderSubtle:stage.line,borderStrong:stage.fieldEdge,textPrimary:stage.ink,textSecondary:stage.soft,textTertiary:stage.soft,textOnAccent:stage.onNight,accent:stage.ember,accentStrong:stage.word,accentHaze:stage.noticeBg,danger:stage.danger,ink:stage.ink,onInk:stage.onNight});
  const night={canvas:'#1c2229',canvasDeep:'#171d24',surface:'#252d37',surfaceElevated:'#303c4b',borderSubtle:'rgba(221,232,244,.08)',borderStrong:'rgba(221,232,244,.24)',textPrimary:'#ecf1f7',textSecondary:'#bdc9d6',textTertiary:'#b6c3d1',textOnAccent:'#ffffff',accent:'#EC8638',accentStrong:'#f4a76c',accentHaze:'rgba(57,75,96,.8)',ink:'#ecf1f7',onInk:'#202831'};

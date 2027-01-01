@@ -69,3 +69,17 @@ export const stageArt = {
 
 /** The big words on the dark part. */
 export const stageHeading = { fontFamily: "Montserrat, Inter, system-ui, sans-serif", fontWeight: "700", letterSpacing: -0.4 } as const;
+
+/** Customer bootstrap only. Other surfaces keep the base palette. */
+export function applyOwnerSurfaces() {
+  Object.assign(stage, {
+    silver: "#F8F5F1", sunk: "#F0ECE7", panel: "#FFFDFA", field: "#FFFFFF",
+    line: "#DDD8D1", ink: "#1D1D1F", soft: "#585552", word: "#944006", ember: "#EC8638",
+  });
+  Object.assign(stageArt, {
+    floor: "linear-gradient(180deg,rgba(252,249,244,.87),#F8F5F1 110px,#F0ECE7)",
+    floorEdge: "inset 0 1px 0 rgba(255,255,255,.95), 0 -8px 26px rgba(22,18,13,.08)",
+    panelEdge: "inset 0 1px 0 white, inset 0 0 0 1px rgba(90,67,48,.06), 0 5px 16px -8px rgba(75,59,43,.24)",
+    page: "linear-gradient(#171716 38%,#F8F5F1 45%)",
+  });
+}

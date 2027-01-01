@@ -1,3 +1,5 @@
+import { View } from "react-native";
+import { stage } from "@autodeck/ui/tokens";
 // You: the Club first, then who you are and one list of everything that is yours. Every row opens its own page.
 import { useCallback, useEffect, useState } from "react";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -45,9 +47,7 @@ export default function YouScreen() {
   const washes = mine ? cardState(mine, todayInIndia()) : null;
   const go = (path: string) => () => router.navigate(path as never);
   return (
-    <Screen tab appBar="You" scene={({ bar, gutter }) => <ObjectScene picture="club" bar={bar} gutter={gutter} testID="you-scene">
-      <StageWords title="AutoDeck Club" sub={washes ? `${washes.left} of ${washes.total} washes left` : "Washes, looked after for you"} main={{ label: mine ? "See your plan" : "See the Club", onPress: go("/(tabs)/membership") }} />
-    </ObjectScene>}>
+    <Screen tab appBar="You" scene={({ bar, gutter }) => <ObjectScene picture="club" bar={bar} gutter={gutter} testID="you-scene">{null}</ObjectScene>}>
       <ProfileHero
         photoScope={JSON.stringify([auth.user.uid, auth.customerDocId, tenantId])}
         name={auth.user.displayName ?? "AutoDeck member"}
@@ -56,6 +56,9 @@ export default function YouScreen() {
         onEdit={() => setNaming(true)}
       />
       {naming ? <NameForm key={key} onDone={() => setNaming(false)} /> : null}
+      <View style={{ backgroundColor: stage.night, padding: 16, borderRadius: 18 }}>
+        <StageWords title="AutoDeck Club" sub={washes ? `${washes.left} of ${washes.total} washes left` : "Washes, looked after for you"} main={{ label: mine ? "See your plan" : "See the Club", onPress: go("/(tabs)/membership") }} />
+      </View>
       <Section name="Yours">
         <Panel>
           <PanelRow testID="you-bills" object="bookings" title="Bills and past visits" sub={counts?.key === key ? youLine(counts.counts) : null} word="Open" onPress={go("/(tabs)/garage/history")} />
