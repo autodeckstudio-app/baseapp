@@ -15,6 +15,8 @@ export type HomeLive = { kicker: string; title: string; detail: string; onPress:
 export type HomeViewProps = {
   /** The one big line when nothing is live. */
   headline?: string;
+  /** "Good morning, Meet", over the name of the car. */
+  hello?: string | null;
   /** What the car is due for, or a first wash. Null offers the services instead. */
   book?: { label: string; onPress: () => void } | null;
   /** True when the car is due for something, from its delivered visits. */

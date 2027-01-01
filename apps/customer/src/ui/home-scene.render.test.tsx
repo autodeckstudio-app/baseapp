@@ -2,6 +2,7 @@ import React from "react";
 import { expect, it, vi } from "vitest";
 import { act, create } from "react-test-renderer";
 import { Pressable } from "react-native";
+vi.mock("./InstallPrompt", () => ({ InstallPrompt: () => null }));
 vi.mock("react-native", async () => ({ ...await vi.importActual<any>("react-native"), Image: "Image" }));
 vi.mock("../lib/imagery", () => ({ sceneImagery: {}, serviceImagery: {}, vehicleImagery: {} }));
 vi.mock("./CampaignSlot", () => ({ CampaignSlot: "CampaignSlot" }));

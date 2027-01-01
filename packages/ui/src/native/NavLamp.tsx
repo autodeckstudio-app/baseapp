@@ -12,7 +12,7 @@ export function navGlass(dark: boolean): object {
 }
 
 /** A small studio light over the open tab. It slides to the next tab in 0.24 s; with motion off it just moves. */
-export function NavLamp({ index, count, dark }: { index: number; count: number; dark: boolean }) {
+export function NavLamp({ index, count, dark, beam = true }: { index: number; count: number; dark: boolean; /** The light that falls from it. */ beam?: boolean }) {
   const [width, setWidth] = useState(0);
   const at = useRef(new Animated.Value(index)).current;
   const [reduced, setReduced] = useState(false);
@@ -31,7 +31,7 @@ export function NavLamp({ index, count, dark }: { index: number; count: number; 
         {index >= 0 && count ? (
           <View testID="nav-lamp" style={{ width: `${100 / count}%`, height: "100%", alignItems: "center", ...({ transform: `translateX(${index * 100}%)`, willChange: "transform", transitionProperty: "transform", transitionDuration: reduced ? "0s" : ".24s", transitionTimingFunction: "cubic-bezier(.3,.7,.2,1)" } as object) }}>
             {lamp}
-            <View style={{ width: "100%", maxWidth: 56, flex: 1, ...({ backgroundImage: `linear-gradient(rgba(255,154,74,${dark ? 0.34 : 0.26}), rgba(255,154,74,0) 78%)`, clipPath: "polygon(28% 0, 72% 0, 100% 100%, 0 100%)" } as object) }} />
+            {beam ? <View style={{ width: "100%", maxWidth: 56, flex: 1, ...({ backgroundImage: `linear-gradient(rgba(255,154,74,${dark ? 0.34 : 0.26}), rgba(255,154,74,0) 78%)`, clipPath: "polygon(28% 0, 72% 0, 100% 100%, 0 100%)" } as object) }} /> : null}
           </View>
         ) : null}
       </View>

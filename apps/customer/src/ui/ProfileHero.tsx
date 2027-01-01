@@ -12,7 +12,7 @@ export function ProfileHero({ name, email, photoUrl, photoScope, onEdit }: { nam
   return (
     <View testID="profile-hero" style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 48 }}>
       <View style={{ width: 48, height: 48 }}>
-        <View style={{ overflow: "hidden", width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center", backgroundColor: stage.night, borderWidth: 1, borderColor: stage.line }}>
+        <View style={{ overflow: "hidden", width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center", backgroundColor: stage.deep, borderWidth: 1, borderColor: stage.line }}>
           {photoUrl && !failed ? <Image accessibilityLabel="Your Google profile photo" source={{ uri: photoUrl }} onError={() => setFailed(true)} style={{ width: 48, height: 48 }} /> : <Text style={{ color: floor.onInk, fontSize: 16, fontWeight: "700" }}>{(name.trim()[0] ?? "A").toUpperCase()}</Text>}
         </View>
         <ProfilePhotoPicker scope={photoScope ?? JSON.stringify([name, email, photoUrl])} />

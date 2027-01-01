@@ -44,5 +44,5 @@ export function Facts({ rows, title, testID }: { rows: ReadonlyArray<Fact | null
 
 /** On or off, dark when on. The row beside it says what it is for. */
 export function OnOff({ value, label, onChange, disabled = false }: { value: boolean; label: string; onChange: (on: boolean) => void; disabled?: boolean }) {
-  return <Switch value={value} disabled={disabled} onValueChange={onChange} accessibilityLabel={label} trackColor={{ false: stage.fieldEdge, true: stage.ink }} thumbColor={stage.field} {...({ activeThumbColor: stage.field } as object)} />;
+  return <Switch value={value} disabled={disabled} onValueChange={onChange} accessibilityLabel={label} trackColor={{ false: stage.fieldEdge, true: stage.ember }} thumbColor={stage.onPicture} {...({ activeThumbColor: stage.onPicture } as object)} />;
 }

@@ -17,6 +17,9 @@ Agreed with the owner on 16 Dec 2026.
    next screen. Prices still come from the server, in paise.
 3. **Motion is quick and on the thing you touched.** 0.12 to 0.32 seconds,
    never over 0.4. The button you tapped changes; nothing pops up elsewhere.
+   Customer app only: a page or sheet may take up to 0.42, and the view may travel
+   through the hall for up to 1.5 behind it. Words and buttons never wait for it
+   (`docs/STUDIO-WORLD-PLAN.md`).
    Movement is smooth and seamless (owner, 24 Dec 2026): the browser runs it,
    with `transform` and `opacity` in CSS, never a script timer or a size change,
    and it starts only when the next page is there. Check it with the phone slowed

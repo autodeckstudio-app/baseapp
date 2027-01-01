@@ -2,6 +2,11 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "redirects": [
     {
+      "source": "/app",
+      "destination": "https://app.autodeck.in/",
+      "statusCode": 302
+    },
+    {
       "source": "/services/pps",
       "destination": "/services/sprayed-film",
       "statusCode": 301

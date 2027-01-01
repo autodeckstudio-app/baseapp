@@ -2,7 +2,6 @@
 // with a light and a dark shadow (day), or a deep shadow and a faint rim
 // (night). Orange is the only colour fill. One recipe per theme so every page
 // matches. Use raised(name) with the name from useExperienceTheme().
-import {glacierGround} from "./customer-glacier";
 import { Platform, type ViewStyle } from "react-native";
 import { stageArt } from "@autodeck/ui/tokens";
 import { lightColors, nightColors, material as baseMaterial, reduceWebTransparency } from "@autodeck/ui/theme";
@@ -39,6 +38,6 @@ export function raised(mode: Mode): Raised {
     dark: { backgroundColor: night ? "#B9A58C" : "#16181C", ...(web ? ({ boxShadow: night ? "0 10px 22px -8px rgba(0,0,0,0.7)" : "0 12px 22px -8px rgba(22,24,28,0.55), inset 0 1px 0 rgba(255,255,255,0.18)" } as object) : native(6)) },
     sheet: { backgroundColor: material(mode,"sheet").fallback, borderRadius: 24, borderWidth:1, borderColor:material(mode,"sheet").edge, ...(web ? material(mode,"sheet").web as ViewStyle : native(3)) },
     ground: c.canvas,
-    groundImage: glacierGround(night),
+    groundImage: "none",
   };
 }

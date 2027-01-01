@@ -1,4 +1,4 @@
-// The bar at the bottom of a page that ends in one action: the price on the left, one black button on the right.
+// The bar at the bottom of a page that ends in one action: the price on the left, one white button on the right.
 // It sits over the navigation, which stays in reach. Only a step (booking, paying, adding a car) takes the whole edge.
 import { useCallback, type ReactNode } from "react";
 import { Platform, Pressable, Text, View, type ViewStyle } from "react-native";
@@ -22,11 +22,11 @@ export function DockBar({ children, testID = "dock", step = false }: { children:
     <View style={{ width: "100%", maxWidth: 600, paddingHorizontal: 16, paddingVertical: 8, gap: 8 }}>{children}</View>
   </View>;
 }
-/** The black button at the end of the bar. */
+/** The white button at the end of the bar. */
 export function DockButton({ label, onPress, disabled, busy, doing = "One moment", done }: DockAction) {
   const off = !!disabled || !!busy;
   return <Pressable {...mv("fade")} testID="dock-main" accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: off, busy: !!busy }} disabled={off} onPress={onPress} style={({ pressed }) => ({ height: 44, justifyContent: "center", paddingHorizontal: 16, borderRadius: 24, backgroundColor: stage.ink, opacity: disabled && !busy ? 0.5 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
-    <SwapWords text={busy ? doing : label} style={{ fontSize: 14, fontWeight: "600", color: stage.onNight }} before={busy ? <Ring /> : done ? <Ring done /> : null} />
+    <SwapWords text={busy ? doing : label} style={{ fontSize: 14, fontWeight: "600", color: stage.night }} before={busy ? <Ring color={stage.night} /> : done ? <Ring done color={stage.night} /> : null} />
   </Pressable>;
 }
 

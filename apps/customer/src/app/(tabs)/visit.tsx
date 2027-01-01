@@ -1,6 +1,7 @@
 // Book a visit: one or more services, a day and a time window. Garage work priced by quote is a free inspection.
 // No slot, bay or payment is made here. The studio sees the car on its Expected list.
 import { CarPicker } from "../../ui/CarPicker";
+import { WorldHour } from "../../ui/use-world";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { customerErrorCopy } from "../../lib/server-error";
 import { View } from "react-native";
@@ -161,6 +162,7 @@ export default function BookVisit() {
 
   return (
     <Screen header={header} dock={dock} {...(dock ? { bottomClearance: STEP_ROOM } : {})}>
+      <WorldHour time={window ? { morning: "10:00", afternoon: "14:00", evening: "18:00" }[window] : null} />
       {error ? <Notice title="Needs a check" body={error} /> : null}
       {photoFor ? <Notice title="Photo not sent" body="Your visit is booked. Only the photo did not go through." action={<Button kind="quiet" label="Send again" onPress={() => void addPhoto(photoFor.row, photoFor.photo)} />} /> : null}
       {done ? <Notice title="Visit booked" body={`${longDay(done.day)}, ${clock(done.window)}. Bring the car any time in between.`} /> : null}

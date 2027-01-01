@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { getBookingById, getAvailability, rescheduleBooking, generateIdempotencyKey, todayIST, type AvailableSlot } from "../../../lib/booking-service";
+import { WorldHour } from "../../../ui/use-world";
 import { getServiceCatalogue } from "../../../lib/catalogue-service";
 import { extraServiceIdsOf, rescheduleEntry } from "../../../lib/booking-rules";
 import type { Booking } from "@autodeck/core";
@@ -113,6 +114,7 @@ export default function RescheduleBookingScreen() {
   return (
     <Screen header={<ObjectHeader object="bookings" title={today ? "Later today" : ordered ? "Pick your time" : "Pick a new time"} sub={check ? "Your free check, nothing to pay" : ordered ? "Your product is at the studio" : keptOne ? `Was ${currentDisplay}` : `Now ${currentDisplay}`} />} bottomClearance={STEP_ROOM}
       dock={<Dock step price={null} sub={pendingSlot ? formatSlot(new Date(pendingSlot.startAt)) : today ? "Pick a time" : "Pick a day and a time"} other={{ label: ordered ? "Not now" : "Keep it", onPress: leave, disabled: submitting }} main={{ label: ordered ? "Confirm this time" : "Confirm new time", busy: submitting, disabled: !pendingSlot, onPress: () => void handleConfirm() }} />}>
+      <WorldHour time={pendingSlot?.startTime} />
       {actionError ? <Notice title="Not changed" body={actionError} /> : null}
       {slotsLoading ? <Loading inside label="Checking the studio's calendar" />
         : slotsError ? <Notice title="Times could not load" body={slotsError} action={<Button label="Try again" kind="quiet" onPress={loadSlots} />} />

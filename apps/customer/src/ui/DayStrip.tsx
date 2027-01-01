@@ -10,7 +10,7 @@ const dayName = (date: string) => (date === istDate(0) ? "Today" : date === istD
 export function DayStrip({ dates, full = [], picked, onPick }: { dates: string[]; full?: string[]; picked: string | null | undefined; onPick: (date: string) => void }) {
   return <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingBottom: 8 }}>
     {dates.map((date) => {
-      const on = picked === date, off = full.includes(date), ink = { color: on ? stage.onNight : stage.ink }, soft = { fontSize: 12, lineHeight: 16, color: on ? stage.softOnNight : stage.soft };
+      const on = picked === date, off = full.includes(date), ink = { color: on ? stage.night : stage.ink }, soft = { fontSize: 12, lineHeight: 16, color: on ? stage.sunk : stage.soft };
       return <PickBox key={date} label={`Choose ${date}`} on={on} night disabled={off} onPress={() => onPick(date)}>
         <View style={{ minWidth: 54, paddingHorizontal: 8, paddingVertical: 8, alignItems: "center" }}>
           <Text style={soft}>{dayName(date)}</Text>

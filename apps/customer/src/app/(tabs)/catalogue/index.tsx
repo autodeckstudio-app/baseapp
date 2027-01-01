@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { PPF_CUSTOMER_OPTIONS, carLook, protectionLevel, sameBrand, isPaintProtection, type CarPaint, type Service } from "@autodeck/core";
+import { carCut } from "../../../ui/car-cut";
 import { stage } from "@autodeck/ui/tokens";
 import { useAuth } from "../../../hooks/useAuth";
 import { useCataloguePublication } from "../../../hooks/useCataloguePublication";
@@ -104,7 +105,7 @@ export default function ServicesScreen() {
   const now = { ...view, level: level ?? view.level };
   const search = <Pressable accessibilityRole="button" accessibilityLabel="Search services" onPress={() => router.navigate("/(tabs)/search")} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center", ...(guest ? { marginRight: 8 } : {}) }}><NavIcon name="search" size={24} color={stage.onNight} cut={stage.night} /></Pressable>;
   return <Screen appBar="Services" tab scrollIdentity={now.area} barTrailing={search} bottomClearance={bar ? 150 : 96} dock={bar}
-    scene={({ bar: top, gutter }) => <ServicesAreaScene view={now} look={look} waiting={cars.waiting} tried={tried} gutter={gutter} bar={top} onArea={toArea} onTry={setTried} onSide={besideCar(cars.vehicles, car?.id, cars.choose)} />}>
+    scene={({ bar: top, gutter }) => <ServicesAreaScene view={now} look={look} cut={carCut(car)} waiting={cars.waiting} tried={tried} gutter={gutter} bar={top} onArea={toArea} onTry={setTried} onSide={besideCar(cars.vehicles, car?.id, cars.choose)} />}>
     {trouble}
     {guest ? <Panel testID="guest-bar"><PanelRow object="club" title="Starting prices" sub="Sign in for your car’s price" word="Sign in" onPress={() => requireSignIn(router)} /></Panel> : null}
     {waiting ?? empty ?? <ServicesArea p={p} view={now} car={guest ? null : car?.model || null} paint={paint} colour={car?.color ?? null}

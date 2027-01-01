@@ -10,9 +10,11 @@ const web = Platform.OS === "web";
 /** Marks a piece to move. */
 /** Marks a part for the finger movements in @autodeck/ui/web (touch.ts): what each part means is written there. */
 export const mark = (part: "page" | "pull" | "tabs" | "close" | "swipe", name = "1"): object => (web ? { dataSet: { [part]: name } } : {});
+/** The top and the panes of a page move on their own when it comes and goes (lib/page-move.ts). `more` keeps another mark on the same piece. */
+export const part = (name: "head" | "floor", more: object = {}): object => (web ? { dataSet: { ...(more as { dataSet?: object }).dataSet, part: name } } : {});
 /** The chosen tab. React Native Web drops accessibilityState, so without this neither a screen reader nor a side swipe can tell. */
 export const here = (on: boolean): object => (web && on ? { "aria-current": "true" } : {});
-export const mv = (part: string, more?: Record<string, string>): object => (web ? { dataSet: { mv: part, ...more } } : {});
+export const mv = (move: string, more?: Record<string, string>): object => (web ? { dataSet: { mv: move, ...more } } : {});
 
 /** True while a page is open for the first time. Coming back to it, everything is already in its place. */
 export const FreshPage = createContext(false);

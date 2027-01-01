@@ -109,8 +109,8 @@ describe("one design system and one place for everything",()=>{
     expect(bar).toContain("<NavIcon name={icons[route.name]");
     expect(bar).toContain("size={24}");
     expect(bar).not.toContain("FloatingObject");
-    // Dark island bar with no per-tab labels and no circle behind the AD monogram (19 Nov user nav choice).
-    expect(bar).toContain('"#16181C"');
+    // White island bar (owner, 1 Jan 2027), black icons, with no per-tab labels and no circle behind the AD monogram (19 Nov user nav choice).
+    expect(bar).toContain('color={stage.onNight} size={24} filled');
     expect(bar).not.toContain("fontSize:9");
   });
   it("puts Home in the centre with the AD monogram and Services beside it",()=>{
@@ -128,7 +128,7 @@ describe("sizes come from one rulebook",()=>{
     for(const [k,v] of Object.entries(metrics)) expect([k,(SCALE as readonly number[]).includes(v as number)]).toEqual([k,true]);
   });
   it('approved customer surfaces keep compact section spacing and safe navigation clearance',()=>{expect(read('src/ui/kit.tsx')).toContain('gap={tab ? metrics.tabGap : metrics.sectionGap}');expect(read('src/ui/kit.tsx')).toContain('bottom={bottomClearance}');expect(read('src/ui/floor.tsx')).toContain('env(safe-area-inset-bottom)')});
-  it("Home always has a car in the studio: the customer's colour, or the studio's own car before one is added",()=>{const h=read("src/ui/HomeScene.tsx");expect(h).toContain("<CarStage key=");expect(h).toContain("<CarInDark look=");});
+  it("Home always has the studio's world with a car behind it, never a picture of its own",()=>{const h=read("src/ui/HomeScene.tsx");expect(h).toContain("useWorldCar(car?.look ?? null, car?.cut)");expect(h).toContain('spot: "home"');expect(h).not.toContain("back=");});
 });
 describe("surfaces share one radius and one padding",()=>{
   it("every card takes its corner from the rulebook, nothing is tilted",()=>{
@@ -219,7 +219,7 @@ it("Garage last service and the service reminder count delivered visits only", (
 });
 
 describe("Home hero stage", () => {
-  it('Home leads with the car, one line and one button',()=>{const s=read('src/ui/HomeScene.tsx');const order=['<CarStage ','testID="home-headline"','p.banner ?','p.stories ?'].map(x=>s.indexOf(x));expect(order.every(n=>n>=0)).toBe(true);expect([...order].sort((a,b)=>a-b)).toEqual(order)});
+  it('Home leads with the car, one line and one button',()=>{const s=read('src/ui/HomeScene.tsx');const order=['useWorldCar(','testID: "home-headline"','p.banner ?','p.stories ?'].map(x=>s.indexOf(x));expect(order.every(n=>n>=0)).toBe(true);expect([...order].sort((a,b)=>a-b)).toEqual(order)});
   it("Home keeps orange to small highlights: no orange kicker or orange text links", () => {
     const home = read("src/ui/HomeScene.tsx");
     expect(home).not.toMatch(/colors\.accentStrong, fontSize: 14, fontWeight: "600"/);
@@ -255,7 +255,7 @@ describe("home cars", () => {
   it("shows each car once: no tripled looping list", () => {
     expect(read("src/ui/HomeScene.tsx")).not.toContain("[...cars, ...cars, ...cars]");
   });
-  it('approved pale surfaces have soft raised depth',()=>{expect(read('src/lib/raised.ts')).toContain('backgroundColor: c.surface');expect(read('src/lib/customer-glacier.ts')).toContain("canvas:stage.silver")});
+  it('panes of every page take their colour from the one dark glass',()=>{expect(read('src/lib/raised.ts')).toContain('backgroundColor: c.surface');expect(read('src/lib/customer-world.ts')).toContain('surface: s.panel')});
 });
 
 describe("services filters", () => {
@@ -517,7 +517,7 @@ describe("car lists wait for the sign-in to load", () => {
 
 import { DAY_ATMOSPHERE } from "@autodeck/ui/theme";
 describe("one Day background across the apps", () => {
-  it('approved customer ground is isolated from the staff atmosphere',()=>{expect(read('src/lib/raised.ts')).toContain('glacierGround(night)');expect(read('src/lib/boot-theme.ts')).toContain('applyCustomerGlacier()');expect(read('../studio/src/app/_layout.tsx')).toContain('rs.backgroundImage = STUDIO_WHITE_GROUND')});
+  it('the customer world is isolated from the staff atmosphere',()=>{expect(read('src/lib/boot-theme.ts')).toContain('applyCustomerWorld()');expect(read('../studio/src/app/_layout.tsx')).toContain('rs.backgroundImage = STUDIO_WHITE_GROUND')});
   it("the atmosphere is warm off-white with only a faint orange glow", () => {
     expect(DAY_ATMOSPHERE).toContain("#FFFFFF");
     expect((DAY_ATMOSPHERE.match(/rgba\(255,178,122/g) ?? []).length).toBe(1);

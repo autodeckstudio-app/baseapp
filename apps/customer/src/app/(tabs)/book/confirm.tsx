@@ -1,4 +1,5 @@
 import { ObjectHeader } from "../../../ui/ObjectHeader";
+import { WorldHour } from "../../../ui/use-world";
 import { Choice, Choices, Facts, type Fact } from "../../../ui/choices";
 import { Dock, STEP_ROOM } from "../../../ui/Dock";
 import { Panel, PanelRow, Section, panelBox } from "../../../ui/floor";
@@ -514,6 +515,7 @@ export default function BookingConfirmScreen() {
           {heldOver ? <Notice title="Time ran out" body="Payment was not completed in 15 minutes, so the slot was released. Pick a time again." /> : held && !bookError ? <T role="caption" tone="tertiary">Your booking is pending until the payment goes through.</T> : null}
         </> : null}
         main={heldOver ? { label: "Pick a time", onPress: () => router.back() } : { label: mainLabel, busy: booking, doing: service?.priceOnRequest === true ? "Sending" : "Booking", disabled: booking||washAsk||combinedMode&&(!combinedReview||!combinedNoPayment&&!combinedChoice), onPress: () => { if(combinedMode){openCombinedReview();return;} if (!combinedMode&&advanceDue && !held) { setAdvanceSheet(true); return; } void handleConfirm(); } }} />}>
+      <WorldHour time={params.scheduledTime} />
       <Facts testID="visit-facts" rows={[
         { label: extraNames.length ? "Services" : "Service", value: [service?.name ?? "-", ...extraNames] },
         { label: "Car", value: vehicle ? [`${vehicle.make} ${vehicle.model}`, formatPlate(vehicle.registrationNumber)] : "-" },

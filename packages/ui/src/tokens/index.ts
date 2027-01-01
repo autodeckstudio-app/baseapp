@@ -9,4 +9,5 @@ export { brand } from "./brand.js";
 export { floor, floorArt, floorHeading } from "./floor.js";
 export { cutRoom, stage, stageArt, stageHeading } from "./stage.js";
 export { paneGlass } from "./glass.js";
+export { worldArt, worldHall, worldRoom, worldStage } from "./world.js";
 export { site, siteTones, type SiteTone } from "./site.js";

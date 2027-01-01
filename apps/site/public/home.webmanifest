@@ -1,0 +1,10 @@
+{
+  "id": "/app",
+  "name": "AutoDeck",
+  "short_name": "AutoDeck",
+  "start_url": "/app",
+  "display": "browser",
+  "background_color": "#15171B",
+  "theme_color": "#15171B",
+  "icons": [{ "src": "/assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }]
+}

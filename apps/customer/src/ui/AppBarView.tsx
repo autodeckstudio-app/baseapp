@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { Image, Pressable, Text, View } from "react-native";
 import { stage } from "@autodeck/ui/tokens";
-import wordmark from "../../assets/brand/wordmark-dark.png";
+import wordmark from "../../assets/brand/wordmark-light.png";
 import { L } from "../lib/i18n";
 import { NavIcon } from "./NavIcon";
 import { mv } from "./touches";

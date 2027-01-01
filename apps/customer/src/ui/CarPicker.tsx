@@ -13,7 +13,7 @@ export function CarPicker({ visible, cars, selectedId, onPick, onAdd, onClose }:
   const { colors } = useExperienceTheme();
   if (!visible) return null;
   return <Modal visible transparent animationType="fade" onRequestClose={onClose}>
-    <View style={{ flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(10,10,12,.5)" }}>
+    <View style={{ flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(40,50,66,.34)" }}>
       <Pressable accessibilityRole="button" accessibilityLabel="Close car list" onPress={onClose} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
       <View ref={dragDown} testID="car-picker" accessibilityViewIsModal style={{ width: "100%", maxWidth: 560, maxHeight: "80%", alignSelf: "center", borderTopLeftRadius: 24, borderTopRightRadius: 24, ...glassPane(), borderBottomWidth: 0, padding: 16, paddingBottom: 32, gap: 16 }}>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>

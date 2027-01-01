@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+vi.mock("../../lib/vehicle-service", () => ({ resolveVehiclePhotoUrl: async () => null, sharedCarUrl: async () => null }));
 import type { Service } from "@autodeck/core";
 import { serviceDock, type ServiceViewProps } from "./ServiceView";
 

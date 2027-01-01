@@ -6,8 +6,8 @@ import type { ReactNode } from "react";
 import { CarLine } from "./CarLine";
 import { CareMeters } from "./CareMeters";
 import { EWarrantyCard } from "./EWarrantyCard";
-import type { CarCut } from "./car-cut";
-import { CarStage } from "./CarStage";
+import { useWorldCar, type CarCut } from "./car-cut";
+import { useWorld } from "./use-world";
 import { Panel, PanelRow, Section } from "./floor";
 import { Scene, StageWords, type StageAction } from "./stage";
 import type { CareRing } from "../lib/home-care";
@@ -22,7 +22,9 @@ export function carSub(v: Pick<Vehicle, "color" | "category" | "year">): string 
 }
 
 export function MyCarsScene({ look, cut, name, plate, main, other, gutter, bar, onSide }: { onSide?: ((step: 1 | -1) => void) | undefined; look: CarLook; /** A real photo of it, see carCut. */ cut?: CarCut | null; name: string; plate: string; main: StageAction; other: StageAction; gutter: number; bar: ReactNode }) {
-  return <Scene testID="my-car" kind="show" gutter={gutter} bar={bar} onSide={onSide} back={<CarStage key={cut ? JSON.stringify(cut) : look} look={look} cut={cut} />}>
+  useWorld({ spot: "cars", park: "stage", dim: 0 });
+  useWorldCar(look, cut);
+  return <Scene testID="my-car" kind="show" gutter={gutter} bar={bar} onSide={onSide}>
     <StageWords title={name} sub={plate} main={main} other={other} />
   </Scene>;
 }

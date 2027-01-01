@@ -1,7 +1,6 @@
 {
   "branch-name": [],
   "brand-tokens": [
-    "font name in apps/customer/src/ui/InstallPrompt.tsx",
     "font name in apps/customer/src/ui/PickupTimeField.tsx",
     "font name in apps/customer/src/ui/inputs.tsx",
     "font name in apps/customer/src/ui/kit.tsx",
@@ -14,13 +13,10 @@
     "hex colour in apps/customer/src/lib/accent.ts",
     "hex colour in apps/customer/src/lib/brand-logos.ts",
     "hex colour in apps/customer/src/lib/choice-media.ts",
-    "hex colour in apps/customer/src/lib/customer-glacier.ts",
-    "hex colour in apps/customer/src/lib/customer-night.ts",
     "hex colour in apps/customer/src/lib/imagery.ts",
     "hex colour in apps/customer/src/lib/raised.ts",
     "hex colour in apps/customer/src/lib/razorpay-checkout.ts",
     "hex colour in apps/customer/src/lib/share-story.ts",
-    "hex colour in apps/customer/src/ui/CampaignSlot.tsx",
     "hex colour in apps/customer/src/ui/CarThumb.tsx",
     "hex colour in apps/customer/src/ui/FloatingObject.tsx",
     "hex colour in apps/customer/src/ui/HorizonInvoice.tsx",
