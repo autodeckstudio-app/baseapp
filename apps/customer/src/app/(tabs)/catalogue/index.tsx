@@ -1,3 +1,8 @@
+import { OwnerCover } from "../../../ui/OwnerCover";
+import { ScenePhoto } from "../../../ui/stage";
+import { ServiceMaterials } from "../../../ui/ServiceMaterials";
+import { Section as CareSection } from "../../../ui/floor";
+import { areaOf as serviceArea } from "../../../lib/services-area";
 // Services. The address says where you are: an area, a full list (`family`) or the visit being put together (`review`).
 // This file only gathers: the live menu, the car, its prices and what is in the visit.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -103,6 +108,22 @@ export default function ServicesScreen() {
   }
   const now = { ...view, level: level ?? view.level };
   const search = <Pressable accessibilityRole="button" accessibilityLabel="Search services" onPress={() => router.navigate("/(tabs)/search")} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center", ...(guest ? { marginRight: 8 } : {}) }}><NavIcon name="search" size={24} color={stage.onNight} cut={stage.night} /></Pressable>;
+  // Direct links and the cart continue straight to their own view.
+  const browsing = !params.home && !params.cat && !params.family && !params.brand && !params.work && !params.need && !params.p && !params.level;
+  if (browsing && !guest) return <>
+    {picker}
+    <Screen appBar="Services" tab scrollIdentity="service-directory" barTrailing={search} bottomClearance={bar ? 150 : 96} dock={bar}
+      scene={({ bar: top, gutter }) => <OwnerCover testID="services-scene" bar={top} gutter={gutter} title="Services"
+        image={<ScenePhoto src="/owner/care.webp" />} caption={car ? [car.make, car.model].filter(Boolean).join(" ") : undefined}
+        action={car ? { label: "Choose car", icon: "swap", onPress: () => setCarPicker(true) } : null} />}>
+      {trouble}
+      {waiting ?? empty ?? <CareSection name="What does it need?">
+        <ServiceMaterials services={all.map(s => ({ area: serviceArea(s), price: price(s) ?? "" }))}
+          onCategory={(_, area) => go(areaPath(area))} />
+      </CareSection>}
+      <Panel><PanelRow title="Ask the studio" word="Message" onPress={() => router.navigate("/(tabs)/messages")} /></Panel>
+    </Screen>
+  </>;
   return <Screen appBar="Services" tab scrollIdentity={now.area} barTrailing={search} bottomClearance={bar ? 150 : 96} dock={bar}
     scene={({ bar: top, gutter }) => <ServicesAreaScene view={now} look={look} waiting={cars.waiting} tried={tried} gutter={gutter} bar={top} onArea={toArea} onTry={setTried} onSide={besideCar(cars.vehicles, car?.id, cars.choose)} />}>
     {trouble}

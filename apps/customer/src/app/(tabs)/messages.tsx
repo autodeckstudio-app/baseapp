@@ -71,7 +71,7 @@ export default function MessagesScreen() {
             return <View key={m.id} style={{ gap: 8 }}>
               {first ? <Text style={{ textAlign: "center", fontSize: 12, lineHeight: 16, color: stage.soft }}>{d}</Text> : null}
               <View style={{ alignSelf: mine ? "flex-end" : "flex-start", maxWidth: "82%", gap: 4 }}>
-                <View style={{ ...panelBox, paddingVertical: 8, paddingHorizontal: 16, borderRadius: 18, ...(mine ? { backgroundColor: stage.field } : {}) }}>
+                <View style={{ ...panelBox, paddingVertical: 8, paddingHorizontal: 16, borderRadius: 18, ...(mine ? { backgroundColor: stage.ink } : {}) }}>
                   <Text selectable style={{ fontSize: 14, lineHeight: 20, color: mine ? stage.onNight : stage.ink }}>{m.text}</Text>
                 </View>
                 <Text style={{ fontSize: 12, lineHeight: 16, color: stage.soft, textAlign: mine ? "right" : "left", paddingHorizontal: 8 }}>{`${mine ? "You" : "AutoDeck"}, ${time(m.createdAt)}`}</Text>

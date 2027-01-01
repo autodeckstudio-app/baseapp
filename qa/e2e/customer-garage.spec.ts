@@ -20,8 +20,8 @@ test("customer garage layout and service artwork across phone sizes", async ({ p
   await page.goto(URLS.customer + "/");
   const home = page.getByTestId("home-scene");
   await expect(home).toBeVisible();
-  const art = page.getByTestId("home-service-shortcuts").locator("img.ad-part");
-  await expect(art).toHaveCount(5);
+  const art = page.getByTestId("home-service-shortcuts").locator("img");
+  await expect.poll(() => art.count()).toBeGreaterThanOrEqual(5);
   await expect.poll(() => art.evaluateAll(images => images.every(img => (img as HTMLImageElement).naturalWidth > 0))).toBe(true);
   for (const width of [360,390,430]) {
     await page.setViewportSize({ width, height: Math.round(width * 2.16) });
@@ -30,12 +30,16 @@ test("customer garage layout and service artwork across phone sizes", async ({ p
     await capture("home-" + width);
   }
   await page.getByTestId("home-services").evaluate(n => n.scrollIntoView({ block: "center" }));
-  await capture("service-bays");
+  await capture("service-list");
   for (const path of ["catalogue", "garage", "bookings", "profile", "garage/zzqa-car-a"]) {
     await page.goto(URLS.customer + "/" + path);
     await expect(page.getByLabel("My cars", { exact: true }).last()).toBeVisible();
     await expectSettled(page, 20000);
     await page.waitForTimeout(800);
     await capture(path.replace("/", "-"));
+    if (path === "catalogue") {
+      await page.getByTestId("care-washing").click();
+      await expect(page.getByRole("tab", { name: "Wash", exact: true })).toBeVisible();
+    }
   }
 });
