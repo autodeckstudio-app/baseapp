@@ -347,14 +347,14 @@ export function Button({
           // The space around a button comes from the page or card it sits in, so gaps stay equal.
           marginTop: 0,
           marginBottom: 0,
-          borderRadius: 14,
+          borderRadius: 22,
           paddingHorizontal: 16,
           alignItems: "center",
           justifyContent: "center",
           flexDirection: "row",
           gap: space.breath,
-          // Match the main action in the car header and the booking dock.
-          ...(primary?{backgroundColor:stage.ember,borderWidth:1,borderColor:"transparent"}:{backgroundColor:"transparent",borderWidth:1,borderColor:colors.borderSubtle}),
+          // Compact hairline controls (19 Nov user pick of concept A): small ink primary, hairline outline quiet, no heavy shadows.
+          ...(primary?{backgroundColor:name==="light"?"#16181C":"#ecf1f7",borderWidth:1,borderColor:"transparent"}:{backgroundColor:"transparent",borderWidth:1,borderColor:colors.borderSubtle}),
           ...(kind === "danger" ? { backgroundColor:"transparent", borderWidth:1, borderColor: colors.danger } : null),
           opacity: off ? 0.64 : 1,
           transform: pressed && !off ? [{ scale: 0.97 }] : [],
@@ -364,9 +364,9 @@ export function Button({
         style,
       ]}
     >
-      {busy ? <Ring color={primary?stage.black:colors.textPrimary} /> : null}
-      {icon && !iconOnly && !busy ? <NavIcon name={icon} size={16} color={kind === "danger" ? colors.danger : primary ? stage.black : colors.textPrimary} cut={name === "light" ? "#FFFFFF" : "#252C35"}/> : null}
-      {iconOnly ? (!busy ? <NavIcon name={icon} size={24} color={kind === "danger" ? colors.danger : colors.textPrimary} cut={name === "light" ? "#FFFFFF" : "#252C35"}/> : null) : <T numberOfLines={1} role="bodyStrong" tone={kind === "danger" ? "danger" : "primary"} style={[{textAlign:"center",flexShrink:1},{fontWeight:"600",fontSize:14,color:kind === "danger" ? undefined : primary ? stage.black : colors.textPrimary}]}>
+      {busy ? <Ring color={primary?(name==="light"?"#ffffff":"#202831"):colors.textPrimary} /> : null}
+      {icon && !iconOnly && !busy ? <NavIcon name={icon} size={16} color={kind === "danger" ? colors.danger : primary ? (name==="light"?"#ffffff":"#202831") : colors.textPrimary} cut={name === "light" ? "#FFFFFF" : "#252C35"}/> : null}
+      {iconOnly ? (!busy ? <NavIcon name={icon} size={24} color={kind === "danger" ? colors.danger : colors.textPrimary} cut={name === "light" ? "#FFFFFF" : "#252C35"}/> : null) : <T numberOfLines={1} role="bodyStrong" tone={kind === "danger" ? "danger" : "primary"} style={[{textAlign:"center",flexShrink:1},{fontWeight:"600",fontSize:14,color:kind === "danger" ? undefined : primary ? (name==="light"?"#ffffff":"#202831") : colors.textPrimary}]}>
         {label}
       </T>}
     </Pressable>

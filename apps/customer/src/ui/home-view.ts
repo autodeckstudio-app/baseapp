@@ -13,6 +13,8 @@ export type HomeService = { id: string; area: AreaKey; name: string; price: stri
 export type HomeReminder = { title: string; detail: string; chip: string; danger: boolean; /** Where it opens on the car's page. */ tab?: "protection" | "papers"; /** Opens its own page instead of the car's. */ open?: () => void };
 export type HomeLive = { kicker: string; title: string; detail: string; onPress: () => void; idle?: boolean; /** Expected ready time, shown only when set and still ahead. */ stays?: boolean; ready?: string | null; /** Minutes until then. */ minutes?: number | null; /** The studio marked it ready. */ done?: boolean; /** "on Friday", for the next visit. */ day?: string | null };
 export type HomeViewProps = {
+  firstName?: string | undefined;
+  onHistory?: (car: HomeCar) => void;
   /** The one big line when nothing is live. */
   headline?: string;
   /** What the car is due for, or a first wash. Null offers the services instead. */

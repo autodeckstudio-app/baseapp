@@ -3,6 +3,7 @@
 import { createElement, type ReactNode } from "react";
 import { Platform, Pressable, Text, View, type ViewStyle } from "react-native";
 import { stage, stageArt, stageHeading } from "@autodeck/ui/tokens";
+import { useReduceTransparency } from "@autodeck/ui/native";
 import { L } from "../lib/i18n";
 import { FloatingObject, type FloatingObjectName } from "./FloatingObject";
 import { FLOOR_LIP } from "./stage";
@@ -15,7 +16,9 @@ const art = (css: string, flat: string): ViewStyle => (web ? ({ backgroundImage:
 const shadow = (css: string): ViewStyle => (web ? ({ boxShadow: css } as ViewStyle) : {});
 
 export function Floor({ children, gutter, gap = 24, bottom, flat = false }: { children: ReactNode; gutter: number; gap?: number; bottom: number; /** Under a pinned bar: no rounded lip. */ flat?: boolean }) {
-  return <View testID="floor" style={{ flexGrow: 1, zIndex: 3, marginTop: flat ? 0 : -FLOOR_LIP, borderTopLeftRadius: flat ? 0 : 20, borderTopRightRadius: flat ? 0 : 20, ...art(stageArt.floor, stage.silver), ...(flat ? {} : shadow(stageArt.floorEdge)) }}>
+  const solid = useReduceTransparency();
+  const glass = web && !flat && !solid;
+  return <View testID="floor" style={{ flexGrow: 1, zIndex: 3, marginTop: flat ? 0 : -FLOOR_LIP, borderTopLeftRadius: flat ? 0 : 26, borderTopRightRadius: flat ? 0 : 26, ...(glass ? { backgroundImage: stageArt.floor, backdropFilter: "blur(24px) saturate(115%)", WebkitBackdropFilter: "blur(24px) saturate(115%)" } as ViewStyle : { backgroundColor: stage.silver }), ...(flat ? {} : shadow(stageArt.floorEdge)) }}>
     <View {...mv("page")} style={{ width: "100%", maxWidth: 600, alignSelf: "center", paddingHorizontal: gutter, paddingTop: 16, paddingBottom: (web ? `calc(${bottom}px + env(safe-area-inset-bottom))` : bottom) as unknown as number, gap }}>{children}</View>
   </View>;
 }
@@ -23,9 +26,8 @@ export function Floor({ children, gutter, gap = 24, bottom, flat = false }: { ch
 export const panelBox: ViewStyle = { borderRadius: 16, backgroundColor: stage.panel, ...shadow(stageArt.panelEdge) };
 
 export function SectionName({ children, side }: { children: string; side?: ReactNode }) {
-  return <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-    <View accessible={false} style={{ width: 4, height: 16, borderRadius: 1, transform: [{ skewX: "-18deg" }], backgroundColor: stage.ember }} />
-    <Text accessibilityRole="header" style={{ flex: 1, ...stageHeading, fontSize: 16, lineHeight: 24, color: stage.ink } as never}><L>{children}</L></Text>
+  return <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+    <Text accessibilityRole="header" style={{ flexShrink: 1, fontSize: 16, lineHeight: 24, fontWeight: "700", letterSpacing: -0.3, color: stage.ink }}><L>{children}</L></Text>
     {side}
   </View>;
 }

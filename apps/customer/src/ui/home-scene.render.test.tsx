@@ -3,7 +3,7 @@ import { expect, it, vi } from "vitest";
 import { act, create } from "react-test-renderer";
 import { Pressable } from "react-native";
 vi.mock("react-native", async () => ({ ...await vi.importActual<any>("react-native"), Image: "Image" }));
-vi.mock("../lib/imagery", () => ({ sceneImagery: {}, serviceImagery: {}, vehicleImagery: {} }));
+vi.mock("../lib/imagery", () => ({ sceneImagery: {}, serviceImagery: {}, detailingImage: 1, vehicleImagery: {} }));
 vi.mock("./CampaignSlot", () => ({ CampaignSlot: "CampaignSlot" }));
 vi.mock("./StudioFooterMockup", () => ({ StudioFooterMockup: "StudioFooterMockup" }));
 vi.mock("../lib/vehicle-service", () => ({ resolveVehiclePhotoUrl: async () => null }));
@@ -103,5 +103,14 @@ it("opens each first-visit concern and keeps live work first", async () => {
   expect(open.mock.calls.map(call => call[0])).toEqual(["washing", "paint", "garage"]);
   await act(async () => r.update(<Home p={{ ...p, live: { kicker: "Live now", title: "Working", detail: "", onPress: noop } }} />));
   expect(button(r, "Odd noise")).toBeUndefined();
+  await act(async () => r.unmount());
+});
+
+it("greets the current owner and opens history for their selected vehicle", async () => {
+  const p = base(), onHistory = vi.fn();
+  const r = await draw({ ...p, firstName: "Meet", onHistory });
+  expect(text(r)).toContain("Welcome back, Meet");
+  await tap(r, "History");
+  expect(onHistory).toHaveBeenCalledWith(p.cars[0]);
   await act(async () => r.unmount());
 });
