@@ -1,12 +1,12 @@
 // The silver floor under the studio scene, and the few pieces every page is made of:
 // a section with a bold name, a light panel with rows, the light tube, the material tiles and the dark ticket.
-import { createElement, useContext, type ReactNode } from "react";
+import { createElement, type ReactNode } from "react";
 import { Platform, Pressable, Text, View, type ViewStyle } from "react-native";
 import { stage, stageArt, stageHeading } from "@autodeck/ui/tokens";
 import { L } from "../lib/i18n";
 import { FloatingObject, type FloatingObjectName } from "./FloatingObject";
 import { FLOOR_LIP } from "./stage";
-import { FreshPage, mv, useRows } from "./touches";
+import { mv, useRows } from "./touches";
 
 export { Ghost } from "./stage";
 
@@ -15,9 +15,8 @@ const art = (css: string, flat: string): ViewStyle => (web ? ({ backgroundImage:
 const shadow = (css: string): ViewStyle => (web ? ({ boxShadow: css } as ViewStyle) : {});
 
 export function Floor({ children, gutter, gap = 24, bottom, flat = false }: { children: ReactNode; gutter: number; gap?: number; bottom: number; /** Under a pinned bar: no rounded lip. */ flat?: boolean }) {
-  const fresh = useContext(FreshPage);
   return <View testID="floor" style={{ flexGrow: 1, zIndex: 3, marginTop: flat ? 0 : -FLOOR_LIP, borderTopLeftRadius: flat ? 0 : 20, borderTopRightRadius: flat ? 0 : 20, ...art(stageArt.floor, stage.silver), ...(flat ? {} : shadow(stageArt.floorEdge)) }}>
-    <View {...(fresh ? mv("page") : {})} style={{ width: "100%", maxWidth: 600, alignSelf: "center", paddingHorizontal: gutter, paddingTop: 16, paddingBottom: (web ? `calc(${bottom}px + env(safe-area-inset-bottom))` : bottom) as unknown as number, gap }}>{children}</View>
+    <View {...mv("page")} style={{ width: "100%", maxWidth: 600, alignSelf: "center", paddingHorizontal: gutter, paddingTop: 16, paddingBottom: (web ? `calc(${bottom}px + env(safe-area-inset-bottom))` : bottom) as unknown as number, gap }}>{children}</View>
   </View>;
 }
 
