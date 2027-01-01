@@ -1,4 +1,5 @@
-// Shared garage panels and section headings.
+// The silver floor under the studio scene, and the few pieces every page is made of:
+// a section with a bold name, a light panel with rows, the light tube, the material tiles and the dark ticket.
 import { createElement, useContext, type ReactNode } from "react";
 import { Platform, Pressable, Text, View, type ViewStyle } from "react-native";
 import { stage, stageArt, stageHeading } from "@autodeck/ui/tokens";
